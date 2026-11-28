@@ -1,6 +1,6 @@
 package com.cajkaisinovi.recipes.controller;
 
-import com.cajkaisinovi.recipes.dto.RecipeDto;
+import com.cajkaisinovi.recipes.dto.RecipeDetailDto;
 import com.cajkaisinovi.recipes.dto.UpdateUserProfileDto;
 import com.cajkaisinovi.recipes.dto.UserDto;
 import com.cajkaisinovi.recipes.service.IRecipeService;
@@ -38,9 +38,9 @@ public class UserController {
     }
 
     @GetMapping(value = "/{id}/recipes", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<List<RecipeDto>> getRecipes(@PathVariable("id") Long id) {
+    public ResponseEntity<List<RecipeDetailDto>> getRecipes(@PathVariable("id") Long id) {
 
-        List<RecipeDto> recipes = this.recipeService.findByAuthorId(id);
+        List<RecipeDetailDto> recipes = this.recipeService.findByAuthorId(id);
 
         // NOT_FOUND
         if (recipes == null) return new ResponseEntity<>(HttpStatus.NOT_FOUND);

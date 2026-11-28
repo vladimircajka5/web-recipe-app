@@ -20,6 +20,6 @@ export class Home {
       return [];
     }
 
-    return this.recipesRequest.value().map((dto) => this.recipeService.toRecipeDetail(dto));
+    return this.recipesRequest.value().map((dto) => this.recipeService.toRecipeCard(dto));
   });
 }

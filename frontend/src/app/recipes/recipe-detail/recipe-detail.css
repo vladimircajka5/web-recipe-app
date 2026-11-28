@@ -3,7 +3,7 @@
   max-width: 48rem;
   margin: 0 auto 1rem;
   color: var(--color-accent);
-  font-weight: 600;
+  text-decoration: none;
 }
 
 .recipe-detail {

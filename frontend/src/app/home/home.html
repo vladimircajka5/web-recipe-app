@@ -24,7 +24,9 @@
   <p role="status">Loading recipes…</p>
 } @else if (recipesRequest.error()) {
   <p role="alert">Couldn’t load recipes.</p>
-  <button type="button" (click)="recipesRequest.reload()">Try again</button>
+  <button class="retry-button" type="button" (click)="recipesRequest.reload()">
+    Try again
+  </button>
 } @else if (resultPage(); as result) {
   @if (recipes().length > 0) {
     <section class="recipe-grid" aria-label="Recipes">

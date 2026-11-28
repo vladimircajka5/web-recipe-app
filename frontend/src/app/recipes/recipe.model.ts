@@ -1,5 +1,11 @@
 export type RecipeFeed = 'popular' | 'newest';
 
+export interface RecipeFeedQuery {
+  feed: RecipeFeed;
+  page: number;
+  size: number;
+}
+
 export interface RecipeCardDto {
   id: number;
   name: string;

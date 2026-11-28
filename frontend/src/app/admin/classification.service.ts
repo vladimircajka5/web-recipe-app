@@ -3,7 +3,9 @@ import { Inject, Injectable, inject, type Signal } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../env/environment';
-import type { ClassificationData, ClassificationGroup, ClassificationQuery, CreateClassificationData, PageResponse} from './classification.model';
+import type { PageResponse } from '../shared/page-response';
+import type { ClassificationData, ClassificationGroup, ClassificationQuery, CreateClassificationData} from './classification.model';
+
 
 @Injectable({ providedIn: 'root'})
 export class ClassificationService{

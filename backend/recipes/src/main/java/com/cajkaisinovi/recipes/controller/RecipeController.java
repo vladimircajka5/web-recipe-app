@@ -1,8 +1,13 @@
 package com.cajkaisinovi.recipes.controller;
 
-import com.cajkaisinovi.recipes.dto.RecipeCardDto;
+import com.cajkaisinovi.recipes.dto.RecipeCardDto; 
 import com.cajkaisinovi.recipes.dto.RecipeDetailDto;
 import com.cajkaisinovi.recipes.service.IRecipeService;
+import com.cajkaisinovi.recipes.dto.PageResponseDto;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -18,23 +23,34 @@ public class RecipeController {
 
     @Autowired
     private IRecipeService recipeService;
+    
+    private static final List<Integer> PAGE_SIZES = List.of(5, 10, 20);
 
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<List<RecipeCardDto>> getAll(
-    		@RequestParam(value = "sort", required = false) String sort) {
-    	
-    	if(sort == null) {
-            return new ResponseEntity<List<RecipeCardDto>>(recipeService.getAll(), HttpStatus.OK);
-    	}
-    	
-    	if(sort.equals("newest")) {
-    		return new ResponseEntity<List<RecipeCardDto>>(recipeService.getNewest(), HttpStatus.OK);
-    	} 
-    	else if (sort.equals("popular")) {
-    		return new ResponseEntity<List<RecipeCardDto>>(recipeService.getPopular(), HttpStatus.OK);
-    	}
-        
-    	return new ResponseEntity<List<RecipeCardDto>>(HttpStatus.BAD_REQUEST);
+    public ResponseEntity<PageResponseDto<RecipeCardDto>> getAll(
+            @RequestParam(value = "sort", required = false) String sort,
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "size", defaultValue = "5") int size) {
+
+        if (!PAGE_SIZES.contains(size) || page < 0 || page > Integer.MAX_VALUE / size) {
+            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+        }
+
+        Pageable pageable = PageRequest.of(page, size);
+        Page<RecipeCardDto> recipePage;
+
+        if (sort == null) {
+            recipePage = recipeService.getAll(pageable);
+        } else if (sort.equals("newest")) {
+            recipePage = recipeService.getNewest(pageable);
+        } else if (sort.equals("popular")) {
+            recipePage = recipeService.getPopular(pageable);
+        } else {
+            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+        }
+
+        PageResponseDto<RecipeCardDto> response = new PageResponseDto<>(recipePage);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @GetMapping(value = "/{id}", produces = MediaType.APPLICATION_JSON_VALUE)

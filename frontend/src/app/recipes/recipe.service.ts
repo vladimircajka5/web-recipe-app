@@ -6,16 +6,21 @@ import type {
   RecipeCardDto,
   RecipeDetailData,
   RecipeDetailDto,
-  RecipeFeed,
+  RecipeFeedQuery,
 } from './recipe.model';
+import type { PageResponse } from '../shared/page-response';
 
 @Injectable({ providedIn: 'root' })
 export class RecipeService {
-  loadFeed(feed: Signal<RecipeFeed>) {
-    return httpResource<RecipeCardDto[]>(() => ({
-      url: environment.apiHost + '/api/recipes',
-      params: { sort: feed() },
-    }));
+  loadFeed(query: Signal<RecipeFeedQuery>) {
+    return httpResource<PageResponse<RecipeCardDto>>(() => {
+      const { feed, page, size } = query();
+
+      return {
+        url: environment.apiHost + '/api/recipes',
+        params: { sort: feed, page, size },
+      };
+    });
   }
 
   toRecipeCard(dto: RecipeCardDto): RecipeCardData {

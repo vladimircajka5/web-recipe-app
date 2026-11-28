@@ -1,17 +1,23 @@
-import { httpResource } from '@angular/common/http';
-import { Injectable, type Signal } from '@angular/core';
+import { HttpClient, httpResource } from '@angular/common/http';
+import { Injectable, inject, type Signal } from '@angular/core';
 import { environment } from '../../env/environment';
+import { Observable } from 'rxjs';
 import type {
   RecipeCardData,
   RecipeCardDto,
   RecipeDetailData,
   RecipeDetailDto,
   RecipeFeedQuery,
+  CreateRecipeData,
+  RecipeTypeOption,
 } from './recipe.model';
 import type { PageResponse } from '../shared/page-response';
 
 @Injectable({ providedIn: 'root' })
 export class RecipeService {
+
+  private readonly http = inject(HttpClient);
+
   loadFeed(query: Signal<RecipeFeedQuery>) {
     return httpResource<PageResponse<RecipeCardDto>>(() => {
       const { feed, page, size } = query();
@@ -50,4 +56,31 @@ export class RecipeService {
       steps: [],
     };
   }
+
+
+  loadMealTypes() {
+    return httpResource<RecipeTypeOption[]>(
+      () => `${environment.apiHost}/api/meal-types`
+    );
+  }
+
+  loadDishTypes() {
+    return httpResource<RecipeTypeOption[]>(
+      () => `${environment.apiHost}/api/dish-types`
+    );
+  }
+
+  loadDietaryTypes() {
+    return httpResource<RecipeTypeOption[]>(
+      () => `${environment.apiHost}/api/dietary-types`
+    );
+  }
+
+  createRecipe(data: CreateRecipeData): Observable<RecipeDetailDto> {
+    return this.http.post<RecipeDetailDto>(
+      `${environment.apiHost}/api/recipes`,
+      data
+    );
+  }
+
 }

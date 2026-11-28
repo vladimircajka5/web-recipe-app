@@ -170,11 +170,51 @@ WHERE author.username = 'demo_chef'
         AND existing.author_id = author.id
   );
 
+-- Recipe: Silken Muffin
+INSERT INTO recipes (
+    name, description, author_id, meal_type_id, dish_type_id,
+    dietary_type_id, servings, preparation_time,
+    main_photo_url, creation_date, origin, origin_story
+)
+SELECT
+    'Silken Muffin',
+    'A scarlet silk-inspired muffin worthy of Hornet herself.',
+    author.id, meal.id, dish.id, diet.id,
+    6, 60, '/recipe_photos/silken_muffin.jpg',
+    LOCALTIMESTAMP, NULL, NULL
+FROM app_users author
+         JOIN meal_types meal ON meal.name = 'Snack'
+         JOIN dish_types dish ON dish.name = 'Dessert'
+         JOIN dietary_types diet ON diet.name = 'Vegan'
+WHERE author.username = 'demo_chef'
+  AND NOT EXISTS (
+    SELECT 1 FROM recipes existing
+    WHERE existing.name = 'Silken Muffin'
+      AND existing.author_id = author.id
+);
+
 -- Demo reviewers for the Popular feed
 INSERT INTO app_users (username, region)
 VALUES ('demo_reviewer_one', 'Novi Sad'),
        ('demo_reviewer_two', 'Novi Sad')
 ON CONFLICT (username) DO NOTHING;
+
+-- Rating for Silken Muffin
+INSERT INTO ratings (
+    recipe_id, user_id, rating_value, created_at, updated_at
+)
+SELECT
+    recipe.id,
+    reviewer.id,
+    5,
+    LOCALTIMESTAMP,
+    LOCALTIMESTAMP
+FROM recipes recipe
+         JOIN app_users author ON author.id = recipe.author_id
+         JOIN app_users reviewer ON reviewer.username = 'demo_reviewer_one'
+WHERE recipe.name = 'Silken Muffin'
+  AND author.username = 'demo_chef'
+    ON CONFLICT (recipe_id, user_id) DO NOTHING;
 
 -- Recent ratings determine the ranking. Older ratings exercise the cutoff.
 INSERT INTO ratings (recipe_id, user_id, rating_value, created_at, updated_at)
@@ -347,5 +387,13 @@ WHERE r.author_id = author.id
   AND author.username = 'demo_chef'
   AND r.name = photo.recipe_name
   AND r.main_photo_url IS NULL;
+UPDATE recipes recipe
+SET main_photo_url = '/recipe_photos/silken_muffin.jpg'
+    FROM app_users author
+WHERE recipe.author_id = author.id
+  AND author.username = 'demo_chef'
+  AND recipe.name = 'Silken Muffin'
+  AND recipe.main_photo_url IS DISTINCT FROM '/recipe_photos/silken_muffin.jpg';
+
 
 COMMIT;

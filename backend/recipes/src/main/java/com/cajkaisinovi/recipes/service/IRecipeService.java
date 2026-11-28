@@ -1,18 +1,19 @@
 package com.cajkaisinovi.recipes.service;
 
-import com.cajkaisinovi.recipes.dto.RecipeDto;
+import com.cajkaisinovi.recipes.dto.RecipeCardDto;
+import com.cajkaisinovi.recipes.dto.RecipeDetailDto;
 
 import java.util.List;
 
 public interface IRecipeService {
 
-    List<RecipeDto> getAll();
+    List<RecipeCardDto> getAll();
 
-    RecipeDto findById(Long recipeId);
+    RecipeDetailDto findById(Long recipeId);
 
-    List<RecipeDto> findByAuthorId(Long userId);
-    
-    List<RecipeDto> getNewest();
-    
-    List<RecipeDto> getPopular();
+    List<RecipeDetailDto> findByAuthorId(Long userId);
+
+    List<RecipeCardDto> getNewest();
+
+    List<RecipeCardDto> getPopular();
 }

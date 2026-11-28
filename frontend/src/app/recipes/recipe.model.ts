@@ -1,9 +1,8 @@
 export type RecipeFeed = 'popular' | 'newest';
 
-export interface RecipeDto {
+export interface RecipeCardDto {
   id: number;
   name: string;
-  description: string;
   authorId: number;
   authorUsername: string;
   mealTypeId: number;
@@ -16,8 +15,12 @@ export interface RecipeDto {
   preparationTime: number;
   mainPhotoUrl: string | null;
   creationDate: string;
-  originStory: string | null;
   averageRating: number | null;
+}
+
+export interface RecipeDetailDto extends RecipeCardDto {
+  description: string;
+  originStory: string | null;
 }
 
 export interface RecipeCardData {
@@ -32,10 +35,10 @@ export interface RecipeCardData {
   preparationTimeMinutes: number;
   mainPhotoUrl: string | null;
   averageRating: number | null;
+  creationDate: string;
 }
 
 export interface RecipeDetailData extends RecipeCardData {
-  creationDate: string;
   description: string;
   ingredients: readonly string[];
   steps: readonly string[];

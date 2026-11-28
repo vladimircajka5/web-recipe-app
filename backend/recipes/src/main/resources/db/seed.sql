@@ -183,6 +183,83 @@ WHERE r.author_id = u.id
     'Banana Pancakes'
     );
 
+-- Measurement units
+INSERT INTO measurement_units (name, abbreviation)
+VALUES ('Gram', 'g'),
+       ('Milliliter', 'ml'),
+       ('Piece', 'pcs')
+ON CONFLICT (abbreviation) DO NOTHING;
 
+-- Category for salt and other seasonings
+INSERT INTO ingredient_categories (name)
+VALUES ('Spices')
+ON CONFLICT (name) DO NOTHING;
+
+-- Shared ingredient catalog
+INSERT INTO ingredients (name, category_id, default_unit_id, kind)
+SELECT sample.ingredient_name, category.id, unit.id, 'GENERIC'
+FROM (VALUES
+    ('Tomato',      'Vegetables', 'g'),
+    ('Onion',       'Vegetables', 'pcs'),
+    ('Salt',        'Spices',     'g'),
+    ('Pasta',       'Grains',     'g'),
+    ('Chicken',     'Meat',       'g'),
+    ('Rice',        'Grains',     'g'),
+    ('Banana',      'Fruits',     'pcs'),
+    ('Apple',       'Fruits',     'pcs'),
+    ('Wheat Flour', 'Grains',     'g'),
+    ('Milk',        'Dairy',      'ml')
+) AS sample(ingredient_name, category_name, unit_abbreviation)
+JOIN ingredient_categories category ON category.name = sample.category_name
+JOIN measurement_units unit ON unit.abbreviation = sample.unit_abbreviation
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM ingredients existing
+    WHERE existing.name = sample.ingredient_name
+      AND existing.kind = 'GENERIC'
+);
+
+-- Ingredients for the demo recipes
+INSERT INTO recipe_ingredients (
+    recipe_id, ingredient_id, quantity, unit_id, ingredient_position
+)
+SELECT recipe.id, ingredient.id, sample.quantity, unit.id, sample.list_position
+FROM (VALUES
+    ('Tomato Soup',       'Tomato',      500, 'g',   1),
+    ('Tomato Soup',       'Onion',         1, 'pcs', 2),
+    ('Tomato Soup',       'Salt',        NULL, NULL, 3),
+
+    ('Vegetable Pasta',   'Pasta',       200, 'g',   1),
+    ('Vegetable Pasta',   'Tomato',      200, 'g',   2),
+    ('Vegetable Pasta',   'Onion',         1, 'pcs', 3),
+    ('Vegetable Pasta',   'Salt',        NULL, NULL, 4),
+
+    ('Chicken and Rice',  'Chicken',     300, 'g',   1),
+    ('Chicken and Rice',  'Rice',        200, 'g',   2),
+    ('Chicken and Rice',  'Onion',         1, 'pcs', 3),
+    ('Chicken and Rice',  'Salt',        NULL, NULL, 4),
+
+    ('Fruit Salad',       'Banana',        2, 'pcs', 1),
+    ('Fruit Salad',       'Apple',         1, 'pcs', 2),
+
+    ('Banana Pancakes',   'Banana',      1.5, 'pcs', 1),
+    ('Banana Pancakes',   'Wheat Flour', 150, 'g',   2),
+    ('Banana Pancakes',   'Milk',        175, 'ml',  3)
+) AS sample(recipe_name, ingredient_name, quantity, unit_abbreviation, list_position)
+JOIN recipes recipe ON recipe.name = sample.recipe_name
+JOIN app_users author ON author.id = recipe.author_id AND author.username = 'demo_chef'
+JOIN ingredients ingredient ON ingredient.id = (
+    SELECT MIN(candidate.id)
+    FROM ingredients candidate
+    WHERE candidate.name = sample.ingredient_name
+      AND candidate.kind = 'GENERIC'
+)
+LEFT JOIN measurement_units unit ON unit.abbreviation = sample.unit_abbreviation
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM recipe_ingredients existing
+    WHERE existing.recipe_id = recipe.id
+      AND existing.ingredient_position = sample.list_position
+);
 
 COMMIT;

@@ -6,7 +6,7 @@ h1 {
 
 .recipe-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
   gap: 1.25rem;
   margin-top: 1.5rem;
 }
@@ -65,7 +65,8 @@ h1 {
 }
 
 .page-size-selector select,
-.pagination button {
+.pagination button,
+.retry-button {
   padding: 0.7rem 0.9rem;
   border: 1px solid var(--color-border);
   border-radius: 0.5rem;
@@ -81,7 +82,8 @@ h1 {
 }
 
 .page-size-selector select:focus-visible,
-.pagination button:focus-visible {
+.pagination button:focus-visible,
+.retry-button:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;
 }

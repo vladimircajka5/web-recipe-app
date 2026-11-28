@@ -15,10 +15,10 @@ export class Home {
   private readonly query = signal<RecipeFeedQuery>({
     feed: 'popular',
     page: 0,
-    size: 5,
+    size: 6,
   });
 
-  protected readonly pageSizes = [5, 10, 20];
+  protected readonly pageSizes = [6, 12, 21];
   protected readonly feed = computed(() => this.query().feed);
   protected readonly pageSize = computed(() => this.query().size);
   protected readonly recipesRequest = this.recipeService.loadFeed(this.query);

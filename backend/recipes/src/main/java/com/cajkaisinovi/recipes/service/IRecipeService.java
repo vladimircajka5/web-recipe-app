@@ -4,6 +4,7 @@ import com.cajkaisinovi.recipes.dto.RecipeCardDto;
 import com.cajkaisinovi.recipes.dto.RecipeDetailDto;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import com.cajkaisinovi.recipes.dto.CreateRecipeDto;
 
 import java.util.List;
 
@@ -18,4 +19,6 @@ public interface IRecipeService {
     Page<RecipeCardDto> getNewest(Pageable pageable);
 
     Page<RecipeCardDto> getPopular(Pageable pageable);
+
+    RecipeDetailDto createRecipe(CreateRecipeDto dto);
 }

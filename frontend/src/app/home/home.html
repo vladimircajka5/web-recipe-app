@@ -1,12 +1,23 @@
 <h1>Discover recipes</h1>
 
-<div class="feed-selector" role="group" aria-label="Recipe feed">
-  <button type="button" [attr.aria-pressed]="feed() === 'popular'" (click)="feed.set('popular')">
-    Popular
-  </button>
-  <button type="button" [attr.aria-pressed]="feed() === 'newest'" (click)="feed.set('newest')">
-    Newest
-  </button>
+<div class="feed-controls">
+  <div class="feed-selector" role="group" aria-label="Recipe feed">
+    <button type="button" [attr.aria-pressed]="feed() === 'popular'" (click)="selectFeed('popular')">
+      Popular
+    </button>
+    <button type="button" [attr.aria-pressed]="feed() === 'newest'" (click)="selectFeed('newest')">
+      Newest
+    </button>
+  </div>
+
+  <label class="page-size-selector">
+    Items per page
+    <select #sizePicker (change)="selectPageSize(sizePicker.value)">
+      @for (size of pageSizes; track size) {
+        <option [value]="size" [selected]="size === pageSize()">{{ size }}</option>
+      }
+    </select>
+  </label>
 </div>
 
 @if (recipesRequest.isLoading()) {
@@ -14,16 +25,42 @@
 } @else if (recipesRequest.error()) {
   <p role="alert">Couldn’t load recipes.</p>
   <button type="button" (click)="recipesRequest.reload()">Try again</button>
-} @else if (recipes().length === 0) {
-  @if (feed() === 'popular') {
+} @else if (resultPage(); as result) {
+  @if (recipes().length > 0) {
+    <section class="recipe-grid" aria-label="Recipes">
+      @for (recipe of recipes(); track recipe.id) {
+        <app-recipe-card [recipe]="recipe" [publishedAt]="recipe.creationDate" />
+      }
+    </section>
+  } @else if (result.page > 0) {
+    <p role="status">There are no recipes on this page.</p>
+  } @else if (feed() === 'popular') {
     <p role="status">No recipes rated in the past month.</p>
   } @else {
     <p role="status">No recipes have been published yet.</p>
   }
-} @else {
-  <section class="recipe-grid" aria-label="Recipes">
-    @for (recipe of recipes(); track recipe.id) {
-      <app-recipe-card [recipe]="recipe" [publishedAt]="recipe.creationDate" />
-    }
-  </section>
+
+  <nav class="pagination" aria-label="Recipe pages">
+    <button type="button" [disabled]="result.page === 0" (click)="goToPage(result.page - 1)">
+      Previous
+    </button>
+
+    <span aria-live="polite">
+      @if (result.totalPages === 0) {
+        Page 0 of 0
+      } @else if (result.page < result.totalPages) {
+        Page {{ result.page + 1 }} of {{ result.totalPages }}
+      } @else {
+        Page unavailable
+      }
+    </span>
+
+    <button
+      type="button"
+      [disabled]="result.page + 1 >= result.totalPages"
+      (click)="goToPage(result.page + 1)"
+    >
+      Next
+    </button>
+  </nav>
 }

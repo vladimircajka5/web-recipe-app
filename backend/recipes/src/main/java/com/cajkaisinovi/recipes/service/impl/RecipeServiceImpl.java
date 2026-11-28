@@ -1,14 +1,18 @@
 package com.cajkaisinovi.recipes.service.impl;
 
-import com.cajkaisinovi.recipes.domain.Recipe;
+import com.cajkaisinovi.recipes.domain.Recipe; 
 import com.cajkaisinovi.recipes.dto.RecipeCardDto;
 import com.cajkaisinovi.recipes.dto.RecipeDetailDto;
 import com.cajkaisinovi.recipes.repository.RecipeRepository;
 import com.cajkaisinovi.recipes.repository.UserRepository;
 import com.cajkaisinovi.recipes.service.IRecipeService;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -25,8 +29,10 @@ public class RecipeServiceImpl implements IRecipeService {
     private UserRepository userRepository;
 
     @Override
-    public List<RecipeCardDto> getAll() {
-        return toCardDtos(recipeRepository.findAll());
+    public Page<RecipeCardDto> getAll(Pageable pageable) {
+        Pageable sortedPage = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by("id"));
+
+        return recipeRepository.findAll(sortedPage).map(this::toCardDto);
     }
 
     @Override
@@ -53,24 +59,22 @@ public class RecipeServiceImpl implements IRecipeService {
     }
 
     @Override
-    public List<RecipeCardDto> getNewest() {
+    public Page<RecipeCardDto> getNewest(Pageable pageable) {
         Sort newestFirst = Sort.by(Sort.Direction.DESC, "creationDate", "id");
-        return toCardDtos(recipeRepository.findAll(newestFirst));
+        Pageable sortedPage = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), newestFirst);
+        return recipeRepository.findAll(sortedPage).map(this::toCardDto);
     }
 
     @Override
-    public List<RecipeCardDto> getPopular() {
+    public Page<RecipeCardDto> getPopular(Pageable pageable) {
         LocalDateTime now = LocalDateTime.now();
-        return toCardDtos(recipeRepository.findPopularRecipes(now.minusMonths(1), now));
+
+        return recipeRepository.findPopularRecipes(now.minusMonths(1), now, pageable).map(this::toCardDto);
     }
 
-    private List<RecipeCardDto> toCardDtos(List<Recipe> recipes) {
-        List<RecipeCardDto> cards = new ArrayList<>();
-        for (Recipe recipe : recipes) {
-            Double averageRating = recipeRepository.findAverageRatingByRecipeId(recipe.getId());
-            cards.add(new RecipeCardDto(recipe, averageRating));
-        }
-        return cards;
+    private RecipeCardDto toCardDto(Recipe recipe) {
+        Double averageRating = recipeRepository.findAverageRatingByRecipeId(recipe.getId());
+        return new RecipeCardDto(recipe, averageRating);
     }
 
     private RecipeDetailDto toDetailDto(Recipe recipe) {

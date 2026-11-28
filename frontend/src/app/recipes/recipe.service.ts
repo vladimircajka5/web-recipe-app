@@ -44,6 +44,8 @@ export class RecipeService {
     return {
       ...this.toRecipeCard(dto),
       description: dto.description,
+      origin: dto.origin,
+      originStory: dto.originStory,
       ingredients: [],
       steps: [],
     };

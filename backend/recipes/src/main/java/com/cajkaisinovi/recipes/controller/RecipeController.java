@@ -1,10 +1,11 @@
 package com.cajkaisinovi.recipes.controller;
 
-import com.cajkaisinovi.recipes.dto.RecipeCardDto; 
+import com.cajkaisinovi.recipes.dto.CreateRecipeDto;
+import com.cajkaisinovi.recipes.dto.RecipeCardDto;
 import com.cajkaisinovi.recipes.dto.RecipeDetailDto;
 import com.cajkaisinovi.recipes.service.IRecipeService;
 import com.cajkaisinovi.recipes.dto.PageResponseDto;
-
+import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -17,7 +18,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@CrossOrigin(origins = "http://localhost:4200", methods = RequestMethod.GET)
+@CrossOrigin(origins = "http://localhost:4200", methods = {RequestMethod.GET, RequestMethod.POST})
 @RequestMapping("/api/recipes")
 public class RecipeController {
 
@@ -62,4 +63,18 @@ public class RecipeController {
 
         return new ResponseEntity<>(recipe, HttpStatus.OK);
     }
+
+
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<RecipeDetailDto> createRecipe(@Valid @RequestBody CreateRecipeDto dto) {
+
+        RecipeDetailDto created = recipeService.createRecipe(dto);
+
+        if (created == null) {
+            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+        }
+
+        return new ResponseEntity<>(created, HttpStatus.CREATED);
+    }
+
 }

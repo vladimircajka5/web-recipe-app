@@ -1,10 +1,10 @@
 package com.cajkaisinovi.recipes.service.impl;
 
-import com.cajkaisinovi.recipes.domain.Recipe; 
+import com.cajkaisinovi.recipes.domain.*;
+import com.cajkaisinovi.recipes.dto.CreateRecipeDto;
 import com.cajkaisinovi.recipes.dto.RecipeCardDto;
 import com.cajkaisinovi.recipes.dto.RecipeDetailDto;
-import com.cajkaisinovi.recipes.repository.RecipeRepository;
-import com.cajkaisinovi.recipes.repository.UserRepository;
+import com.cajkaisinovi.recipes.repository.*;
 import com.cajkaisinovi.recipes.service.IRecipeService;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,6 +27,15 @@ public class RecipeServiceImpl implements IRecipeService {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private MealTypeRepository mealTypeRepository;
+
+    @Autowired
+    private DishTypeRepository dishTypeRepository;
+
+    @Autowired
+    private DietaryTypeRepository dietaryTypeRepository;
 
     @Override
     public Page<RecipeCardDto> getAll(Pageable pageable) {
@@ -81,4 +90,38 @@ public class RecipeServiceImpl implements IRecipeService {
         Double averageRating = recipeRepository.findAverageRatingByRecipeId(recipe.getId());
         return new RecipeDetailDto(recipe, averageRating);
     }
+
+    @Override
+    public RecipeDetailDto createRecipe(CreateRecipeDto dto) {
+
+        Optional<User> author = userRepository.findById(1L);
+        Optional<MealType> mealType = mealTypeRepository.findById(dto.getMealTypeId());
+        Optional<DishType> dishType = dishTypeRepository.findById(dto.getDishTypeId());
+        Optional<DietaryType> dietaryType = dietaryTypeRepository.findById(dto.getDietaryTypeId());
+
+        if (author.isEmpty() || mealType.isEmpty()
+                || dishType.isEmpty() || dietaryType.isEmpty()) {
+            return null;
+        }
+
+        Recipe recipe = new Recipe(
+                dto.getName().trim(),
+                dto.getDescription().trim(),
+                author.get(),
+                mealType.get(),
+                dishType.get(),
+                dietaryType.get(),
+                dto.getServings(),
+                dto.getPreparationTime(),
+                null,
+                LocalDateTime.now(),
+                dto.getOrigin(),
+                dto.getOriginStory()
+        );
+
+        Recipe saved = recipeRepository.save(recipe);
+
+        return toDetailDto(saved);
+    }
+
 }

@@ -1,0 +1,141 @@
+<section class="create-recipe-page">
+
+  <a class="back-link" routerLink="/users/1/recipes">
+    Back to My Recipes
+  </a>
+
+  <h1>Create Recipe</h1>
+
+  @if (mealTypes.isLoading() || dishTypes.isLoading() || dietaryTypes.isLoading()) {
+
+    <p role="status">Loading recipe options...</p>
+
+  } @else if (mealTypes.error() || dishTypes.error() || dietaryTypes.error()) {
+
+    <p role="alert">Could not load recipe classifications.</p>
+
+  } @else if (mealTypes.hasValue() && dishTypes.hasValue() && dietaryTypes.hasValue()) {
+
+    <form class="recipe-form" (submit)="submit($event)">
+
+      <div class="form-field">
+        <label for="name">Recipe Name *</label>
+        <input id="name" type="text" [formField]="recipeForm.name" />
+
+        @if (recipeForm.name().touched()) {
+          @for (error of recipeForm.name().errors(); track $index) {
+            <p class="form-error">{{ error.message }}</p>
+          }
+        }
+      </div>
+
+      <div class="form-field">
+        <label for="description">Description *</label>
+        <textarea
+          id="description"
+          rows="4"
+          [formField]="recipeForm.description"
+        ></textarea>
+
+        @if (recipeForm.description().touched()) {
+          @for (error of recipeForm.description().errors(); track $index) {
+            <p class="form-error">{{ error.message }}</p>
+          }
+        }
+      </div>
+
+      <div class="form-field">
+        <label for="mealType">Meal Type *</label>
+        <select id="mealType" [formField]="recipeForm.mealTypeId">
+          <option value="">Select meal type</option>
+
+          @for (type of mealTypes.value(); track type.id) {
+            <option [value]="type.id">{{ type.name }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="form-field">
+        <label for="dishType">Dish Type *</label>
+        <select id="dishType" [formField]="recipeForm.dishTypeId">
+          <option value="">Select dish type</option>
+
+          @for (type of dishTypes.value(); track type.id) {
+            <option [value]="type.id">{{ type.name }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="form-field">
+        <label for="dietaryType">Dietary Type *</label>
+        <select id="dietaryType" [formField]="recipeForm.dietaryTypeId">
+          <option value="">Select dietary type</option>
+
+          @for (type of dietaryTypes.value(); track type.id) {
+            <option [value]="type.id">{{ type.name }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="form-row">
+        <div class="form-field">
+          <label for="servings">Servings *</label>
+          <input
+            id="servings"
+            type="number"
+            [formField]="recipeForm.servings"
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="preparationTime">Preparation Time (minutes) *</label>
+          <input
+            id="preparationTime"
+            type="number"
+            [formField]="recipeForm.preparationTime"
+          />
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label for="origin">Recipe Origin</label>
+        <input
+          id="origin"
+          type="text"
+          placeholder="e.g. Italy"
+          [formField]="recipeForm.origin"
+        />
+      </div>
+
+      <div class="form-field">
+        <label for="originStory">Recipe Story</label>
+        <textarea
+          id="originStory"
+          rows="4"
+          [formField]="recipeForm.originStory"
+        ></textarea>
+      </div>
+
+      @if (saveError()) {
+        <p class="form-error" role="alert">{{ saveError() }}</p>
+      }
+
+      <div class="form-actions">
+        <button
+          class="save-button"
+          type="submit"
+          [disabled]="!recipeForm().valid() || pending()"
+        >
+          {{ pending() ? 'Creating...' : 'Create Recipe' }}
+        </button>
+
+        <a class="cancel-link" routerLink="/users/1/recipes">
+          Cancel
+        </a>
+      </div>
+
+    </form>
+
+  }
+
+</section>

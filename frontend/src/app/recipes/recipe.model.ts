@@ -52,3 +52,20 @@ export interface RecipeDetailData extends RecipeCardData {
   ingredients: readonly string[];
   steps: readonly string[];
 }
+
+export interface RecipeTypeOption {
+  id: number;
+  name: string;
+}
+
+export interface CreateRecipeData {
+  name: string;
+  description: string;
+  mealTypeId: number;
+  dishTypeId: number;
+  dietaryTypeId: number;
+  servings: number;
+  preparationTime: number;
+  origin: string | null;
+  originStory: string | null;
+}

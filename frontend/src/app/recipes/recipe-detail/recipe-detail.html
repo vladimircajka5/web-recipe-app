@@ -18,6 +18,11 @@
     <p>{{ item.mealType }} · {{ item.dishType }} · {{ item.dietaryType }}</p>
     <p>{{ item.preparationTimeMinutes }} min · {{ item.servings }} servings</p>
     <p>{{ item.description }}</p>
+    @if (item.origin) { <p><strong>Origin:</strong> {{ item.origin }}</p> }
+    @if (item.originStory) {
+      <h2>Recipe Story</h2>
+      <p>{{ item.originStory }}</p>
+    }
     <p>
       <strong>Allergens:</strong>
       {{ item.allergens === null ? 'Information unavailable' : (item.allergens.join(', ') || 'None listed') }}

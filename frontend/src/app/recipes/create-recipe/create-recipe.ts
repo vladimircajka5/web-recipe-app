@@ -51,6 +51,8 @@ export class CreateRecipe {
     required(path.dishTypeId);
     required(path.dietaryTypeId);
 
+    required(path.servings);
+    required(path.preparationTime);
     min(path.servings, 1);
     min(path.preparationTime, 1);
 

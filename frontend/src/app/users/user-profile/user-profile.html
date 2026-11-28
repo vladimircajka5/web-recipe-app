@@ -63,10 +63,10 @@
           <p>{{ user.biography || 'No biography provided.' }}</p>
         </div>
 
-        <div class="profile-stats">
+        <a class="profile-stats" [routerLink]="['/users', user.id, 'recipes']">
           <span class="profile-count">{{ user.publishedRecipeCount }}</span>
           <span>Published recipes</span>
-        </div>
+        </a>
 
       </div>
 

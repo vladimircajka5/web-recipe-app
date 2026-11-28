@@ -1,35 +1,49 @@
 BEGIN;
 
--- Sample user
+-- Demo author profile (preserve the existing user's ID and recipe relationships)
+UPDATE app_users
+SET username = 'Hornet'
+WHERE username = 'demo_chef'
+  AND NOT EXISTS (
+    SELECT 1 FROM app_users WHERE username = 'Hornet'
+);
+
 INSERT INTO app_users (username, profile_picture_url, region, biography)
-VALUES ('demo_chef', NULL, 'Novi Sad',
-        'Demo profile used for testing the Recipes application.')
-ON CONFLICT (username) DO NOTHING;
+VALUES (
+           'Hornet',
+           '/profile_photos/avatar_one.gif',
+           'Hallownest',
+           '"You stand before something that refuses to kneel."'
+       )
+    ON CONFLICT (username) DO UPDATE SET
+    profile_picture_url = EXCLUDED.profile_picture_url,
+                                  region = EXCLUDED.region,
+                                  biography = EXCLUDED.biography;
 
 -- Meal types
 INSERT INTO meal_types (name)
 VALUES ('Breakfast'), ('Lunch'), ('Dinner'), ('Snack')
-ON CONFLICT (name) DO NOTHING;
+    ON CONFLICT (name) DO NOTHING;
 
 -- Dish types
 INSERT INTO dish_types (name)
 VALUES ('Soup'), ('Main Course'), ('Salad'), ('Dessert')
-ON CONFLICT (name) DO NOTHING;
+    ON CONFLICT (name) DO NOTHING;
 
 -- Dietary types
 INSERT INTO dietary_types (name)
 VALUES ('Regular'), ('Vegetarian'), ('Vegan')
-ON CONFLICT (name) DO NOTHING;
+    ON CONFLICT (name) DO NOTHING;
 
 -- Ingredient categories
 INSERT INTO ingredient_categories (name)
 VALUES ('Vegetables'), ('Fruits'), ('Meat'), ('Dairy'), ('Grains')
-ON CONFLICT (name) DO NOTHING;
+    ON CONFLICT (name) DO NOTHING;
 
 -- Allergens
 INSERT INTO allergens (name)
 VALUES ('Milk'), ('Eggs'), ('Peanuts'), ('Wheat'), ('Soy')
-ON CONFLICT (name) DO NOTHING;
+    ON CONFLICT (name) DO NOTHING;
 
 -- Recipe 1: Tomato Soup
 INSERT INTO recipes (
@@ -43,14 +57,14 @@ SELECT
     4, 30, '/recipe_photos/tomato_soup.jpg',
     TIMESTAMP '2026-08-10 12:00:00', NULL
 FROM app_users u
-JOIN meal_types mt ON mt.name = 'Lunch'
-JOIN dish_types dt ON dt.name = 'Soup'
-JOIN dietary_types diet ON diet.name = 'Vegan'
-WHERE u.username = 'demo_chef'
+         JOIN meal_types mt ON mt.name = 'Lunch'
+         JOIN dish_types dt ON dt.name = 'Soup'
+         JOIN dietary_types diet ON diet.name = 'Vegan'
+WHERE u.username = 'Hornet'
   AND NOT EXISTS (
-      SELECT 1 FROM recipes r
-      WHERE r.name = 'Tomato Soup' AND r.author_id = u.id
-  );
+    SELECT 1 FROM recipes r
+    WHERE r.name = 'Tomato Soup' AND r.author_id = u.id
+);
 
 -- Recipe 2: Vegetable Pasta
 INSERT INTO recipes (
@@ -64,14 +78,14 @@ SELECT
     2, 25, '/recipe_photos/vegetable_pasta.jpg',
     TIMESTAMP '2026-08-30 12:00:00', NULL
 FROM app_users u
-JOIN meal_types mt ON mt.name = 'Dinner'
-JOIN dish_types dt ON dt.name = 'Main Course'
-JOIN dietary_types diet ON diet.name = 'Vegetarian'
-WHERE u.username = 'demo_chef'
+         JOIN meal_types mt ON mt.name = 'Dinner'
+         JOIN dish_types dt ON dt.name = 'Main Course'
+         JOIN dietary_types diet ON diet.name = 'Vegetarian'
+WHERE u.username = 'Hornet'
   AND NOT EXISTS (
-      SELECT 1 FROM recipes r
-      WHERE r.name = 'Vegetable Pasta' AND r.author_id = u.id
-  );
+    SELECT 1 FROM recipes r
+    WHERE r.name = 'Vegetable Pasta' AND r.author_id = u.id
+);
 
 -- Recipe 3: Chicken and Rice
 INSERT INTO recipes (
@@ -85,14 +99,14 @@ SELECT
     3, 45, '/recipe_photos/chicken_rice.jpg',
     TIMESTAMP '2026-07-25 12:00:00', NULL
 FROM app_users u
-JOIN meal_types mt ON mt.name = 'Lunch'
-JOIN dish_types dt ON dt.name = 'Main Course'
-JOIN dietary_types diet ON diet.name = 'Regular'
-WHERE u.username = 'demo_chef'
+         JOIN meal_types mt ON mt.name = 'Lunch'
+         JOIN dish_types dt ON dt.name = 'Main Course'
+         JOIN dietary_types diet ON diet.name = 'Regular'
+WHERE u.username = 'Hornet'
   AND NOT EXISTS (
-      SELECT 1 FROM recipes r
-      WHERE r.name = 'Chicken and Rice' AND r.author_id = u.id
-  );
+    SELECT 1 FROM recipes r
+    WHERE r.name = 'Chicken and Rice' AND r.author_id = u.id
+);
 
 -- Recipe 4: Fruit Salad
 INSERT INTO recipes (
@@ -106,14 +120,14 @@ SELECT
     2, 10, '/recipe_photos/fruit_salad.jpg',
     TIMESTAMP '2026-09-04 12:00:00', NULL
 FROM app_users u
-JOIN meal_types mt ON mt.name = 'Snack'
-JOIN dish_types dt ON dt.name = 'Salad'
-JOIN dietary_types diet ON diet.name = 'Vegan'
-WHERE u.username = 'demo_chef'
+         JOIN meal_types mt ON mt.name = 'Snack'
+         JOIN dish_types dt ON dt.name = 'Salad'
+         JOIN dietary_types diet ON diet.name = 'Vegan'
+WHERE u.username = 'Hornet'
   AND NOT EXISTS (
-      SELECT 1 FROM recipes r
-      WHERE r.name = 'Fruit Salad' AND r.author_id = u.id
-  );
+    SELECT 1 FROM recipes r
+    WHERE r.name = 'Fruit Salad' AND r.author_id = u.id
+);
 
 -- Recipe 5: Banana Pancakes
 INSERT INTO recipes (
@@ -127,16 +141,16 @@ SELECT
     4, 20, '/recipe_photos/banana_pancakes.jpg',
     TIMESTAMP '2026-09-15 12:00:00', NULL
 FROM app_users u
-JOIN meal_types mt ON mt.name = 'Breakfast'
-JOIN dish_types dt ON dt.name = 'Dessert'
-JOIN dietary_types diet ON diet.name = 'Vegetarian'
-WHERE u.username = 'demo_chef'
+         JOIN meal_types mt ON mt.name = 'Breakfast'
+         JOIN dish_types dt ON dt.name = 'Dessert'
+         JOIN dietary_types diet ON diet.name = 'Vegetarian'
+WHERE u.username = 'Hornet'
   AND NOT EXISTS (
-      SELECT 1 FROM recipes r
-      WHERE r.name = 'Banana Pancakes' AND r.author_id = u.id
-  );
-  
-  -- Additional demo recipes for homepage pagination
+    SELECT 1 FROM recipes r
+    WHERE r.name = 'Banana Pancakes' AND r.author_id = u.id
+);
+
+-- Additional demo recipes for homepage pagination
 INSERT INTO recipes (
     name, description, author_id, meal_type_id, dish_type_id,
     dietary_type_id, servings, preparation_time, creation_date
@@ -144,33 +158,33 @@ INSERT INTO recipes (
 SELECT sample.recipe_name, sample.description, author.id, meal.id, dish.id,
        diet.id, sample.servings, sample.preparation_time, sample.creation_date
 FROM (VALUES
-    ('Tomato Rice', 'Rice cooked with tomato and onion',
-        'Lunch', 'Main Course', 'Vegan', 2, 25, TIMESTAMP '2026-09-20 12:00:00'),
-    ('Chicken Pasta', 'Pasta with chicken and onion',
-        'Dinner', 'Main Course', 'Regular', 3, 30, TIMESTAMP '2026-09-24 12:00:00'),
-    ('Creamy Tomato Pasta', 'Pasta in a creamy tomato sauce',
-        'Dinner', 'Main Course', 'Vegetarian', 2, 25, TIMESTAMP '2026-09-28 12:00:00'),
-    ('Apple and Banana Bowl', 'Sliced apple and banana served with milk',
-        'Breakfast', 'Salad', 'Vegetarian', 1, 10, TIMESTAMP '2026-10-02 12:00:00'),
-    ('Tomato and Onion Salad', 'Fresh sliced tomato and onion',
-        'Lunch', 'Salad', 'Vegan', 2, 10, TIMESTAMP '2026-10-06 12:00:00'),
-    ('Apple Pancakes', 'Pancakes made with sliced apples',
-        'Breakfast', 'Dessert', 'Vegetarian', 3, 25, TIMESTAMP '2026-10-10 12:00:00')
-) AS sample(recipe_name, description, meal_type, dish_type, dietary_type,
-            servings, preparation_time, creation_date)
-JOIN meal_types meal ON meal.name = sample.meal_type
-JOIN dish_types dish ON dish.name = sample.dish_type
-JOIN dietary_types diet ON diet.name = sample.dietary_type
-CROSS JOIN app_users author
-WHERE author.username = 'demo_chef'
+          ('Tomato Rice', 'Rice cooked with tomato and onion',
+           'Lunch', 'Main Course', 'Vegan', 2, 25, TIMESTAMP '2026-09-20 12:00:00'),
+          ('Chicken Pasta', 'Pasta with chicken and onion',
+           'Dinner', 'Main Course', 'Regular', 3, 30, TIMESTAMP '2026-09-24 12:00:00'),
+          ('Creamy Tomato Pasta', 'Pasta in a creamy tomato sauce',
+           'Dinner', 'Main Course', 'Vegetarian', 2, 25, TIMESTAMP '2026-09-28 12:00:00'),
+          ('Apple and Banana Bowl', 'Sliced apple and banana served with milk',
+           'Breakfast', 'Salad', 'Vegetarian', 1, 10, TIMESTAMP '2026-10-02 12:00:00'),
+          ('Tomato and Onion Salad', 'Fresh sliced tomato and onion',
+           'Lunch', 'Salad', 'Vegan', 2, 10, TIMESTAMP '2026-10-06 12:00:00'),
+          ('Apple Pancakes', 'Pancakes made with sliced apples',
+           'Breakfast', 'Dessert', 'Vegetarian', 3, 25, TIMESTAMP '2026-10-10 12:00:00')
+     ) AS sample(recipe_name, description, meal_type, dish_type, dietary_type,
+                 servings, preparation_time, creation_date)
+         JOIN meal_types meal ON meal.name = sample.meal_type
+         JOIN dish_types dish ON dish.name = sample.dish_type
+         JOIN dietary_types diet ON diet.name = sample.dietary_type
+         CROSS JOIN app_users author
+WHERE author.username = 'Hornet'
   AND NOT EXISTS (
-      SELECT 1
-      FROM recipes existing
-      WHERE existing.name = sample.recipe_name
-        AND existing.author_id = author.id
-  );
+    SELECT 1
+    FROM recipes existing
+    WHERE existing.name = sample.recipe_name
+      AND existing.author_id = author.id
+);
 
--- Recipe: Silken Muffin
+-- Recipe 12: Silken Muffin
 INSERT INTO recipes (
     name, description, author_id, meal_type_id, dish_type_id,
     dietary_type_id, servings, preparation_time,
@@ -181,12 +195,12 @@ SELECT
     'A scarlet silk-inspired muffin worthy of Hornet herself.',
     author.id, meal.id, dish.id, diet.id,
     6, 60, '/recipe_photos/silken_muffin.jpg',
-    LOCALTIMESTAMP, NULL, NULL
+    TIMESTAMP '2026-11-28 12:00:00', NULL, NULL
 FROM app_users author
          JOIN meal_types meal ON meal.name = 'Snack'
          JOIN dish_types dish ON dish.name = 'Dessert'
          JOIN dietary_types diet ON diet.name = 'Vegan'
-WHERE author.username = 'demo_chef'
+WHERE author.username = 'Hornet'
   AND NOT EXISTS (
     SELECT 1 FROM recipes existing
     WHERE existing.name = 'Silken Muffin'
@@ -197,24 +211,7 @@ WHERE author.username = 'demo_chef'
 INSERT INTO app_users (username, region)
 VALUES ('demo_reviewer_one', 'Novi Sad'),
        ('demo_reviewer_two', 'Novi Sad')
-ON CONFLICT (username) DO NOTHING;
-
--- Rating for Silken Muffin
-INSERT INTO ratings (
-    recipe_id, user_id, rating_value, created_at, updated_at
-)
-SELECT
-    recipe.id,
-    reviewer.id,
-    5,
-    LOCALTIMESTAMP,
-    LOCALTIMESTAMP
-FROM recipes recipe
-         JOIN app_users author ON author.id = recipe.author_id
-         JOIN app_users reviewer ON reviewer.username = 'demo_reviewer_one'
-WHERE recipe.name = 'Silken Muffin'
-  AND author.username = 'demo_chef'
-    ON CONFLICT (recipe_id, user_id) DO NOTHING;
+    ON CONFLICT (username) DO NOTHING;
 
 -- Recent ratings determine the ranking. Older ratings exercise the cutoff.
 INSERT INTO ratings (recipe_id, user_id, rating_value, created_at, updated_at)
@@ -222,7 +219,7 @@ SELECT recipe.id,
        reviewer.id,
        sample.score,
        LOCALTIMESTAMP - sample.days_ago * INTERVAL '1 day',
-       LOCALTIMESTAMP - sample.days_ago * INTERVAL '1 day'
+    LOCALTIMESTAMP - sample.days_ago * INTERVAL '1 day'
 FROM (VALUES
     ('Banana Pancakes', 'demo_reviewer_one', 3, 7),
     ('Banana Pancakes', 'demo_reviewer_two', 5, 45),
@@ -234,64 +231,44 @@ FROM (VALUES
     ('Creamy Tomato Pasta', 'demo_reviewer_one', 4,  7),
     ('Apple and Banana Bowl', 'demo_reviewer_one', 3,  5),
     ('Tomato and Onion Salad', 'demo_reviewer_one', 4,  4),
-    ('Apple Pancakes', 'demo_reviewer_one', 5,  2)
-) AS sample(recipe_name, reviewer_name, score, days_ago)
-JOIN app_users reviewer ON reviewer.username = sample.reviewer_name
-JOIN recipes recipe ON recipe.name = sample.recipe_name
-JOIN app_users author ON author.id = recipe.author_id
-WHERE author.username = 'demo_chef'
+    ('Apple Pancakes', 'demo_reviewer_one', 5,  2),
+    ('Silken Muffin', 'demo_reviewer_one', 5, 0)
+    ) AS sample(recipe_name, reviewer_name, score, days_ago)
+    JOIN app_users reviewer ON reviewer.username = sample.reviewer_name
+    JOIN recipes recipe ON recipe.name = sample.recipe_name
+    JOIN app_users author ON author.id = recipe.author_id
+WHERE author.username = 'Hornet'
 ON CONFLICT (recipe_id, user_id) DO NOTHING;
-
-
-UPDATE recipes r
-SET main_photo_url = CASE r.name
-  WHEN 'Tomato Soup' THEN '/recipe_photos/tomato_soup.jpg'
-  WHEN 'Vegetable Pasta' THEN '/recipe_photos/vegetable_pasta.jpg'
-  WHEN 'Chicken and Rice' THEN '/recipe_photos/chicken_rice.jpg'
-  WHEN 'Fruit Salad' THEN '/recipe_photos/fruit_salad.jpg'
-  WHEN 'Banana Pancakes' THEN '/recipe_photos/banana_pancakes.jpg'
-END
-FROM app_users u
-WHERE r.author_id = u.id
-  AND u.username = 'demo_chef'
-  AND r.main_photo_url IS NULL
-  AND r.name IN (
-    'Tomato Soup',
-    'Vegetable Pasta',
-    'Chicken and Rice',
-    'Fruit Salad',
-    'Banana Pancakes'
-    );
 
 -- Measurement units
 INSERT INTO measurement_units (name, abbreviation)
 VALUES ('Gram', 'g'),
        ('Milliliter', 'ml'),
        ('Piece', 'pcs')
-ON CONFLICT (abbreviation) DO NOTHING;
+    ON CONFLICT (abbreviation) DO NOTHING;
 
 -- Category for salt and other seasonings
 INSERT INTO ingredient_categories (name)
 VALUES ('Spices')
-ON CONFLICT (name) DO NOTHING;
+    ON CONFLICT (name) DO NOTHING;
 
 -- Shared ingredient catalog
 INSERT INTO ingredients (name, category_id, default_unit_id, kind)
 SELECT sample.ingredient_name, category.id, unit.id, 'GENERIC'
 FROM (VALUES
-    ('Tomato',      'Vegetables', 'g'),
-    ('Onion',       'Vegetables', 'pcs'),
-    ('Salt',        'Spices',     'g'),
-    ('Pasta',       'Grains',     'g'),
-    ('Chicken',     'Meat',       'g'),
-    ('Rice',        'Grains',     'g'),
-    ('Banana',      'Fruits',     'pcs'),
-    ('Apple',       'Fruits',     'pcs'),
-    ('Wheat Flour', 'Grains',     'g'),
-    ('Milk',        'Dairy',      'ml')
-) AS sample(ingredient_name, category_name, unit_abbreviation)
-JOIN ingredient_categories category ON category.name = sample.category_name
-JOIN measurement_units unit ON unit.abbreviation = sample.unit_abbreviation
+          ('Tomato',      'Vegetables', 'g'),
+          ('Onion',       'Vegetables', 'pcs'),
+          ('Salt',        'Spices',     'g'),
+          ('Pasta',       'Grains',     'g'),
+          ('Chicken',     'Meat',       'g'),
+          ('Rice',        'Grains',     'g'),
+          ('Banana',      'Fruits',     'pcs'),
+          ('Apple',       'Fruits',     'pcs'),
+          ('Wheat Flour', 'Grains',     'g'),
+          ('Milk',        'Dairy',      'ml')
+     ) AS sample(ingredient_name, category_name, unit_abbreviation)
+         JOIN ingredient_categories category ON category.name = sample.category_name
+         JOIN measurement_units unit ON unit.abbreviation = sample.unit_abbreviation
 WHERE NOT EXISTS (
     SELECT 1
     FROM ingredients existing
@@ -305,60 +282,60 @@ INSERT INTO recipe_ingredients (
 )
 SELECT recipe.id, ingredient.id, sample.quantity, unit.id, sample.list_position
 FROM (VALUES
-    ('Tomato Soup',       'Tomato',      500, 'g',   1),
-    ('Tomato Soup',       'Onion',         1, 'pcs', 2),
-    ('Tomato Soup',       'Salt',        NULL, NULL, 3),
+          ('Tomato Soup',       'Tomato',      500, 'g',   1),
+          ('Tomato Soup',       'Onion',         1, 'pcs', 2),
+          ('Tomato Soup',       'Salt',        NULL, NULL, 3),
 
-    ('Vegetable Pasta',   'Pasta',       200, 'g',   1),
-    ('Vegetable Pasta',   'Tomato',      200, 'g',   2),
-    ('Vegetable Pasta',   'Onion',         1, 'pcs', 3),
-    ('Vegetable Pasta',   'Salt',        NULL, NULL, 4),
+          ('Vegetable Pasta',   'Pasta',       200, 'g',   1),
+          ('Vegetable Pasta',   'Tomato',      200, 'g',   2),
+          ('Vegetable Pasta',   'Onion',         1, 'pcs', 3),
+          ('Vegetable Pasta',   'Salt',        NULL, NULL, 4),
 
-    ('Chicken and Rice',  'Chicken',     300, 'g',   1),
-    ('Chicken and Rice',  'Rice',        200, 'g',   2),
-    ('Chicken and Rice',  'Onion',         1, 'pcs', 3),
-    ('Chicken and Rice',  'Salt',        NULL, NULL, 4),
+          ('Chicken and Rice',  'Chicken',     300, 'g',   1),
+          ('Chicken and Rice',  'Rice',        200, 'g',   2),
+          ('Chicken and Rice',  'Onion',         1, 'pcs', 3),
+          ('Chicken and Rice',  'Salt',        NULL, NULL, 4),
 
-    ('Fruit Salad',       'Banana',        2, 'pcs', 1),
-    ('Fruit Salad',       'Apple',         1, 'pcs', 2),
+          ('Fruit Salad',       'Banana',        2, 'pcs', 1),
+          ('Fruit Salad',       'Apple',         1, 'pcs', 2),
 
-    ('Banana Pancakes',   'Banana',      1.5, 'pcs', 1),
-    ('Banana Pancakes',   'Wheat Flour', 150, 'g',   2),
-    ('Banana Pancakes',   'Milk',        175, 'ml',  3),
-    
-    ('Tomato Rice',            'Rice',        150, 'g',   1),
-    ('Tomato Rice',            'Tomato',      250, 'g',   2),
-    ('Tomato Rice',            'Onion',         1, 'pcs', 3),
-    ('Tomato Rice',            'Salt',        NULL, NULL, 4),
+          ('Banana Pancakes',   'Banana',      1.5, 'pcs', 1),
+          ('Banana Pancakes',   'Wheat Flour', 150, 'g',   2),
+          ('Banana Pancakes',   'Milk',        175, 'ml',  3),
 
-    ('Chicken Pasta',          'Pasta',       250, 'g',   1),
-    ('Chicken Pasta',          'Chicken',     300, 'g',   2),
-    ('Chicken Pasta',          'Onion',         1, 'pcs', 3),
+          ('Tomato Rice',            'Rice',        150, 'g',   1),
+          ('Tomato Rice',            'Tomato',      250, 'g',   2),
+          ('Tomato Rice',            'Onion',         1, 'pcs', 3),
+          ('Tomato Rice',            'Salt',        NULL, NULL, 4),
 
-    ('Creamy Tomato Pasta',    'Pasta',       200, 'g',   1),
-    ('Creamy Tomato Pasta',    'Tomato',      200, 'g',   2),
-    ('Creamy Tomato Pasta',    'Milk',        150, 'ml',  3),
+          ('Chicken Pasta',          'Pasta',       250, 'g',   1),
+          ('Chicken Pasta',          'Chicken',     300, 'g',   2),
+          ('Chicken Pasta',          'Onion',         1, 'pcs', 3),
 
-    ('Apple and Banana Bowl',  'Apple',         1, 'pcs', 1),
-    ('Apple and Banana Bowl',  'Banana',        1, 'pcs', 2),
-    ('Apple and Banana Bowl',  'Milk',        100, 'ml',  3),
+          ('Creamy Tomato Pasta',    'Pasta',       200, 'g',   1),
+          ('Creamy Tomato Pasta',    'Tomato',      200, 'g',   2),
+          ('Creamy Tomato Pasta',    'Milk',        150, 'ml',  3),
 
-    ('Tomato and Onion Salad', 'Tomato',      300, 'g',   1),
-    ('Tomato and Onion Salad', 'Onion',       0.5, 'pcs', 2),
+          ('Apple and Banana Bowl',  'Apple',         1, 'pcs', 1),
+          ('Apple and Banana Bowl',  'Banana',        1, 'pcs', 2),
+          ('Apple and Banana Bowl',  'Milk',        100, 'ml',  3),
 
-    ('Apple Pancakes',         'Apple',         2, 'pcs', 1),
-    ('Apple Pancakes',         'Wheat Flour',  180, 'g',   2),
-    ('Apple Pancakes',         'Milk',        200, 'ml',  3)
-) AS sample(recipe_name, ingredient_name, quantity, unit_abbreviation, list_position)
-JOIN recipes recipe ON recipe.name = sample.recipe_name
-JOIN app_users author ON author.id = recipe.author_id AND author.username = 'demo_chef'
-JOIN ingredients ingredient ON ingredient.id = (
+          ('Tomato and Onion Salad', 'Tomato',      300, 'g',   1),
+          ('Tomato and Onion Salad', 'Onion',       0.5, 'pcs', 2),
+
+          ('Apple Pancakes',         'Apple',         2, 'pcs', 1),
+          ('Apple Pancakes',         'Wheat Flour',  180, 'g',   2),
+          ('Apple Pancakes',         'Milk',        200, 'ml',  3)
+     ) AS sample(recipe_name, ingredient_name, quantity, unit_abbreviation, list_position)
+         JOIN recipes recipe ON recipe.name = sample.recipe_name
+         JOIN app_users author ON author.id = recipe.author_id AND author.username = 'Hornet'
+         JOIN ingredients ingredient ON ingredient.id = (
     SELECT MIN(candidate.id)
     FROM ingredients candidate
     WHERE candidate.name = sample.ingredient_name
       AND candidate.kind = 'GENERIC'
 )
-LEFT JOIN measurement_units unit ON unit.abbreviation = sample.unit_abbreviation
+         LEFT JOIN measurement_units unit ON unit.abbreviation = sample.unit_abbreviation
 WHERE NOT EXISTS (
     SELECT 1
     FROM recipe_ingredients existing
@@ -369,7 +346,7 @@ WHERE NOT EXISTS (
 -- Fill missing photos for demo recipes
 UPDATE recipes r
 SET main_photo_url = photo.url
-FROM (VALUES
+    FROM (VALUES
     ('Tomato Soup',            '/recipe_photos/tomato_soup.jpg'),
     ('Vegetable Pasta',        '/recipe_photos/vegetable_pasta.jpg'),
     ('Chicken and Rice',       '/recipe_photos/chicken_rice.jpg'),
@@ -380,20 +357,13 @@ FROM (VALUES
     ('Creamy Tomato Pasta',    '/recipe_photos/creamy_tomato_pasta.jpg'),
     ('Apple and Banana Bowl',  '/recipe_photos/apple_banana_bowl.jpg'),
     ('Tomato and Onion Salad', '/recipe_photos/tomato_onion_salad.jpg'),
-    ('Apple Pancakes',         '/recipe_photos/apple_pancakes.jpg')
+    ('Apple Pancakes',         '/recipe_photos/apple_pancakes.jpg'),
+    ('Silken Muffin',          '/recipe_photos/silken_muffin.jpg')
 ) AS photo(recipe_name, url)
 CROSS JOIN app_users author
 WHERE r.author_id = author.id
-  AND author.username = 'demo_chef'
+  AND author.username = 'Hornet'
   AND r.name = photo.recipe_name
   AND r.main_photo_url IS NULL;
-UPDATE recipes recipe
-SET main_photo_url = '/recipe_photos/silken_muffin.jpg'
-    FROM app_users author
-WHERE recipe.author_id = author.id
-  AND author.username = 'demo_chef'
-  AND recipe.name = 'Silken Muffin'
-  AND recipe.main_photo_url IS DISTINCT FROM '/recipe_photos/silken_muffin.jpg';
-
 
 COMMIT;

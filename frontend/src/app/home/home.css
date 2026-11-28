@@ -14,7 +14,6 @@ h1 {
 .feed-selector {
   display: inline-flex;
   gap: 0.25rem;
-  margin-top: 1rem;
   padding: 0.25rem;
   border: 1px solid var(--color-border);
   border-radius: 999px;
@@ -35,4 +34,54 @@ h1 {
 .feed-selector button[aria-pressed='true'] {
   background: #f5e5e7;
   color: #7d3440;
+}
+
+.feed-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.page-size-selector {
+  display: grid;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.page-size-selector select {
+  min-inline-size: 6rem;
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.page-size-selector select,
+.pagination button {
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.pagination button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.page-size-selector select:focus-visible,
+.pagination button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
 }

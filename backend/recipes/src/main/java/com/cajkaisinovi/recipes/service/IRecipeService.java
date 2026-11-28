@@ -1,19 +1,21 @@
 package com.cajkaisinovi.recipes.service;
 
-import com.cajkaisinovi.recipes.dto.RecipeCardDto;
+import com.cajkaisinovi.recipes.dto.RecipeCardDto; 
 import com.cajkaisinovi.recipes.dto.RecipeDetailDto;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 
 public interface IRecipeService {
 
-    List<RecipeCardDto> getAll();
-
     RecipeDetailDto findById(Long recipeId);
 
     List<RecipeDetailDto> findByAuthorId(Long userId);
 
-    List<RecipeCardDto> getNewest();
+    Page<RecipeCardDto> getAll(Pageable pageable);
 
-    List<RecipeCardDto> getPopular();
+    Page<RecipeCardDto> getNewest(Pageable pageable);
+
+    Page<RecipeCardDto> getPopular(Pageable pageable);
 }

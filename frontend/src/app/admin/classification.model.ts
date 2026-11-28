@@ -20,11 +20,3 @@ export interface ClassificationQuery {
   sortBy: 'id' | 'name';
   sortDirection: 'asc' | 'desc';
 }
-
-export interface PageResponse<T> {
-  content: T[];
-  page: number;
-  size: number;
-  totalElements: number;
-  totalPages: number;
-}

@@ -1,18 +1,24 @@
 import { httpResource } from '@angular/common/http';
 import { Injectable, type Signal } from '@angular/core';
 import { environment } from '../../env/environment';
-import type { RecipeDetailData, RecipeDto, RecipeFeed } from './recipe.model';
+import type {
+  RecipeCardData,
+  RecipeCardDto,
+  RecipeDetailData,
+  RecipeDetailDto,
+  RecipeFeed,
+} from './recipe.model';
 
 @Injectable({ providedIn: 'root' })
 export class RecipeService {
   loadFeed(feed: Signal<RecipeFeed>) {
-    return httpResource<RecipeDto[]>(() => ({
+    return httpResource<RecipeCardDto[]>(() => ({
       url: environment.apiHost + '/api/recipes',
       params: { sort: feed() },
     }));
   }
 
-  toRecipeDetail(dto: RecipeDto): RecipeDetailData {
+  toRecipeCard(dto: RecipeCardDto): RecipeCardData {
     return {
       id: dto.id,
       name: dto.name,
@@ -25,8 +31,14 @@ export class RecipeService {
       mainPhotoUrl: dto.mainPhotoUrl,
       averageRating: dto.averageRating,
       creationDate: dto.creationDate,
-      description: dto.description,
       allergens: null,
+    };
+  }
+
+  toRecipeDetail(dto: RecipeDetailDto): RecipeDetailData {
+    return {
+      ...this.toRecipeCard(dto),
+      description: dto.description,
       ingredients: [],
       steps: [],
     };

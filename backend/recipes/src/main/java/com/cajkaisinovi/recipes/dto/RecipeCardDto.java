@@ -3,35 +3,32 @@ package com.cajkaisinovi.recipes.dto;
 import com.cajkaisinovi.recipes.domain.Recipe;
 import java.time.LocalDateTime;
 
-public class RecipeDto {
+public class RecipeCardDto {
 
-    private Long id;
-    private String name;
-    private String description;
+    private final Long id;
+    private final String name;
 
-    private Long authorId;
-    private String authorUsername;
+    private final Long authorId;
+    private final String authorUsername;
 
-    private Long mealTypeId;
-    private String mealTypeName;
+    private final Long mealTypeId;
+    private final String mealTypeName;
 
-    private Long dishTypeId;
-    private String dishTypeName;
+    private final Long dishTypeId;
+    private final String dishTypeName;
 
-    private Long dietaryTypeId;
-    private String dietaryTypeName;
+    private final Long dietaryTypeId;
+    private final String dietaryTypeName;
 
-    private int servings;
-    private int preparationTime;
-    private String mainPhotoUrl;
-    private LocalDateTime creationDate;
-    private String originStory;
+    private final int servings;
+    private final int preparationTime;
+    private final String mainPhotoUrl;
+    private final LocalDateTime creationDate;
     private final Double averageRating;
 
-    public RecipeDto(Recipe recipe, Double averageRating) {
+    public RecipeCardDto(Recipe recipe, Double averageRating) {
         this.id = recipe.getId();
         this.name = recipe.getName();
-        this.description = recipe.getDescription();
 
         this.authorId = recipe.getAuthor().getId();
         this.authorUsername = recipe.getAuthor().getUsername();
@@ -49,8 +46,6 @@ public class RecipeDto {
         this.preparationTime = recipe.getPreparationTime();
         this.mainPhotoUrl = recipe.getMainPhotoUrl();
         this.creationDate = recipe.getCreationDate();
-        this.originStory = recipe.getOriginStory();
-        
         this.averageRating = averageRating;
     }
 
@@ -60,10 +55,6 @@ public class RecipeDto {
 
     public String getName() {
         return name;
-    }
-
-    public String getDescription() {
-        return description;
     }
 
     public Long getAuthorId() {
@@ -114,10 +105,6 @@ public class RecipeDto {
         return creationDate;
     }
 
-    public String getOriginStory() {
-        return originStory;
-    }
-    
     public Double getAverageRating() {
         return averageRating;
     }

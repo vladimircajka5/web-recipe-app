@@ -1,7 +1,8 @@
 package com.cajkaisinovi.recipes.service.impl;
 
 import com.cajkaisinovi.recipes.domain.Recipe;
-import com.cajkaisinovi.recipes.dto.RecipeDto;
+import com.cajkaisinovi.recipes.dto.RecipeCardDto;
+import com.cajkaisinovi.recipes.dto.RecipeDetailDto;
 import com.cajkaisinovi.recipes.repository.RecipeRepository;
 import com.cajkaisinovi.recipes.repository.UserRepository;
 import com.cajkaisinovi.recipes.service.IRecipeService;
@@ -24,67 +25,56 @@ public class RecipeServiceImpl implements IRecipeService {
     private UserRepository userRepository;
 
     @Override
-    public List<RecipeDto> getAll() {
-
-        // OK
-        List<Recipe> recipes = this.recipeRepository.findAll();
-        return convertToDtoList(recipes);
+    public List<RecipeCardDto> getAll() {
+        return toCardDtos(recipeRepository.findAll());
     }
 
     @Override
-    public RecipeDto findById(Long recipeId) {
-
-        Optional<Recipe> found = this.recipeRepository.findById(recipeId);
-
-        // NOT_FOUND
+    public RecipeDetailDto findById(Long recipeId) {
+        Optional<Recipe> found = recipeRepository.findById(recipeId);
         if (found.isEmpty()) {
             return null;
         }
-        
-        Recipe recipe = found.get();
-        Double averageRating = recipeRepository.findAverageRatingByRecipeId(recipeId);
 
-        // OK
-        return new RecipeDto(recipe,averageRating);
+        return toDetailDto(found.get());
     }
 
     @Override
-    public List<RecipeDto> findByAuthorId(Long userId) {
-
-        // NOT_FOUND
-        if (!this.userRepository.existsById(userId)) {
+    public List<RecipeDetailDto> findByAuthorId(Long userId) {
+        if (!userRepository.existsById(userId)) {
             return null;
         }
 
-        // OK
-        List<Recipe> recipes = this.recipeRepository.findByAuthorId(userId);
-        return convertToDtoList(recipes);
+        List<RecipeDetailDto> recipes = new ArrayList<>();
+        for (Recipe recipe : recipeRepository.findByAuthorId(userId)) {
+            recipes.add(toDetailDto(recipe));
+        }
+        return recipes;
     }
 
-    private List<RecipeDto> convertToDtoList(List<Recipe> recipes) {
-        List<RecipeDto> result = new ArrayList<>();
-        
-        if(recipes.isEmpty()) {
-        	return result;
-        }
+    @Override
+    public List<RecipeCardDto> getNewest() {
+        Sort newestFirst = Sort.by(Sort.Direction.DESC, "creationDate", "id");
+        return toCardDtos(recipeRepository.findAll(newestFirst));
+    }
 
+    @Override
+    public List<RecipeCardDto> getPopular() {
+        LocalDateTime now = LocalDateTime.now();
+        return toCardDtos(recipeRepository.findPopularRecipes(now.minusMonths(1), now));
+    }
+
+    private List<RecipeCardDto> toCardDtos(List<Recipe> recipes) {
+        List<RecipeCardDto> cards = new ArrayList<>();
         for (Recipe recipe : recipes) {
             Double averageRating = recipeRepository.findAverageRatingByRecipeId(recipe.getId());
-            result.add(new RecipeDto(recipe, averageRating));
+            cards.add(new RecipeCardDto(recipe, averageRating));
         }
+        return cards;
+    }
 
-        return result;
-    }
-    
-    @Override
-    public List<RecipeDto> getNewest() {
-        Sort newestFirst = Sort.by(Sort.Direction.DESC, "creationDate", "id");
-        return convertToDtoList(recipeRepository.findAll(newestFirst));
-    }
-    
-    @Override
-    public List<RecipeDto> getPopular() {
-        LocalDateTime now = LocalDateTime.now();
-        return convertToDtoList(recipeRepository.findPopularRecipes(now.minusMonths(1), now));
+    private RecipeDetailDto toDetailDto(Recipe recipe) {
+        Double averageRating = recipeRepository.findAverageRatingByRecipeId(recipe.getId());
+        return new RecipeDetailDto(recipe, averageRating);
     }
 }

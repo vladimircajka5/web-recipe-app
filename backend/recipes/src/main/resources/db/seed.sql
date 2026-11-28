@@ -135,6 +135,40 @@ WHERE u.username = 'demo_chef'
       SELECT 1 FROM recipes r
       WHERE r.name = 'Banana Pancakes' AND r.author_id = u.id
   );
+  
+  -- Additional demo recipes for homepage pagination
+INSERT INTO recipes (
+    name, description, author_id, meal_type_id, dish_type_id,
+    dietary_type_id, servings, preparation_time, creation_date
+)
+SELECT sample.recipe_name, sample.description, author.id, meal.id, dish.id,
+       diet.id, sample.servings, sample.preparation_time, sample.creation_date
+FROM (VALUES
+    ('Tomato Rice', 'Rice cooked with tomato and onion',
+        'Lunch', 'Main Course', 'Vegan', 2, 25, TIMESTAMP '2026-09-20 12:00:00'),
+    ('Chicken Pasta', 'Pasta with chicken and onion',
+        'Dinner', 'Main Course', 'Regular', 3, 30, TIMESTAMP '2026-09-24 12:00:00'),
+    ('Creamy Tomato Pasta', 'Pasta in a creamy tomato sauce',
+        'Dinner', 'Main Course', 'Vegetarian', 2, 25, TIMESTAMP '2026-09-28 12:00:00'),
+    ('Apple and Banana Bowl', 'Sliced apple and banana served with milk',
+        'Breakfast', 'Salad', 'Vegetarian', 1, 10, TIMESTAMP '2026-10-02 12:00:00'),
+    ('Tomato and Onion Salad', 'Fresh sliced tomato and onion',
+        'Lunch', 'Salad', 'Vegan', 2, 10, TIMESTAMP '2026-10-06 12:00:00'),
+    ('Apple Pancakes', 'Pancakes made with sliced apples',
+        'Breakfast', 'Dessert', 'Vegetarian', 3, 25, TIMESTAMP '2026-10-10 12:00:00')
+) AS sample(recipe_name, description, meal_type, dish_type, dietary_type,
+            servings, preparation_time, creation_date)
+JOIN meal_types meal ON meal.name = sample.meal_type
+JOIN dish_types dish ON dish.name = sample.dish_type
+JOIN dietary_types diet ON diet.name = sample.dietary_type
+CROSS JOIN app_users author
+WHERE author.username = 'demo_chef'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM recipes existing
+      WHERE existing.name = sample.recipe_name
+        AND existing.author_id = author.id
+  );
 
 -- Demo reviewers for the Popular feed
 INSERT INTO app_users (username, region)
@@ -154,7 +188,13 @@ FROM (VALUES
     ('Banana Pancakes', 'demo_reviewer_two', 5, 45),
     ('Vegetable Pasta', 'demo_reviewer_one', 3, 14),
     ('Vegetable Pasta', 'demo_reviewer_two', 4, 3),
-    ('Tomato Soup', 'demo_reviewer_one', 5, 45)
+    ('Tomato Soup', 'demo_reviewer_one', 5, 45),
+    ('Tomato Rice', 'demo_reviewer_one', 4, 12),
+    ('Chicken Pasta', 'demo_reviewer_one', 5,  9),
+    ('Creamy Tomato Pasta', 'demo_reviewer_one', 4,  7),
+    ('Apple and Banana Bowl', 'demo_reviewer_one', 3,  5),
+    ('Tomato and Onion Salad', 'demo_reviewer_one', 4,  4),
+    ('Apple Pancakes', 'demo_reviewer_one', 5,  2)
 ) AS sample(recipe_name, reviewer_name, score, days_ago)
 JOIN app_users reviewer ON reviewer.username = sample.reviewer_name
 JOIN recipes recipe ON recipe.name = sample.recipe_name
@@ -165,13 +205,13 @@ ON CONFLICT (recipe_id, user_id) DO NOTHING;
 
 UPDATE recipes r
 SET main_photo_url = CASE r.name
-                         WHEN 'Tomato Soup' THEN '/recipe_photos/tomato_soup.jpg'
-                         WHEN 'Vegetable Pasta' THEN '/recipe_photos/vegetable_pasta.jpg'
-                         WHEN 'Chicken and Rice' THEN '/recipe_photos/chicken_rice.jpg'
-                         WHEN 'Fruit Salad' THEN '/recipe_photos/fruit_salad.jpg'
-                         WHEN 'Banana Pancakes' THEN '/recipe_photos/banana_pancakes.jpg'
-    END
-    FROM app_users u
+  WHEN 'Tomato Soup' THEN '/recipe_photos/tomato_soup.jpg'
+  WHEN 'Vegetable Pasta' THEN '/recipe_photos/vegetable_pasta.jpg'
+  WHEN 'Chicken and Rice' THEN '/recipe_photos/chicken_rice.jpg'
+  WHEN 'Fruit Salad' THEN '/recipe_photos/fruit_salad.jpg'
+  WHEN 'Banana Pancakes' THEN '/recipe_photos/banana_pancakes.jpg'
+END
+FROM app_users u
 WHERE r.author_id = u.id
   AND u.username = 'demo_chef'
   AND r.main_photo_url IS NULL
@@ -244,7 +284,31 @@ FROM (VALUES
 
     ('Banana Pancakes',   'Banana',      1.5, 'pcs', 1),
     ('Banana Pancakes',   'Wheat Flour', 150, 'g',   2),
-    ('Banana Pancakes',   'Milk',        175, 'ml',  3)
+    ('Banana Pancakes',   'Milk',        175, 'ml',  3),
+    
+    ('Tomato Rice',            'Rice',        150, 'g',   1),
+    ('Tomato Rice',            'Tomato',      250, 'g',   2),
+    ('Tomato Rice',            'Onion',         1, 'pcs', 3),
+    ('Tomato Rice',            'Salt',        NULL, NULL, 4),
+
+    ('Chicken Pasta',          'Pasta',       250, 'g',   1),
+    ('Chicken Pasta',          'Chicken',     300, 'g',   2),
+    ('Chicken Pasta',          'Onion',         1, 'pcs', 3),
+
+    ('Creamy Tomato Pasta',    'Pasta',       200, 'g',   1),
+    ('Creamy Tomato Pasta',    'Tomato',      200, 'g',   2),
+    ('Creamy Tomato Pasta',    'Milk',        150, 'ml',  3),
+
+    ('Apple and Banana Bowl',  'Apple',         1, 'pcs', 1),
+    ('Apple and Banana Bowl',  'Banana',        1, 'pcs', 2),
+    ('Apple and Banana Bowl',  'Milk',        100, 'ml',  3),
+
+    ('Tomato and Onion Salad', 'Tomato',      300, 'g',   1),
+    ('Tomato and Onion Salad', 'Onion',       0.5, 'pcs', 2),
+
+    ('Apple Pancakes',         'Apple',         2, 'pcs', 1),
+    ('Apple Pancakes',         'Wheat Flour',  180, 'g',   2),
+    ('Apple Pancakes',         'Milk',        200, 'ml',  3)
 ) AS sample(recipe_name, ingredient_name, quantity, unit_abbreviation, list_position)
 JOIN recipes recipe ON recipe.name = sample.recipe_name
 JOIN app_users author ON author.id = recipe.author_id AND author.username = 'demo_chef'
@@ -261,5 +325,27 @@ WHERE NOT EXISTS (
     WHERE existing.recipe_id = recipe.id
       AND existing.ingredient_position = sample.list_position
 );
+
+-- Fill missing photos for demo recipes
+UPDATE recipes r
+SET main_photo_url = photo.url
+FROM (VALUES
+    ('Tomato Soup',            '/recipe_photos/tomato_soup.jpg'),
+    ('Vegetable Pasta',        '/recipe_photos/vegetable_pasta.jpg'),
+    ('Chicken and Rice',       '/recipe_photos/chicken_rice.jpg'),
+    ('Fruit Salad',            '/recipe_photos/fruit_salad.jpg'),
+    ('Banana Pancakes',        '/recipe_photos/banana_pancakes.jpg'),
+    ('Tomato Rice',            '/recipe_photos/tomato_rice.jpg'),
+    ('Chicken Pasta',          '/recipe_photos/chicken_pasta.jpg'),
+    ('Creamy Tomato Pasta',    '/recipe_photos/creamy_tomato_pasta.jpg'),
+    ('Apple and Banana Bowl',  '/recipe_photos/apple_banana_bowl.jpg'),
+    ('Tomato and Onion Salad', '/recipe_photos/tomato_onion_salad.jpg'),
+    ('Apple Pancakes',         '/recipe_photos/apple_pancakes.jpg')
+) AS photo(recipe_name, url)
+CROSS JOIN app_users author
+WHERE r.author_id = author.id
+  AND author.username = 'demo_chef'
+  AND r.name = photo.recipe_name
+  AND r.main_photo_url IS NULL;
 
 COMMIT;

@@ -44,6 +44,9 @@ public class Recipe {
     @Column(nullable = false)
     private LocalDateTime creationDate;
 
+    @Column(length = 255)
+    private String origin;
+
     @Column(length = 2000)
     private String originStory;
 
@@ -54,7 +57,9 @@ public class Recipe {
                   MealType mealType, DishType dishType,
                   DietaryType dietaryType, int servings,
                   int preparationTime, String mainPhotoUrl,
-                  LocalDateTime creationDate, String originStory) {
+                  LocalDateTime creationDate, String origin,
+                  String originStory) {
+
         this.name = name;
         this.description = description;
         this.author = author;
@@ -65,6 +70,7 @@ public class Recipe {
         this.preparationTime = preparationTime;
         this.mainPhotoUrl = mainPhotoUrl;
         this.creationDate = creationDate;
+        this.origin = origin;
         this.originStory = originStory;
     }
 
@@ -163,4 +169,8 @@ public class Recipe {
     public void setOriginStory(String originStory) {
         this.originStory = originStory;
     }
+
+    public String getOrigin() { return origin; }
+
+    public void setOrigin(String origin) { this.origin = origin; }
 }

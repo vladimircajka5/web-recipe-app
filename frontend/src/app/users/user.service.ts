@@ -2,7 +2,7 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { Injectable, inject, type Signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../env/environment';
-import type { RecipeDto } from '../recipes/recipe.model';
+import type { RecipeDetailDto } from '../recipes/recipe.model';
 import type { UpdateUserProfileData, UserProfileData } from './user.model';
 
 @Injectable({ providedIn: 'root' })
@@ -17,7 +17,7 @@ export class UserService {
   }
 
   loadPublishedRecipes(id: Signal<string>) {
-    return httpResource<RecipeDto[]>(
+    return httpResource<RecipeDetailDto[]>(
       () => `${environment.apiHost}/api/users/${id()}/recipes`
     );
   }

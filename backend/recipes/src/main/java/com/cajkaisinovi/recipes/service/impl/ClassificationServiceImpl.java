@@ -462,5 +462,19 @@ public class ClassificationServiceImpl implements IClassificationService {
         // OK
         return this.ingredientCategoryRepository.findByNameContainingIgnoreCase(search.trim(), pageable);
     }
+    
+    @Override
+    public Page<Allergen> searchAllergens(String search, int page, int size,String sortBy, String sortDirection) {
+
+        Sort sort = Sort.by(Sort.Direction.fromString(sortDirection), sortBy);
+
+        if (!"id".equals(sortBy)) {
+            sort = sort.and(Sort.by("id"));
+        }
+
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        return this.allergenRepository.findByNameContainingIgnoreCase(search.trim(), pageable);
+    }
 
 }

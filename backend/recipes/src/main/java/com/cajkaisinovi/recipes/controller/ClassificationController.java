@@ -234,6 +234,38 @@ public class ClassificationController {
 	    return new ResponseEntity<>(new PageResponseDto<>(result),HttpStatus.OK);
 	}
     
+    @GetMapping(value = "/admin/allergens")
+    public ResponseEntity<?> searchAllergens(
+            @RequestParam(name = "search", defaultValue = "") String search,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "10") int size,
+            @RequestParam(name = "sortBy", defaultValue = "name") String sortBy,
+            @RequestParam(name = "sortDirection", defaultValue = "asc")
+            String sortDirection) {
+
+        if (page < 0 || size < 1 || size > 100) {
+            return new ResponseEntity<>(
+                    Map.of("message","Page must be non-negative and size must be between 1 and 100."),
+                    HttpStatus.BAD_REQUEST);
+        }
+
+        if (!List.of("id", "name").contains(sortBy)) {
+            return new ResponseEntity<>(
+                    Map.of("message", "Sort field must be id or name."),
+                    HttpStatus.BAD_REQUEST);
+        }
+
+        if (!"asc".equalsIgnoreCase(sortDirection) && !"desc".equalsIgnoreCase(sortDirection)) {
+            return new ResponseEntity<>(
+                    Map.of("message", "Sort direction must be asc or desc."),
+                    HttpStatus.BAD_REQUEST);
+        }
+
+        Page<Allergen> result = this.classificationService.searchAllergens(search, page, size, sortBy, sortDirection);
+
+        return new ResponseEntity<>(new PageResponseDto<>(result),HttpStatus.OK);
+    }
+    
     
     @PostMapping(
     		value = "/meal-types",

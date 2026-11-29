@@ -45,4 +45,5 @@ public interface IClassificationService {
     Allergen createAllergen(CreateClassificationDto dto);
     Allergen updateAllergen(Long id, CreateClassificationDto dto);
     boolean deleteAllergen(Long id);
+    Page<Allergen> searchAllergens(String search, int page, int size,String sortBy, String sortDirection);
 }

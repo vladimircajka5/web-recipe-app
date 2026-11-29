@@ -20,11 +20,20 @@ export class RecipeService {
 
   loadFeed(query: Signal<RecipeFeedQuery>) {
     return httpResource<PageResponse<RecipeCardDto>>(() => {
-      const { feed, page, size } = query();
+      const { feed, page, size, ingredientIds } = query();
+      const params: Record<string, string | number> = { sort: feed, page, size };
+
+      if (feed === 'can-prepare') {
+        if (ingredientIds.length === 0) {
+          return undefined;
+        }
+
+        params['ingredientIds'] = ingredientIds.join(',');
+      }
 
       return {
-        url: environment.apiHost + '/api/recipes',
-        params: { sort: feed, page, size },
+        url: `${environment.apiHost}/api/recipes`,
+        params,
       };
     });
   }

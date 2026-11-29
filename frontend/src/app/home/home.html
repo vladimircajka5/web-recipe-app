@@ -1,12 +1,19 @@
 <h1>Discover recipes</h1>
 
 <div class="feed-controls">
-  <div class="feed-selector" role="group" aria-label="Recipe feed">
+  <div class="feed-selector" role="group" aria-label="Recipe feed" [attr.data-feed]="feed()">
     <button type="button" [attr.aria-pressed]="feed() === 'popular'" (click)="selectFeed('popular')">
       Popular
     </button>
     <button type="button" [attr.aria-pressed]="feed() === 'newest'" (click)="selectFeed('newest')">
       Newest
+    </button>
+    <button
+      type="button"
+      [attr.aria-pressed]="feed() === 'can-prepare'"
+      (click)="selectFeed('can-prepare')"
+    >
+      I Can Prepare
     </button>
   </div>
 
@@ -19,6 +26,65 @@
     </select>
   </label>
 </div>
+
+@if (feed() === 'can-prepare') {
+  <fieldset class="ingredient-picker">
+    <legend>Ingredients you have</legend>
+
+    @if (ingredientsRequest.isLoading()) {
+      <p role="status">Loading ingredients…</p>
+    } @else if (ingredientsRequest.error()) {
+      <p role="alert">Couldn’t load ingredients.</p>
+      <button class="retry-button" type="button" (click)="ingredientsRequest.reload()">
+        Try again
+      </button>
+    } @else if (ingredientsRequest.hasValue()) {
+      <div class="ingredient-search">
+        <label for="ingredient-search-input">Search ingredients</label>
+
+        <div class="ingredient-search-field">
+          <input
+            #searchInput
+            id="ingredient-search-input"
+            type="search"
+            [value]="ingredientSearch()"
+            (input)="ingredientSearch.set(searchInput.value)"
+          />
+
+          @if (ingredientSearch()) {
+            <button
+              class="ingredient-search-clear"
+              type="button"
+              aria-label="Clear ingredient search"
+              (click)="ingredientSearch.set(''); searchInput.focus()"
+            >
+              <span aria-hidden="true">×</span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="ingredient-options">
+        @for (ingredient of filteredIngredients(); track ingredient.id) {
+          <label class="ingredient-option">
+            <input
+              type="checkbox"
+              [checked]="selectedIngredientIds().includes(ingredient.id)"
+              (change)="toggleIngredient(ingredient.id)"
+            />
+            {{ ingredient.name }}
+          </label>
+        } @empty {
+          <p role="status">No ingredients found.</p>
+        }
+      </div>
+
+      @if (selectedIngredientIds().length === 0) {
+        <p role="status">Select ingredients to see recipes you can prepare.</p>
+      }
+    }
+  </fieldset>
+}
 
 @if (recipesRequest.isLoading()) {
   <p role="status">Loading recipes…</p>
@@ -38,6 +104,8 @@
     <p role="status">There are no recipes on this page.</p>
   } @else if (feed() === 'popular') {
     <p role="status">No recipes rated in the past month.</p>
+  } @else if (feed() === 'can-prepare') {
+    <p role="status">No recipes match the ingredients you selected.</p>
   } @else {
     <p role="status">No recipes have been published yet.</p>
   }

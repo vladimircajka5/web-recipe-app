@@ -234,6 +234,38 @@ public class ClassificationController {
 	    return new ResponseEntity<>(new PageResponseDto<>(result),HttpStatus.OK);
 	}
     
+    @GetMapping(value = "/admin/allergens")
+    public ResponseEntity<?> searchAllergens(
+            @RequestParam(name = "search", defaultValue = "") String search,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "10") int size,
+            @RequestParam(name = "sortBy", defaultValue = "name") String sortBy,
+            @RequestParam(name = "sortDirection", defaultValue = "asc")
+            String sortDirection) {
+
+        if (page < 0 || size < 1 || size > 100) {
+            return new ResponseEntity<>(
+                    Map.of("message","Page must be non-negative and size must be between 1 and 100."),
+                    HttpStatus.BAD_REQUEST);
+        }
+
+        if (!List.of("id", "name").contains(sortBy)) {
+            return new ResponseEntity<>(
+                    Map.of("message", "Sort field must be id or name."),
+                    HttpStatus.BAD_REQUEST);
+        }
+
+        if (!"asc".equalsIgnoreCase(sortDirection) && !"desc".equalsIgnoreCase(sortDirection)) {
+            return new ResponseEntity<>(
+                    Map.of("message", "Sort direction must be asc or desc."),
+                    HttpStatus.BAD_REQUEST);
+        }
+
+        Page<Allergen> result = this.classificationService.searchAllergens(search, page, size, sortBy, sortDirection);
+
+        return new ResponseEntity<>(new PageResponseDto<>(result),HttpStatus.OK);
+    }
+    
     
     @PostMapping(
     		value = "/meal-types",
@@ -642,4 +674,87 @@ public class ClassificationController {
 		                HttpStatus.CONFLICT);
 		    }
 		}
+
+	//____________________________________________________________________________________________
+	// ALLERGENS
+	//____________________________________________________________________________________________
+
+	@PostMapping(value = "/allergens")
+	public ResponseEntity<?> createAllergen(
+			@Valid @RequestBody CreateClassificationDto dto,
+			BindingResult bindingResult ){
+
+		if (bindingResult.hasErrors()){
+			String message = bindingResult.getAllErrors().get(0).getDefaultMessage();
+			return new ResponseEntity<>(Map.of("message", message), HttpStatus.BAD_REQUEST);
+		}
+
+		try {
+			Allergen created = this.classificationService.createAllergen(dto);
+
+			if (created == null) {
+				return new ResponseEntity<>(
+						Map.of("message", "Allergen with this name already exists."),
+						HttpStatus.CONFLICT);
+			}
+
+			return new ResponseEntity<>(created, HttpStatus.CREATED);
+
+		} catch (DataIntegrityViolationException e) {
+			return new ResponseEntity<>(
+					Map.of("message", "Allergen with this name already exists."),
+					HttpStatus.CONFLICT);
+		}
+	}
+	
+	@PutMapping(value = "/allergens/{id}")
+	public ResponseEntity<?> updateAllergen(
+	        @PathVariable("id") Long id,
+	        @Valid @RequestBody CreateClassificationDto dto,
+	        BindingResult bindingResult) {
+
+	    if (bindingResult.hasErrors()) {
+	        String message = bindingResult.getAllErrors().get(0).getDefaultMessage();
+
+	        return new ResponseEntity<>(Map.of("message", message),HttpStatus.BAD_REQUEST);
+	    }
+
+	    try {
+	        Allergen updated = this.classificationService.updateAllergen(id, dto);
+
+	        if (updated == null) {
+	            return new ResponseEntity<>(Map.of("message", "Allergen not found."),HttpStatus.NOT_FOUND);
+	        }
+
+	        return new ResponseEntity<>(updated, HttpStatus.OK);
+
+	    } catch (ClassificationConflictException exception) {
+	        return new ResponseEntity<>(
+	                Map.of("message", exception.getMessage()),
+	                HttpStatus.CONFLICT);
+
+	    } catch (DataIntegrityViolationException exception) {
+	        return new ResponseEntity<>(
+	                Map.of("message", "Allergen with this name already exists."),
+	                HttpStatus.CONFLICT);
+	    }
+	}
+
+	@DeleteMapping("/allergens/{id}")
+	public ResponseEntity<?> deleteAllergen(@PathVariable("id") Long id) {
+	    try {
+	        boolean deleted = this.classificationService.deleteAllergen(id);
+
+	        if (!deleted) {
+	            return new ResponseEntity<>(Map.of("message", "Allergen not found."),HttpStatus.NOT_FOUND);
+	        }
+
+	        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+
+	    } catch (DataIntegrityViolationException exception) {
+	        return new ResponseEntity<>(
+	                Map.of("message","Allergen cannot be deleted because it is in use."),
+	                HttpStatus.CONFLICT);
+	    }
+	}
 }

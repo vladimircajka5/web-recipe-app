@@ -23,6 +23,7 @@ export interface RecipeCardDto {
   mainPhotoUrl: string | null;
   creationDate: string;
   averageRating: number | null;
+  allergens: readonly string[];
 }
 
 export interface RecipeDetailDto extends RecipeCardDto {

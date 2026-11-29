@@ -1,7 +1,7 @@
 <section class="management-page">
   <header class="management-header">
     <a routerLink="/">Back to recipes</a>
-    <h1>Manage types and categories</h1>
+    <h1>Manage types, categories and allergens</h1>
   </header>
 
   @if (message()) {
@@ -154,7 +154,7 @@
     </div>
   } @else if (result(); as data) {
     <div class="table-container">
-      <table aria-label="Types and categories">
+      <table aria-label="Types, categories and allergens">
         <thead>
           <tr>
             <th scope="col" [attr.aria-sort]="sortState('id')">

@@ -37,6 +37,7 @@ export class ClassificationManagement {
     { value: 'dish-types', label: 'Dish types' },
     { value: 'dietary-types', label: 'Dietary types' },
     { value: 'ingredient-categories', label: 'Ingredient categories' },
+    { value: 'allergens', label: 'Allergens'},
   ];
 
   protected readonly pageSizes = [5, 10, 20, 50];

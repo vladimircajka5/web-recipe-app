@@ -2,7 +2,8 @@ export type ClassificationGroup =
 | 'meal-types'
 | 'dish-types'
 | 'dietary-types'
-| 'ingredient-categories';
+| 'ingredient-categories'
+| 'allergens';
 
 export interface ClassificationData {
   id: number;

@@ -1,6 +1,21 @@
 package com.cajkaisinovi.recipes.domain;
 
-import jakarta.persistence.*;
+import java.util.HashSet;
+import java.util.Set;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "ingredients")
@@ -25,6 +40,14 @@ public class Ingredient {
     @Column(nullable = false)
     private IngredientKind kind;
 
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+    		name = "ingredient_allergens", 
+    		joinColumns = @JoinColumn(name = "ingredient_id"),
+    		inverseJoinColumns = @JoinColumn(name = "allergen_id")
+    )
+    private Set<Allergen> allergens = new HashSet<>();
+   
     protected Ingredient() {
     }
 
@@ -54,5 +77,14 @@ public class Ingredient {
 
     public IngredientKind getKind() {
         return kind;
+    }
+    
+    public Set<Allergen> getAllergens() {
+        return allergens;
+    }
+
+    public void setAllergens(Set<Allergen> allergens) {
+        this.allergens.clear();
+        this.allergens.addAll(allergens);
     }
 }

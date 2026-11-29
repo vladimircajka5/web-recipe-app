@@ -44,7 +44,26 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
     Page<Recipe> findPopularRecipes(@Param("cutoff") LocalDateTime cutoff,
                                     @Param("asOf") LocalDateTime asOf,
                                     Pageable pageable);
-
+    
+    @Query("""
+            SELECT recipe
+            FROM Recipe recipe
+            WHERE EXISTS (
+                SELECT entry.id
+                FROM RecipeIngredient entry
+                WHERE entry.recipe = recipe
+            )
+            AND NOT EXISTS (
+                SELECT entry.id
+                FROM RecipeIngredient entry
+                WHERE entry.recipe = recipe
+                  AND entry.ingredient.id NOT IN :ingredientIds
+            )
+            ORDER BY recipe.creationDate DESC, recipe.id DESC
+            """)
+    Page<Recipe> findRecipesICanPrepare(
+            @Param("ingredientIds") List<Long> ingredientIds,
+            Pageable pageable);
 
     boolean existsByMealTypeId(Long mealTypeId);
     boolean existsByDishTypeId(Long dishTypeId);

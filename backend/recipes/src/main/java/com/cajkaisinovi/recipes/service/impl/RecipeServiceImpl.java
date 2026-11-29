@@ -81,16 +81,6 @@ public class RecipeServiceImpl implements IRecipeService {
         return recipeRepository.findPopularRecipes(now.minusMonths(1), now, pageable).map(this::toCardDto);
     }
 
-    private RecipeCardDto toCardDto(Recipe recipe) {
-        Double averageRating = recipeRepository.findAverageRatingByRecipeId(recipe.getId());
-        return new RecipeCardDto(recipe, averageRating);
-    }
-
-    private RecipeDetailDto toDetailDto(Recipe recipe) {
-        Double averageRating = recipeRepository.findAverageRatingByRecipeId(recipe.getId());
-        return new RecipeDetailDto(recipe, averageRating);
-    }
-
     @Override
     public RecipeDetailDto createRecipe(CreateRecipeDto dto) {
 
@@ -123,5 +113,24 @@ public class RecipeServiceImpl implements IRecipeService {
 
         return toDetailDto(saved);
     }
+    
+    @Override
+    public Page<RecipeCardDto> getRecipesICanPrepare(List<Long> ingredientIds, Pageable pageable) {
 
+        if (ingredientIds == null || ingredientIds.isEmpty()) {
+            return Page.empty(pageable);
+        }
+
+        return recipeRepository.findRecipesICanPrepare(ingredientIds, pageable).map(this::toCardDto);
+    }
+
+    private RecipeCardDto toCardDto(Recipe recipe) {
+        Double averageRating = recipeRepository.findAverageRatingByRecipeId(recipe.getId());
+        return new RecipeCardDto(recipe, averageRating);
+    }
+
+    private RecipeDetailDto toDetailDto(Recipe recipe) {
+        Double averageRating = recipeRepository.findAverageRatingByRecipeId(recipe.getId());
+        return new RecipeDetailDto(recipe, averageRating);
+    }
 }

@@ -31,7 +31,8 @@ public class RecipeController {
     public ResponseEntity<PageResponseDto<RecipeCardDto>> getAll(
             @RequestParam(value = "sort", required = false) String sort,
             @RequestParam(value = "page", defaultValue = "0") int page,
-            @RequestParam(value = "size", defaultValue = "6") int size) {
+            @RequestParam(value = "size", defaultValue = "6") int size,
+            @RequestParam(value = "ingredientIds", required = false) List<Long> ingredientIds) {
 
         if (!PAGE_SIZES.contains(size) || page < 0 || page > Integer.MAX_VALUE / size) {
             return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
@@ -46,6 +47,17 @@ public class RecipeController {
             recipePage = recipeService.getNewest(pageable);
         } else if (sort.equals("popular")) {
             recipePage = recipeService.getPopular(pageable);
+        } else if(sort.equals("can-prepare")) {
+        	
+        	if(ingredientIds != null) {
+        		for(Long id : ingredientIds) {
+        			if(id == null || id <= 0) {
+        				return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+        			}
+        		}
+        	}
+        	
+        	recipePage = recipeService.getRecipesICanPrepare(ingredientIds, pageable);
         } else {
             return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
         }

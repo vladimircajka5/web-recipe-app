@@ -267,6 +267,28 @@ public class ClassificationServiceImpl implements IClassificationService {
         return this.ingredientCategoryRepository.saveAndFlush(ingredientCategory);
     }
     
+    @Override
+    @Transactional
+    public Allergen updateAllergen(Long id, CreateClassificationDto dto) {
+    	Optional<Allergen> found = this.allergenRepository.findById(id);
+    	
+    	if (found.isEmpty()) {
+    		return null;
+    	}
+    	
+    	String name = dto.getName().trim();
+    	
+    	if (this.allergenRepository.existsByNameIgnoreCaseAndIdNot(name, id)) {
+    		throw new ClassificationConflictException("Allergen with this name already exists");
+    	}
+    	
+    	Allergen allergen = found.get();
+    	allergen.setName(name);
+    	
+    	return this.allergenRepository.saveAndFlush(allergen);
+    
+    }
+    
     
     // DELETE
     //____________________________________________________________________________________________
@@ -347,8 +369,7 @@ public class ClassificationServiceImpl implements IClassificationService {
     @Transactional
     public boolean deleteIngredientCategory(Long id) {
 
-        Optional<IngredientCategory> found =
-                this.ingredientCategoryRepository.findById(id);
+        Optional<IngredientCategory> found = this.ingredientCategoryRepository.findById(id);
 
         // NOT_FOUND
         if (found.isEmpty()) {
@@ -362,6 +383,21 @@ public class ClassificationServiceImpl implements IClassificationService {
         return true;
     }
     
+    
+    @Override
+    @Transactional
+    public boolean deleteAllergen(Long id) {
+    	Optional<Allergen> found  = this.allergenRepository.findById(id);
+    	
+    	if (found.isEmpty()) {
+    		return false;
+    	}
+    	
+    	this.allergenRepository.delete(found.get());
+    	this.allergenRepository.flush();
+    	
+    	return true;
+    }
     
     
     // SEARCH

@@ -674,4 +674,55 @@ public class ClassificationController {
 					HttpStatus.CONFLICT);
 		}
 	}
+	
+	@PutMapping(value = "/allergens/{id}")
+	public ResponseEntity<?> updateAllergen(
+	        @PathVariable("id") Long id,
+	        @Valid @RequestBody CreateClassificationDto dto,
+	        BindingResult bindingResult) {
+
+	    if (bindingResult.hasErrors()) {
+	        String message = bindingResult.getAllErrors().get(0).getDefaultMessage();
+
+	        return new ResponseEntity<>(Map.of("message", message),HttpStatus.BAD_REQUEST);
+	    }
+
+	    try {
+	        Allergen updated = this.classificationService.updateAllergen(id, dto);
+
+	        if (updated == null) {
+	            return new ResponseEntity<>(Map.of("message", "Allergen not found."),HttpStatus.NOT_FOUND);
+	        }
+
+	        return new ResponseEntity<>(updated, HttpStatus.OK);
+
+	    } catch (ClassificationConflictException exception) {
+	        return new ResponseEntity<>(
+	                Map.of("message", exception.getMessage()),
+	                HttpStatus.CONFLICT);
+
+	    } catch (DataIntegrityViolationException exception) {
+	        return new ResponseEntity<>(
+	                Map.of("message", "Allergen with this name already exists."),
+	                HttpStatus.CONFLICT);
+	    }
+	}
+
+	@DeleteMapping("/allergens/{id}")
+	public ResponseEntity<?> deleteAllergen(@PathVariable("id") Long id) {
+	    try {
+	        boolean deleted = this.classificationService.deleteAllergen(id);
+
+	        if (!deleted) {
+	            return new ResponseEntity<>(Map.of("message", "Allergen not found."),HttpStatus.NOT_FOUND);
+	        }
+
+	        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+
+	    } catch (DataIntegrityViolationException exception) {
+	        return new ResponseEntity<>(
+	                Map.of("message","Allergen cannot be deleted because it is in use."),
+	                HttpStatus.CONFLICT);
+	    }
+	}
 }

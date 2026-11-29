@@ -43,4 +43,6 @@ public interface IClassificationService {
 	// Allergens
     List<Allergen> getAllergens();
     Allergen createAllergen(CreateClassificationDto dto);
+    Allergen updateAllergen(Long id, CreateClassificationDto dto);
+    boolean deleteAllergen(Long id);
 }

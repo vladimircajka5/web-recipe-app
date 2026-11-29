@@ -1,7 +1,9 @@
 package com.cajkaisinovi.recipes.dto;
 
-import com.cajkaisinovi.recipes.domain.Recipe;
 import java.time.LocalDateTime;
+import java.util.List;
+
+import com.cajkaisinovi.recipes.domain.Recipe;
 
 public class RecipeCardDto {
 
@@ -25,8 +27,9 @@ public class RecipeCardDto {
     private final String mainPhotoUrl;
     private final LocalDateTime creationDate;
     private final Double averageRating;
+    private final List<String> allergens;
 
-    public RecipeCardDto(Recipe recipe, Double averageRating) {
+    public RecipeCardDto(Recipe recipe, Double averageRating, List<String> allergens) {
         this.id = recipe.getId();
         this.name = recipe.getName();
 
@@ -47,6 +50,7 @@ public class RecipeCardDto {
         this.mainPhotoUrl = recipe.getMainPhotoUrl();
         this.creationDate = recipe.getCreationDate();
         this.averageRating = averageRating;
+        this.allergens = List.copyOf(allergens);
     }
 
     public Long getId() {
@@ -107,5 +111,9 @@ public class RecipeCardDto {
 
     public Double getAverageRating() {
         return averageRating;
+    }
+    
+    public List<String> getAllergens() {
+        return allergens;
     }
 }

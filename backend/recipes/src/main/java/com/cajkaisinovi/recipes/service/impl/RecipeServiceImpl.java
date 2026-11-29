@@ -126,11 +126,13 @@ public class RecipeServiceImpl implements IRecipeService {
 
     private RecipeCardDto toCardDto(Recipe recipe) {
         Double averageRating = recipeRepository.findAverageRatingByRecipeId(recipe.getId());
-        return new RecipeCardDto(recipe, averageRating);
+        List<String> allergens = this.recipeRepository.findAllergenNamesByRecipeId(recipe.getId());
+        return new RecipeCardDto(recipe, averageRating, allergens);
     }
 
     private RecipeDetailDto toDetailDto(Recipe recipe) {
         Double averageRating = recipeRepository.findAverageRatingByRecipeId(recipe.getId());
-        return new RecipeDetailDto(recipe, averageRating);
+        List<String> allergens = this.recipeRepository.findAllergenNamesByRecipeId(recipe.getId());
+        return new RecipeDetailDto(recipe, averageRating, allergens);
     }
 }

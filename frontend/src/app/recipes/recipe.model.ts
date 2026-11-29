@@ -1,9 +1,10 @@
-export type RecipeFeed = 'popular' | 'newest';
+export type RecipeFeed = 'popular' | 'newest' | 'can-prepare';
 
 export interface RecipeFeedQuery {
   feed: RecipeFeed;
   page: number;
   size: number;
+  ingredientIds: readonly number[];
 }
 
 export interface RecipeCardDto {

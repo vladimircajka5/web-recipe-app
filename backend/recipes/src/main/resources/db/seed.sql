@@ -27,7 +27,7 @@ VALUES ('Breakfast'), ('Lunch'), ('Dinner'), ('Snack')
 
 -- Dish types
 INSERT INTO dish_types (name)
-VALUES ('Soup'), ('Main Course'), ('Salad'), ('Dessert')
+VALUES ('Soup'), ('Main Course'), ('Salad'), ('Dessert'), ('Sandwich')
     ON CONFLICT (name) DO NOTHING;
 
 -- Dietary types
@@ -169,7 +169,9 @@ FROM (VALUES
           ('Tomato and Onion Salad', 'Fresh sliced tomato and onion',
            'Lunch', 'Salad', 'Vegan', 2, 10, TIMESTAMP '2026-10-06 12:00:00'),
           ('Apple Pancakes', 'Pancakes made with sliced apples',
-           'Breakfast', 'Dessert', 'Vegetarian', 3, 25, TIMESTAMP '2026-10-10 12:00:00')
+           'Breakfast', 'Dessert', 'Vegetarian', 3, 25, TIMESTAMP '2026-10-10 12:00:00'),
+          ('Pariser Sandwich', 'Bread with sliced Pariser sausage and cheese',
+        'Lunch', 'Sandwich', 'Regular', 1, 5, TIMESTAMP '2026-10-14 12:00:00')
      ) AS sample(recipe_name, description, meal_type, dish_type, dietary_type,
                  servings, preparation_time, creation_date)
          JOIN meal_types meal ON meal.name = sample.meal_type
@@ -265,7 +267,10 @@ FROM (VALUES
           ('Banana',      'Fruits',     'pcs'),
           ('Apple',       'Fruits',     'pcs'),
           ('Wheat Flour', 'Grains',     'g'),
-          ('Milk',        'Dairy',      'ml')
+          ('Milk',        'Dairy',      'ml'),
+          ('Bread',   'Grains', 'g'),
+       	  ('Pariser', 'Meat',   'g'),
+       	  ('Cheese',  'Dairy', 'g')
      ) AS sample(ingredient_name, category_name, unit_abbreviation)
          JOIN ingredient_categories category ON category.name = sample.category_name
          JOIN measurement_units unit ON unit.abbreviation = sample.unit_abbreviation
@@ -325,7 +330,11 @@ FROM (VALUES
 
           ('Apple Pancakes',         'Apple',         2, 'pcs', 1),
           ('Apple Pancakes',         'Wheat Flour',  180, 'g',   2),
-          ('Apple Pancakes',         'Milk',        200, 'ml',  3)
+          ('Apple Pancakes',         'Milk',        200, 'ml',  3),
+          
+          ('Pariser Sandwich', 'Bread',   80, 'g', 1),
+       	  ('Pariser Sandwich', 'Pariser', 60, 'g', 2),
+          ('Pariser Sandwich', 'Cheese',  40, 'g', 3)
      ) AS sample(recipe_name, ingredient_name, quantity, unit_abbreviation, list_position)
          JOIN recipes recipe ON recipe.name = sample.recipe_name
          JOIN app_users author ON author.id = recipe.author_id AND author.username = 'Hornet'
@@ -358,7 +367,8 @@ SET main_photo_url = photo.url
     ('Apple and Banana Bowl',  '/recipe_photos/apple_banana_bowl.jpg'),
     ('Tomato and Onion Salad', '/recipe_photos/tomato_onion_salad.jpg'),
     ('Apple Pancakes',         '/recipe_photos/apple_pancakes.jpg'),
-    ('Silken Muffin',          '/recipe_photos/silken_muffin.jpg')
+    ('Silken Muffin',          '/recipe_photos/silken_muffin.jpg'),
+    ('Pariser Sandwich',       '/recipe_photos/pariser_sandwich.jpg')
 ) AS photo(recipe_name, url)
 CROSS JOIN app_users author
 WHERE r.author_id = author.id

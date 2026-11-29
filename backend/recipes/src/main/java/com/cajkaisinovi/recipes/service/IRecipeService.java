@@ -21,4 +21,6 @@ public interface IRecipeService {
     Page<RecipeCardDto> getPopular(Pageable pageable);
 
     RecipeDetailDto createRecipe(CreateRecipeDto dto);
+    
+    Page<RecipeCardDto> getRecipesICanPrepare(List<Long> ingredientIds, Pageable pageable);
 }

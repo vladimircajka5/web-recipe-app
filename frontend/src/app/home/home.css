@@ -12,15 +12,40 @@ h1 {
 }
 
 .feed-selector {
-  display: inline-flex;
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.25rem;
+  box-sizing: border-box;
+  max-inline-size: 100%;
   padding: 0.25rem;
   border: 1px solid var(--color-border);
   border-radius: 999px;
   background: var(--color-surface);
 }
 
+.feed-selector::before {
+  content: '';
+  position: absolute;
+  inset-block: 0.25rem;
+  inset-inline-start: 0.25rem;
+  inline-size: calc((100% - 1rem) / 3);
+  border-radius: 999px;
+  background: #f5e5e7;
+  pointer-events: none;
+}
+
+.feed-selector[data-feed='newest']::before {
+  transform: translateX(calc(100% + 0.25rem));
+}
+
+.feed-selector[data-feed='can-prepare']::before {
+  transform: translateX(calc(200% + 0.5rem));
+}
+
 .feed-selector button {
+  position: relative;
+  z-index: 1;
   padding: 0.5rem 0.9rem;
   border: 0;
   border-radius: 999px;
@@ -32,8 +57,17 @@ h1 {
 }
 
 .feed-selector button[aria-pressed='true'] {
-  background: #f5e5e7;
   color: #7d3440;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .feed-selector::before {
+    transition: transform 200ms ease;
+  }
+
+  .feed-selector button {
+    transition: color 200ms ease;
+  }
 }
 
 .feed-controls {
@@ -86,4 +120,140 @@ h1 {
 .retry-button:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;
+}
+
+.ingredient-picker {
+  min-inline-size: 0;
+  margin: 1.25rem 0;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  background: var(--color-surface);
+}
+
+.ingredient-picker legend {
+  padding-inline: 0.4rem;
+  font-weight: 600;
+}
+
+.ingredient-search {
+  display: grid;
+  gap: 0.5rem;
+  max-inline-size: 22rem;
+  font-weight: 600;
+}
+
+.ingredient-search-field,
+.ingredient-option {
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.ingredient-search-field {
+  position: relative;
+  min-inline-size: 0;
+}
+
+.ingredient-search-field input {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: 0.6rem 2.75rem 0.6rem 0.75rem;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+
+.ingredient-search-field input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.ingredient-search-clear {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 0.375rem;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #7d3440;
+  font: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ingredient-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.ingredient-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  cursor: pointer;
+}
+
+.ingredient-option input {
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.ingredient-option:has(input:checked) {
+  background: #f5e5e7;
+  color: #7d3440;
+}
+
+@media (hover: hover) {
+  .ingredient-option:hover,
+  .ingredient-search-field:hover {
+    background-color: #f5e5e7;
+    color: #7d3440;
+  }
+
+  .ingredient-search-clear:hover {
+    background-color: #ead1d5;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ingredient-option,
+  .ingredient-search-field {
+    transition:
+      background-color 160ms ease,
+      color 160ms ease,
+      transform 160ms ease;
+  }
+
+  .ingredient-option:hover,
+  .ingredient-search-field:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.ingredient-search-field input:focus-visible,
+.ingredient-search-clear:focus-visible,
+.ingredient-option input:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 30rem) {
+  .feed-selector button {
+    padding-inline: 0.5rem;
+  }
 }

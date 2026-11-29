@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import type { RecipeFeed, RecipeFeedQuery } from '../recipes/recipe.model';
 import { RecipeService } from '../recipes/recipe.service';
 import { RecipeCard } from '../shared/recipe-card/recipe-card';
+import { IngredientService } from '../ingredients/ingredient.service';
 
 @Component({
   selector: 'app-home',
@@ -11,16 +12,35 @@ import { RecipeCard } from '../shared/recipe-card/recipe-card';
 })
 export class Home {
   private readonly recipeService = inject(RecipeService);
+  private readonly ingredientService = inject(IngredientService);
 
   private readonly query = signal<RecipeFeedQuery>({
     feed: 'popular',
     page: 0,
     size: 6,
+    ingredientIds: []
   });
 
   protected readonly pageSizes = [6, 12, 21];
   protected readonly feed = computed(() => this.query().feed);
   protected readonly pageSize = computed(() => this.query().size);
+  protected readonly selectedIngredientIds = computed(() => this.query().ingredientIds);
+  protected readonly ingredientsRequest = this.ingredientService.loadIngredients(
+    computed(() => this.feed() === 'can-prepare'),
+  );
+  protected readonly ingredientSearch = signal('');
+
+  protected readonly filteredIngredients = computed(() => {
+    const ingredients = this.ingredientsRequest.hasValue()
+      ? this.ingredientsRequest.value()
+      : [];
+    const search = this.ingredientSearch().trim().toLowerCase();
+
+    return ingredients.filter((ingredient) =>
+      ingredient.name.toLowerCase().includes(search),
+    );
+  });
+  
   protected readonly recipesRequest = this.recipeService.loadFeed(this.query);
 
   protected readonly resultPage = computed(() =>
@@ -40,6 +60,16 @@ export class Home {
     if (feed !== this.feed()) {
       this.query.update((query) => ({ ...query, feed, page: 0 }));
     }
+  }
+
+  protected toggleIngredient(id: number) {
+    this.query.update((query) => {
+      const ingredientIds = query.ingredientIds.includes(id)
+        ? query.ingredientIds.filter((ingredientId) => ingredientId !== id)
+        : [...query.ingredientIds, id];
+
+      return { ...query, ingredientIds, page: 0 };
+    });
   }
 
   protected selectPageSize(value: string) {

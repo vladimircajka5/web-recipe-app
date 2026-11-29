@@ -642,4 +642,36 @@ public class ClassificationController {
 		                HttpStatus.CONFLICT);
 		    }
 		}
+
+	//____________________________________________________________________________________________
+	// ALLERGENS
+	//____________________________________________________________________________________________
+
+	@PostMapping(value = "/allergens")
+	public ResponseEntity<?> createAllergen(
+			@Valid @RequestBody CreateClassificationDto dto,
+			BindingResult bindingResult ){
+
+		if (bindingResult.hasErrors()){
+			String message = bindingResult.getAllErrors().get(0).getDefaultMessage();
+			return new ResponseEntity<>(Map.of("message", message), HttpStatus.BAD_REQUEST);
+		}
+
+		try {
+			Allergen created = this.classificationService.createAllergen(dto);
+
+			if (created == null) {
+				return new ResponseEntity<>(
+						Map.of("message", "Allergen with this name already exists."),
+						HttpStatus.CONFLICT);
+			}
+
+			return new ResponseEntity<>(created, HttpStatus.CREATED);
+
+		} catch (DataIntegrityViolationException e) {
+			return new ResponseEntity<>(
+					Map.of("message", "Allergen with this name already exists."),
+					HttpStatus.CONFLICT);
+		}
+	}
 }

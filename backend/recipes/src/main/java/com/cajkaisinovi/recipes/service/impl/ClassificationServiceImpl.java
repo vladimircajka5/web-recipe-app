@@ -148,6 +148,20 @@ public class ClassificationServiceImpl implements IClassificationService {
         // ok
         return this.ingredientCategoryRepository.save(ingredientCategory);
     }
+
+    @Override
+    public Allergen createAllergen(CreateClassificationDto dto){
+        String name = dto.getName().trim();
+
+        if (this.allergenRepository.existsByNameIgnoreCase(name)){
+            return null;
+        }
+
+        Allergen allergen = new Allergen(name);
+
+        return this.allergenRepository.saveAndFlush(allergen);
+    }
+
     
     // UPDATE
     //____________________________________________________________________________________________

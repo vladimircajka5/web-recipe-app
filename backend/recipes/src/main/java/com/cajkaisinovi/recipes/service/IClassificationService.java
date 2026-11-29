@@ -42,4 +42,5 @@ public interface IClassificationService {
 
 	// Allergens
     List<Allergen> getAllergens();
+    Allergen createAllergen(CreateClassificationDto dto);
 }

@@ -51,7 +51,7 @@ export class RecipeService {
       mainPhotoUrl: dto.mainPhotoUrl,
       averageRating: dto.averageRating,
       creationDate: dto.creationDate,
-      allergens: null,
+      allergens: dto.allergens,
     };
   }
 

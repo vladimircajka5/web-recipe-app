@@ -1,0 +1,127 @@
+<section class="management-page">
+  <header class="management-header">
+    <a routerLink="/admin/classifications">
+      Back to types and categories
+    </a>
+    <h1>Manage ingredient allergens</h1>
+  </header>
+
+  @if (message()) {
+    <p class="notice" role="status">{{ message() }}</p>
+  }
+
+  @if (saveError()) {
+    <p class="notice notice-error" role="alert">
+      {{ saveError() }}
+    </p>
+  }
+
+  @if (ingredientsRequest.isLoading()) {
+    <p role="status">Loading ingredients...</p>
+  } @else if (ingredientsRequest.error()) {
+    <div role="alert">
+      <p>Could not load ingredients.</p>
+      <button type="button" (click)="ingredientsRequest.reload()">
+        Try again
+      </button>
+    </div>
+  } @else {
+    <label class="control-field" for="ingredient-select">
+      Ingredient
+      <select
+        id="ingredient-select"
+        #ingredientSelect
+        [value]="selectedIngredientId() ?? ''"
+        [disabled]="pending() || hasChanges()"
+        (change)="changeIngredient(ingredientSelect.value)"
+      >
+        <option value="">Select an ingredient</option>
+
+        @for (ingredient of ingredients(); track ingredient.id) {
+          <option [value]="ingredient.id">
+            {{ ingredient.name }}
+          </option>
+        }
+      </select>
+    </label>
+
+    @if (ingredients().length === 0) {
+      <p>No ingredients available.</p>
+    }
+
+    @if (hasChanges()) {
+      <p class="editor-description">
+        Save or cancel changes before choosing another ingredient.
+      </p>
+    }
+
+    @if (selectedIngredient(); as ingredient) {
+      <section class="editor-card">
+        <h2>Allergens for {{ ingredient.name }}</h2>
+
+        @if (
+          allergensRequest.isLoading() ||
+          associationsRequest.isLoading()
+        ) {
+          <p role="status">Loading allergens...</p>
+        } @else if (
+          allergensRequest.error() ||
+          associationsRequest.error()
+        ) {
+          <div role="alert">
+            <p>Could not load allergen associations.</p>
+            <button type="button" (click)="reloadEditor()">
+              Try again
+            </button>
+          </div>
+        } @else if (ready()) {
+          <form (submit)="save($event)">
+            <fieldset [disabled]="pending()">
+              <legend>Select allergens</legend>
+
+              <div class="allergen-options">
+                @for (allergen of allergens(); track allergen.id) {
+                  <label class="allergen-option">
+                    <input
+                      #allergenCheckbox
+                      type="checkbox"
+                      [checked]="selectedIds().includes(allergen.id)"
+                      (change)="toggleAllergen(
+                        allergen.id, allergenCheckbox.checked
+                      )"
+                    />
+                    <span>{{ allergen.name }}</span>
+                  </label>
+                } @empty {
+                  <p>No allergens available.</p>
+                }
+              </div>
+            </fieldset>
+
+            <p class="editor-description">
+              Leave all allergens unchecked to remove all associations.
+            </p>
+
+            <div class="form-actions">
+              <button
+                class="primary-button"
+                type="submit"
+                [disabled]="pending() || !hasChanges()"
+              >
+                {{ pending() ? 'Saving...' : 'Save changes' }}
+              </button>
+
+              <button
+                type="button"
+                [disabled]="pending() || !hasChanges()"
+                (click)="cancelChanges()"
+              >
+                Cancel changes
+              </button>
+            </div>
+          </form>
+        }
+      </section>
+    }
+  }
+</section>

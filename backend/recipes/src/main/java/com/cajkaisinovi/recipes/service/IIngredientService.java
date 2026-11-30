@@ -2,9 +2,15 @@ package com.cajkaisinovi.recipes.service;
 
 import java.util.List;
 
+import com.cajkaisinovi.recipes.domain.Allergen;
 import com.cajkaisinovi.recipes.dto.IngredientOptionDto;
+import com.cajkaisinovi.recipes.dto.UpdateIngredientAllergensDto;
 
 public interface IIngredientService {
 
     List<IngredientOptionDto> getIngredients();
+    
+    List<Allergen> getIngredientAllergens(Long ingredientId);
+    
+    List<Allergen> updateIngredientAllergens(Long ingredientId, UpdateIngredientAllergensDto dto);
 }

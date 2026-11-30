@@ -281,6 +281,37 @@ WHERE NOT EXISTS (
       AND existing.kind = 'GENERIC'
 );
 
+
+-- Track demo data that should be initialized only once
+CREATE TABLE IF NOT EXISTS app_seed_history (
+    seed_key VARCHAR(255) PRIMARY KEY
+);
+
+-- Initial allergen associations for demo ingredients
+WITH first_run AS (
+    INSERT INTO app_seed_history (seed_key)
+    VALUES ('ingredient-allergens-demo-v1')
+    ON CONFLICT (seed_key) DO NOTHING
+    RETURNING seed_key
+)
+INSERT INTO ingredient_allergens (ingredient_id, allergen_id)
+SELECT ingredient.id, allergen.id
+FROM (VALUES
+    ('Milk',        'Milk'),
+    ('Cheese',      'Milk'),
+    ('Wheat Flour', 'Wheat'),
+    ('Bread',       'Wheat'),
+    ('Pasta',       'Wheat')
+) AS sample(ingredient_name, allergen_name)
+JOIN ingredients ingredient
+    ON ingredient.name = sample.ingredient_name
+   AND ingredient.kind = 'GENERIC'
+JOIN allergens allergen
+    ON allergen.name = sample.allergen_name
+WHERE EXISTS (SELECT 1 FROM first_run)
+ON CONFLICT DO NOTHING;
+
+
 -- Ingredients for the demo recipes
 INSERT INTO recipe_ingredients (
     recipe_id, ingredient_id, quantity, unit_id, ingredient_position

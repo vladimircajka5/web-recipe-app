@@ -68,4 +68,14 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
     boolean existsByMealTypeId(Long mealTypeId);
     boolean existsByDishTypeId(Long dishTypeId);
     boolean existsByDietaryTypeId(Long dietaryTypeId);
+    
+    @Query("""
+            SELECT DISTINCT allergen.name
+            FROM RecipeIngredient entry
+            JOIN entry.ingredient ingredient
+            JOIN ingredient.allergens allergen
+            WHERE entry.recipe.id = :recipeId
+            ORDER BY allergen.name
+            """)
+    List<String> findAllergenNamesByRecipeId( @Param("recipeId") Long recipeId);
 }

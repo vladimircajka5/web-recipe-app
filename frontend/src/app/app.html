@@ -43,13 +43,22 @@
 
       <a class="site-link site-link--account"
         [routerLink]="['/users', user.id]">
-        <span class="material-symbols-outlined site-icon" aria-hidden="true">
-          person
-        </span>
+
+        @if (user.profilePictureUrl) {
+          <img class="site-avatar"
+              [src]="user.profilePictureUrl"
+              alt="" />
+        } @else {
+          <span class="material-symbols-outlined site-icon"
+                aria-hidden="true">
+            person
+          </span>
+        }
+
         {{ user.username }}
       </a>
 
-      <button class="site-link logout-button"
+      <button class="site-link site-link--account logout-button"
               type="button"
               (click)="logout()">
         <span class="material-symbols-outlined site-icon" aria-hidden="true">

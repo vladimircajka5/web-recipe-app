@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormField, form, maxLength, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
-
+import { AuthService } from '../../auth/auth.service';
 import { UserService } from '../user.service';
 import type { UpdateUserProfileData } from '../user.model';
 
@@ -16,7 +16,7 @@ export class EditProfile {
 
   private readonly userService = inject(UserService);
   private readonly router = inject(Router);
-
+  private readonly authService = inject(AuthService);
   readonly id = input.required<string>();
 
   protected readonly profile = this.userService.loadProfile(this.id);
@@ -78,6 +78,10 @@ export class EditProfile {
 
     this.userService.updateProfile(this.id(), data).subscribe({
       next: (updatedUser) => {
+        this.authService.updateProfilePicture(
+          updatedUser.profilePictureUrl
+        );
+
         this.router.navigate(['/users', updatedUser.id]);
       },
       error: (error: HttpErrorResponse) => {

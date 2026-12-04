@@ -88,4 +88,15 @@ export class AuthService {
       { params: { email } }
     );
   }
+
+  updateProfilePicture(profilePictureUrl: string | null): void {
+    const user = this.currentUserState();
+
+    if (user !== null) {
+      this.currentUserState.set({
+        ...user,
+        profilePictureUrl: profilePictureUrl
+      });
+    }
+  }
 }

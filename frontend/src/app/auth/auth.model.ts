@@ -21,3 +21,11 @@ export interface CurrentUserData {
   email: string;
   roles: string[];
 }
+
+export interface CurrentUserData {
+  id: number;
+  username: string;
+  email: string;
+  roles: string[];
+  profilePictureUrl: string | null;
+}

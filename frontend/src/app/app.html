@@ -25,25 +25,50 @@
       Shopping lists
     </li>
 
-    <li>
-      <a class="site-link" routerLink="/users/1/recipes">
-        <span class="material-symbols-outlined site-icon" aria-hidden="true">menu_book</span>
-        My Recipes
-      </a>
-    </li>
+    @if (currentUser(); as user) {
 
-    <li>
-      <a class="site-link" routerLink="/users/1">
-        <span class="material-symbols-outlined site-icon" aria-hidden="true">person</span>
-        My profile
-      </a>
-    </li>
-  </ul>
+      <li>
+        <a class="site-link" [routerLink]="['/users', user.id, 'recipes']">
+          <span class="material-symbols-outlined site-icon" aria-hidden="true">
+            menu_book
+          </span>
+          My Recipes
+        </a>
+      </li>
 
-  <div class="site-link site-link--account site-account">
-    <span class="material-symbols-outlined site-icon" aria-hidden="true">login</span>
-    Sign in
-  </div>
+      <li>
+        <a class="site-link" [routerLink]="['/users', user.id]">
+          <span class="material-symbols-outlined site-icon" aria-hidden="true">
+            person
+          </span>
+          My profile
+        </a>
+      </li>
+
+    }
+
+  @if (currentUser(); as user) {
+
+    <a class="site-link site-link--account site-account"
+      [routerLink]="['/users', user.id]">
+      <span class="material-symbols-outlined site-icon" aria-hidden="true">
+        person
+      </span>
+      {{ user.username }}
+    </a>
+
+  } @else {
+
+    <a class="site-link site-link--account site-account"
+      routerLink="/login">
+      <span class="material-symbols-outlined site-icon" aria-hidden="true">
+        login
+      </span>
+      Sign in
+    </a>
+
+  } 
+</ul>
 </header>
 
 

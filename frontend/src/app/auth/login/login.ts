@@ -1,0 +1,77 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, inject, signal } from '@angular/core';
+import { FormField, form, required } from '@angular/forms/signals';
+import { Router, RouterLink } from '@angular/router';
+
+import { AuthService } from '../auth.service';
+import type { LoginData } from '../auth.model';
+
+@Component({
+  selector: 'app-login',
+  imports: [FormField, RouterLink],
+  templateUrl: './login.html',
+  styleUrl: './login.css',
+})
+export class Login {
+
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+
+  private readonly model = signal<LoginData>({
+    username: '',
+    password: '',
+  });
+
+  protected readonly loginForm = form(this.model, (path) => {
+    required(path.username, {
+      message: 'Username or email is required.',
+    });
+
+    required(path.password, {
+      message: 'Password is required.',
+    });
+  });
+
+  protected readonly pending = signal(false);
+  protected readonly loginError = signal<string | null>(null);
+
+  protected submit(event: Event): void {
+    event.preventDefault();
+
+    if (!this.loginForm().valid() || this.pending()) {
+      return;
+    }
+
+    const data: LoginData = {
+      username: this.model().username.trim(),
+      password: this.model().password,
+    };
+
+    this.pending.set(true);
+    this.loginError.set(null);
+
+    this.authService.login(data).subscribe({
+      next: () => {
+        this.pending.set(false);
+
+        this.model.set({
+          username: '',
+          password: '',
+        });
+
+        this.router.navigate(['/']);
+      },
+      error: (error: HttpErrorResponse) => {
+        if (error.status === 401 || error.status === 400) {
+          this.loginError.set(
+            error.error?.message || 'Invalid login credentials.'
+          );
+        } else {
+          this.loginError.set('Could not sign in.');
+        }
+
+        this.pending.set(false);
+      },
+    });
+  }
+}

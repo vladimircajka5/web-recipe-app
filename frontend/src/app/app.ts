@@ -1,5 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
+
+import { AuthService } from './auth/auth.service';
 
 @Component({
   imports: [RouterLink, RouterOutlet],
@@ -7,4 +9,9 @@ import { RouterLink, RouterOutlet } from '@angular/router';
   styleUrl: './app.css',
   templateUrl: './app.html',
 })
-export class App {}
+export class App {
+
+  private readonly authService = inject(AuthService);
+
+  protected readonly currentUser = this.authService.currentUser;
+}

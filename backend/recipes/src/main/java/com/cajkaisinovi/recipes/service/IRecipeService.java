@@ -20,7 +20,7 @@ public interface IRecipeService {
 
     Page<RecipeCardDto> getPopular(Pageable pageable);
 
-    RecipeDetailDto createRecipe(CreateRecipeDto dto);
+    RecipeDetailDto createRecipe(CreateRecipeDto dto, Long authorId);
     
     Page<RecipeCardDto> getRecipesICanPrepare(List<Long> ingredientIds, Pageable pageable);
 }

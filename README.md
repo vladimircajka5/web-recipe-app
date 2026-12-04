@@ -204,18 +204,19 @@ Sample data is available in:
 
 `backend/recipes/src/main/resources/data.sql`
 
-To initialize the sample data:
+Hibernate creates and updates database tables, and Spring Boot automatically executes `data.sql` on application startup.
 
-1. Start the PostgreSQL server.
-2. Run the Spring Boot application once to create the database tables.
-3. Open `recipes_db` in pgAdmin Query Tool.
-4. Execute `data.sql`.
+#### Demo accounts
 
-The script inserts one demo user (`demo_chef`), five recipes, meal types, dish types, dietary types, ingredient categories, and allergens.
+| Username | Email | Role |
+|---|---|---|
+| Hornet | hornet@example.invalid | USER, ADMIN |
+| HollowKnight | hollowknight@example.invalid | USER |
+| Shakra | shakra@example.invalid | USER |
 
-The script can be executed multiple times without duplicating the provided sample records in normal sequential use.
+All demo accounts use the password `DemoRecipe123!` and are intended for local development.
 
-Sample data is not loaded automatically during application startup.
+**Note:** If your local database was created before user registration was introduced, recreate `recipes_db` with `recipes_user` as its owner before starting the backend. This deletes existing local data.
 
 ### REST API
 

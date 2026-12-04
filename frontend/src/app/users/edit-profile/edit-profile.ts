@@ -51,7 +51,7 @@ export class EditProfile {
 
         this.model.set({
           profilePictureUrl: user.profilePictureUrl ?? '',
-          region: user.region,
+          region: user.region ?? '',
           biography: user.biography ?? '',
         });
       }

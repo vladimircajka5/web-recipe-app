@@ -46,7 +46,7 @@
           <p class="profile-label">User profile</p>
           <h1>{{ user.username }}</h1>
           <p class="profile-region">
-            <strong>Region:</strong> {{ user.region }}
+            <strong>Region:</strong> {{ user.region || 'Not specified' }}
           </p>
           <a class="edit-profile-link" [routerLink]="['/users', user.id, 'edit']">
             Edit Profile

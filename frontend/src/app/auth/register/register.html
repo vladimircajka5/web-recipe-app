@@ -1,0 +1,131 @@
+<section class="register-page">
+
+  <div class="register-card">
+
+    @if (registered()) {
+
+      <h1>Registration successful</h1>
+
+      <p>Your account has been created and is awaiting activation.</p>
+
+      <a class="cancel-link" routerLink="/">
+        Back to recipes
+      </a>
+
+    } @else {
+
+      <h1>Create Account</h1>
+
+      <form (submit)="submit($event)" novalidate>
+
+        <div class="register-field">
+          <label for="username">Username</label>
+
+          <input
+            id="username"
+            type="text"
+            autocomplete="username"
+            [formField]="registerForm.username"
+            [class.valid]="registerForm.username().dirty() && registerForm.username().valid()"
+            [class.invalid]="registerForm.username().dirty() && registerForm.username().invalid()"
+            />
+
+          @if (registerForm.username().pending()) {
+            <p class="register-checking">Checking username...</p>
+            }
+
+          @if (registerForm.username().dirty() || registerForm.username().touched()) {
+            @for (error of registerForm.username().errors(); track $index) {
+              <p class="register-error">{{ error.message }}</p>
+            }
+          }
+        </div>
+
+        <div class="register-field">
+          <label for="email">Email</label>
+
+          <input
+            id="email"
+            type="email"
+            autocomplete="email"
+            [formField]="registerForm.email"
+            [class.valid]="registerForm.email().dirty() && registerForm.email().valid()"
+            [class.invalid]="registerForm.email().dirty() && registerForm.email().invalid()"
+            />
+
+          @if (registerForm.email().pending()) {
+            <p class="register-checking">Checking email...</p>
+            }
+
+          @if (registerForm.email().dirty() || registerForm.email().touched()) {
+            @for (error of registerForm.email().errors(); track $index) {
+              <p class="register-error">{{ error.message }}</p>
+            }
+          }
+        </div>
+
+        <div class="register-field">
+          <label for="password">Password</label>
+
+          <input
+            id="password"
+            type="password"
+            autocomplete="new-password"
+            [formField]="registerForm.password"
+            [class.valid]="registerForm.password().dirty() && registerForm.password().valid()"
+            [class.invalid]="registerForm.password().dirty() && registerForm.password().invalid()"
+            />
+
+          @if (registerForm.password().dirty() || registerForm.password().touched()) {
+            @for (error of registerForm.password().errors(); track $index) {
+              <p class="register-error">{{ error.message }}</p>
+            }
+          }
+        </div>
+
+        <div class="register-field">
+          <label for="confirmPassword">Confirm Password</label>
+
+          <input
+            id="confirmPassword"
+            type="password"
+            autocomplete="new-password"
+            [formField]="registerForm.confirmPassword"
+            [class.valid]="registerForm.confirmPassword().dirty() && registerForm.confirmPassword().valid()"
+            [class.invalid]="registerForm.confirmPassword().dirty() && registerForm.confirmPassword().invalid()"
+            />
+
+          @if (registerForm.confirmPassword().dirty() || registerForm.confirmPassword().touched()) {
+            @for (error of registerForm.confirmPassword().errors(); track $index) {
+              <p class="register-error">{{ error.message }}</p>
+            }
+          }
+        </div>
+
+        @if (saveError()) {
+          <p class="register-error" role="alert">{{ saveError() }}</p>
+        }
+
+        <div class="register-actions">
+
+          <button
+            class="save-button"
+            type="submit"
+            [disabled]="!registerForm().valid() || pending()"
+          >
+            {{ pending() ? 'Registering...' : 'Register' }}
+          </button>
+
+          <a class="cancel-link" routerLink="/">
+            Cancel
+          </a>
+
+        </div>
+
+      </form>
+
+    }
+
+  </div>
+
+</section>

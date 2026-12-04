@@ -2,7 +2,7 @@ export interface UserProfileData {
   id: number;
   username: string;
   profilePictureUrl: string | null;
-  region: string;
+  region: string | null;
   biography: string | null;
   publishedRecipeCount: number;
 }

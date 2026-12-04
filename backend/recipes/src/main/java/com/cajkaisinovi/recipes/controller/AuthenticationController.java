@@ -1,18 +1,26 @@
 package com.cajkaisinovi.recipes.controller;
 
-import com.cajkaisinovi.recipes.dto.RegisterUserDto;
-import com.cajkaisinovi.recipes.dto.UserDto;
+import com.cajkaisinovi.recipes.domain.User;
+import com.cajkaisinovi.recipes.dto.*;
 import com.cajkaisinovi.recipes.service.IUserService;
+import com.cajkaisinovi.recipes.util.TokenUtils;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 @RestController
@@ -22,6 +30,63 @@ public class AuthenticationController {
 
     @Autowired
     private IUserService userService;
+
+    @Autowired
+    private TokenUtils tokenUtils;
+
+    @Autowired
+    private AuthenticationManager authenticationManager;
+
+    @PostMapping(value = "/login", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<UserTokenStateDto> createAuthenticationToken(@Valid @RequestBody JwtAuthenticationRequestDto authenticationRequest) {
+
+        if (authenticationRequest.getPassword().getBytes(StandardCharsets.UTF_8).length > 72) {
+
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username, email or password.");
+        }
+
+        Authentication authentication;
+
+        try {
+            authentication = authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(
+                            authenticationRequest.getUsername().trim(),
+                            authenticationRequest.getPassword()));
+
+        } catch (DisabledException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Your account has not been activated.");
+
+        } catch (BadCredentialsException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Invalid username, email or password.");
+        }
+
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+
+        User user = (User) authentication.getPrincipal();
+
+        String jwt = tokenUtils.generateToken(user);
+        int expiresIn = tokenUtils.getExpiredIn();
+
+        return new ResponseEntity<>(
+                new UserTokenStateDto(jwt, expiresIn),
+                HttpStatus.OK);
+    }
+
+    @GetMapping(value = "/me",
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<CurrentUserDto> getCurrentUser(
+            Authentication authentication) {
+
+        User user = (User) authentication.getPrincipal();
+
+        return new ResponseEntity<>(
+                new CurrentUserDto(user),
+                HttpStatus.OK);
+    }
 
     @PostMapping(value = "/signup", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<UserDto> register(@Valid @RequestBody RegisterUserDto dto) {
@@ -57,7 +122,7 @@ public class AuthenticationController {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, String>> handleValidationError( MethodArgumentNotValidException exception) {
 
-        return new ResponseEntity<>(Map.of("message", "Invalid registration data."), HttpStatus.BAD_REQUEST);
+        return new ResponseEntity<>(Map.of("message", "Invalid request data."), HttpStatus.BAD_REQUEST);
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

@@ -68,12 +68,14 @@ public class UserServiceImpl implements IUserService {
 
     @Override
     public boolean existsByUsername(String username) {
-        return this.userRepository.existsByUsername(username.trim());
+        return this.userRepository.existsByUsername(username.trim())
+                || this.userRepository.existsByEmail(username.trim());
     }
 
     @Override
     public boolean existsByEmail(String email) {
-        return this.userRepository.existsByEmail(email.trim());
+        return this.userRepository.existsByEmail(email.trim())
+                || this.userRepository.existsByUsername(email.trim());
     }
 
     @Override

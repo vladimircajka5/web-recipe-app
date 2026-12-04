@@ -18,16 +18,24 @@ public class CustomUserDetailsService implements UserDetailsService {
     public UserDetails loadUserByUsername(String username)
             throws UsernameNotFoundException {
 
-        User user = this.userRepository.findByUsername(username);
+        User byUsername = this.userRepository.findByUsername(username);
+        User byEmail = this.userRepository.findByEmail(username);
 
-        if (user == null) {
-            user = this.userRepository.findByEmail(username);
+        if (byUsername != null && byEmail != null
+                && !byUsername.getId().equals(byEmail.getId())) {
+
+            throw new UsernameNotFoundException(
+                    "Ambiguous user identifier.");
         }
 
-        if (user == null) {
-            throw new UsernameNotFoundException("User not found.");
+        if (byUsername != null) {
+            return byUsername;
         }
 
-        return user;
+        if (byEmail != null) {
+            return byEmail;
+        }
+
+        throw new UsernameNotFoundException("User not found.");
     }
 }

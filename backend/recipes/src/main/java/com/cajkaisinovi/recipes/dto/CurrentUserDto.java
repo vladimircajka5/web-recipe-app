@@ -1,0 +1,42 @@
+package com.cajkaisinovi.recipes.dto;
+
+import com.cajkaisinovi.recipes.domain.User;
+import org.springframework.security.core.GrantedAuthority;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class CurrentUserDto {
+
+    private Long id;
+    private String username;
+    private String email;
+    private List<String> roles;
+
+    public CurrentUserDto(User user) {
+        this.id = user.getId();
+        this.username = user.getUsername();
+        this.email = user.getEmail();
+        this.roles = new ArrayList<>();
+
+        for (GrantedAuthority authority : user.getAuthorities()) {
+            this.roles.add(authority.getAuthority());
+        }
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public List<String> getRoles() {
+        return roles;
+    }
+}

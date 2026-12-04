@@ -4,3 +4,20 @@ export interface RegisterUserData {
   password: string;
   confirmPassword: string;
 }
+
+export interface LoginData {
+  username: string;
+  password: string;
+}
+
+export interface UserTokenState {
+  accessToken: string;
+  expiresIn: number;
+}
+
+export interface CurrentUserData {
+  id: number;
+  username: string;
+  email: string;
+  roles: string[];
+}

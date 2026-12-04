@@ -202,14 +202,14 @@ Hibernate uses `spring.jpa.hibernate.ddl-auto=update` to create and update datab
 
 Sample data is available in:
 
-`backend/recipes/src/main/resources/db/seed.sql`
+`backend/recipes/src/main/resources/data.sql`
 
 To initialize the sample data:
 
 1. Start the PostgreSQL server.
 2. Run the Spring Boot application once to create the database tables.
 3. Open `recipes_db` in pgAdmin Query Tool.
-4. Execute `seed.sql`.
+4. Execute `data.sql`.
 
 The script inserts one demo user (`demo_chef`), five recipes, meal types, dish types, dietary types, ingredient categories, and allergens.
 

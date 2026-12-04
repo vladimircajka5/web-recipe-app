@@ -1,6 +1,6 @@
 <section class="create-recipe-page">
 
-  <a class="back-link" routerLink="/users/1/recipes">
+  <a class="back-link" [routerLink]="['/users', currentUser()?.id, 'recipes']">
     Back to My Recipes
   </a>
 
@@ -129,7 +129,7 @@
           {{ pending() ? 'Creating...' : 'Create Recipe' }}
         </button>
 
-        <a class="cancel-link" routerLink="/users/1/recipes">
+        <a class="cancel-link"  [routerLink]="['/users', currentUser()?.id, 'recipes']">
           Cancel
         </a>
       </div>

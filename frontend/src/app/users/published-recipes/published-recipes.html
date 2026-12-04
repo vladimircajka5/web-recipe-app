@@ -19,7 +19,7 @@
     </span>
   </div>
 
-  @if (id() === '1') {
+  @if (currentUser()?.id === +id()) {
     <a class="create-recipe-link" routerLink="/recipes/new">
       Create Recipe
     </a>

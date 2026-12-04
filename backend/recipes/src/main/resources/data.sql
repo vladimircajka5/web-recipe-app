@@ -1,6 +1,8 @@
 -- Local development sample data.
 -- Run against a fresh development database after the registration schema change.
 -- Keep ddl-auto=update; existing account credentials are not overwritten.
+-- Recipe ownership: Hornet (6), Shakra (5), HollowKnight (2).
+-- Reset older local databases once before using this seed distribution.
 BEGIN;
 
 -- User roles
@@ -137,7 +139,7 @@ FROM app_users u
          JOIN meal_types mt ON mt.name = 'Lunch'
          JOIN dish_types dt ON dt.name = 'Main Course'
          JOIN dietary_types diet ON diet.name = 'Regular'
-WHERE u.username = 'Hornet'
+WHERE u.username = 'HollowKnight'
   AND NOT EXISTS (
     SELECT 1 FROM recipes r
     WHERE r.name = 'Chicken and Rice' AND r.author_id = u.id
@@ -158,7 +160,7 @@ FROM app_users u
          JOIN meal_types mt ON mt.name = 'Snack'
          JOIN dish_types dt ON dt.name = 'Salad'
          JOIN dietary_types diet ON diet.name = 'Vegan'
-WHERE u.username = 'Hornet'
+WHERE u.username = 'HollowKnight'
   AND NOT EXISTS (
     SELECT 1 FROM recipes r
     WHERE r.name = 'Fruit Salad' AND r.author_id = u.id
@@ -193,35 +195,34 @@ INSERT INTO recipes (
 SELECT sample.recipe_name, sample.description, author.id, meal.id, dish.id,
        diet.id, sample.servings, sample.preparation_time, sample.creation_date
 FROM (VALUES
-          ('Tomato Rice', 'Rice cooked with tomato and onion',
+          ('Tomato Rice', 'Shakra', 'Rice cooked with tomato and onion',
            'Lunch', 'Main Course', 'Vegan', 2, 25, TIMESTAMP '2026-09-20 12:00:00'),
-          ('Chicken Pasta', 'Pasta with chicken and onion',
+          ('Chicken Pasta', 'Shakra', 'Pasta with chicken and onion',
            'Dinner', 'Main Course', 'Regular', 3, 30, TIMESTAMP '2026-09-24 12:00:00'),
-          ('Creamy Tomato Pasta', 'Pasta in a creamy tomato sauce',
+          ('Creamy Tomato Pasta', 'Shakra', 'Pasta in a creamy tomato sauce',
            'Dinner', 'Main Course', 'Vegetarian', 2, 25, TIMESTAMP '2026-09-28 12:00:00'),
-          ('Apple and Banana Bowl', 'Sliced apple and banana served with milk',
+          ('Apple and Banana Bowl', 'Shakra', 'Sliced apple and banana served with milk',
            'Breakfast', 'Salad', 'Vegetarian', 1, 10, TIMESTAMP '2026-10-02 12:00:00'),
-          ('Tomato and Onion Salad', 'Fresh sliced tomato and onion',
+          ('Tomato and Onion Salad', 'Shakra', 'Fresh sliced tomato and onion',
            'Lunch', 'Salad', 'Vegan', 2, 10, TIMESTAMP '2026-10-06 12:00:00'),
-          ('Apple Pancakes', 'Pancakes made with sliced apples',
+          ('Apple Pancakes', 'Hornet', 'Pancakes made with sliced apples',
            'Breakfast', 'Dessert', 'Vegetarian', 3, 25, TIMESTAMP '2026-10-10 12:00:00'),
-          ('Pariser Sandwich', 'Bread with sliced Pariser sausage and cheese',
+          ('Pariser Sandwich', 'Hornet', 'Bread with sliced Pariser sausage and cheese',
            'Lunch', 'Sandwich', 'Regular', 1, 5, TIMESTAMP '2026-10-14 12:00:00')
-     ) AS sample(recipe_name, description, meal_type, dish_type, dietary_type,
+     ) AS sample(recipe_name, author_name, description, meal_type, dish_type, dietary_type,
                  servings, preparation_time, creation_date)
          JOIN meal_types meal ON meal.name = sample.meal_type
          JOIN dish_types dish ON dish.name = sample.dish_type
          JOIN dietary_types diet ON diet.name = sample.dietary_type
-         CROSS JOIN app_users author
-WHERE author.username = 'Hornet'
-  AND NOT EXISTS (
+         JOIN app_users author ON author.username = sample.author_name
+WHERE NOT EXISTS (
     SELECT 1
     FROM recipes existing
     WHERE existing.name = sample.recipe_name
       AND existing.author_id = author.id
 );
 
--- Recipe 12: Silken Muffin
+-- Recipe 13: Silken Muffin
 INSERT INTO recipes (
     name, description, author_id, meal_type_id, dish_type_id,
     dietary_type_id, servings, preparation_time,
@@ -252,24 +253,24 @@ SELECT recipe.id,
        LOCALTIMESTAMP - sample.days_ago * INTERVAL '1 day',
     LOCALTIMESTAMP - sample.days_ago * INTERVAL '1 day'
 FROM (VALUES
-    ('Banana Pancakes', 'HollowKnight', 3, 7),
-    ('Banana Pancakes', 'Shakra', 5, 45),
-    ('Vegetable Pasta', 'HollowKnight', 3, 14),
-    ('Vegetable Pasta', 'Shakra', 4, 3),
-    ('Tomato Soup', 'HollowKnight', 5, 45),
-    ('Tomato Rice', 'HollowKnight', 4, 12),
-    ('Chicken Pasta', 'HollowKnight', 5,  9),
-    ('Creamy Tomato Pasta', 'HollowKnight', 4,  7),
-    ('Apple and Banana Bowl', 'HollowKnight', 3,  5),
-    ('Tomato and Onion Salad', 'HollowKnight', 4,  4),
-    ('Apple Pancakes', 'HollowKnight', 5,  2),
-    ('Silken Muffin', 'HollowKnight', 5, 0)
-    ) AS sample(recipe_name, reviewer_name, score, days_ago)
+    ('Banana Pancakes', 'Hornet', 'HollowKnight', 3, 7),
+    ('Banana Pancakes', 'Hornet', 'Shakra', 5, 45),
+    ('Vegetable Pasta', 'Hornet', 'HollowKnight', 3, 14),
+    ('Vegetable Pasta', 'Hornet', 'Shakra', 4, 3),
+    ('Tomato Soup', 'Hornet', 'HollowKnight', 5, 45),
+    ('Tomato Rice', 'Shakra', 'HollowKnight', 4, 12),
+    ('Chicken Pasta', 'Shakra', 'HollowKnight', 5,  9),
+    ('Creamy Tomato Pasta', 'Shakra', 'HollowKnight', 4,  7),
+    ('Apple and Banana Bowl', 'Shakra', 'HollowKnight', 3,  5),
+    ('Tomato and Onion Salad', 'Shakra', 'HollowKnight', 4,  4),
+    ('Apple Pancakes', 'Hornet', 'HollowKnight', 5,  2),
+    ('Silken Muffin', 'Hornet', 'HollowKnight', 5, 0)
+    ) AS sample(recipe_name, author_name, reviewer_name, score, days_ago)
     JOIN app_users reviewer ON reviewer.username = sample.reviewer_name
     JOIN recipes recipe ON recipe.name = sample.recipe_name
     JOIN app_users author ON author.id = recipe.author_id
-WHERE author.username = 'Hornet'
-ON CONFLICT (recipe_id, user_id) DO NOTHING;
+    AND author.username = sample.author_name
+    ON CONFLICT (recipe_id, user_id) DO NOTHING;
 
 -- Measurement units
 INSERT INTO measurement_units (name, abbreviation)
@@ -347,57 +348,57 @@ INSERT INTO recipe_ingredients (
 )
 SELECT recipe.id, ingredient.id, sample.quantity, unit.id, sample.list_position
 FROM (VALUES
-          ('Tomato Soup',       'Tomato',      500, 'g',   1),
-          ('Tomato Soup',       'Onion',         1, 'pcs', 2),
-          ('Tomato Soup',       'Salt',        NULL, NULL, 3),
+          ('Tomato Soup', 'Hornet',       'Tomato',      500, 'g',   1),
+          ('Tomato Soup', 'Hornet',       'Onion',         1, 'pcs', 2),
+          ('Tomato Soup', 'Hornet',       'Salt',        NULL, NULL, 3),
 
-          ('Vegetable Pasta',   'Pasta',       200, 'g',   1),
-          ('Vegetable Pasta',   'Tomato',      200, 'g',   2),
-          ('Vegetable Pasta',   'Onion',         1, 'pcs', 3),
-          ('Vegetable Pasta',   'Salt',        NULL, NULL, 4),
+          ('Vegetable Pasta', 'Hornet',   'Pasta',       200, 'g',   1),
+          ('Vegetable Pasta', 'Hornet',   'Tomato',      200, 'g',   2),
+          ('Vegetable Pasta', 'Hornet',   'Onion',         1, 'pcs', 3),
+          ('Vegetable Pasta', 'Hornet',   'Salt',        NULL, NULL, 4),
 
-          ('Chicken and Rice',  'Chicken',     300, 'g',   1),
-          ('Chicken and Rice',  'Rice',        200, 'g',   2),
-          ('Chicken and Rice',  'Onion',         1, 'pcs', 3),
-          ('Chicken and Rice',  'Salt',        NULL, NULL, 4),
+          ('Chicken and Rice', 'HollowKnight',  'Chicken',     300, 'g',   1),
+          ('Chicken and Rice', 'HollowKnight',  'Rice',        200, 'g',   2),
+          ('Chicken and Rice', 'HollowKnight',  'Onion',         1, 'pcs', 3),
+          ('Chicken and Rice', 'HollowKnight',  'Salt',        NULL, NULL, 4),
 
-          ('Fruit Salad',       'Banana',        2, 'pcs', 1),
-          ('Fruit Salad',       'Apple',         1, 'pcs', 2),
+          ('Fruit Salad', 'HollowKnight',       'Banana',        2, 'pcs', 1),
+          ('Fruit Salad', 'HollowKnight',       'Apple',         1, 'pcs', 2),
 
-          ('Banana Pancakes',   'Banana',      1.5, 'pcs', 1),
-          ('Banana Pancakes',   'Wheat Flour', 150, 'g',   2),
-          ('Banana Pancakes',   'Milk',        175, 'ml',  3),
+          ('Banana Pancakes', 'Hornet',   'Banana',      1.5, 'pcs', 1),
+          ('Banana Pancakes', 'Hornet',   'Wheat Flour', 150, 'g',   2),
+          ('Banana Pancakes', 'Hornet',   'Milk',        175, 'ml',  3),
 
-          ('Tomato Rice',            'Rice',        150, 'g',   1),
-          ('Tomato Rice',            'Tomato',      250, 'g',   2),
-          ('Tomato Rice',            'Onion',         1, 'pcs', 3),
-          ('Tomato Rice',            'Salt',        NULL, NULL, 4),
+          ('Tomato Rice', 'Shakra',            'Rice',        150, 'g',   1),
+          ('Tomato Rice', 'Shakra',            'Tomato',      250, 'g',   2),
+          ('Tomato Rice', 'Shakra',            'Onion',         1, 'pcs', 3),
+          ('Tomato Rice', 'Shakra',            'Salt',        NULL, NULL, 4),
 
-          ('Chicken Pasta',          'Pasta',       250, 'g',   1),
-          ('Chicken Pasta',          'Chicken',     300, 'g',   2),
-          ('Chicken Pasta',          'Onion',         1, 'pcs', 3),
+          ('Chicken Pasta', 'Shakra',          'Pasta',       250, 'g',   1),
+          ('Chicken Pasta', 'Shakra',          'Chicken',     300, 'g',   2),
+          ('Chicken Pasta', 'Shakra',          'Onion',         1, 'pcs', 3),
 
-          ('Creamy Tomato Pasta',    'Pasta',       200, 'g',   1),
-          ('Creamy Tomato Pasta',    'Tomato',      200, 'g',   2),
-          ('Creamy Tomato Pasta',    'Milk',        150, 'ml',  3),
+          ('Creamy Tomato Pasta', 'Shakra',    'Pasta',       200, 'g',   1),
+          ('Creamy Tomato Pasta', 'Shakra',    'Tomato',      200, 'g',   2),
+          ('Creamy Tomato Pasta', 'Shakra',    'Milk',        150, 'ml',  3),
 
-          ('Apple and Banana Bowl',  'Apple',         1, 'pcs', 1),
-          ('Apple and Banana Bowl',  'Banana',        1, 'pcs', 2),
-          ('Apple and Banana Bowl',  'Milk',        100, 'ml',  3),
+          ('Apple and Banana Bowl', 'Shakra',  'Apple',         1, 'pcs', 1),
+          ('Apple and Banana Bowl', 'Shakra',  'Banana',        1, 'pcs', 2),
+          ('Apple and Banana Bowl', 'Shakra',  'Milk',        100, 'ml',  3),
 
-          ('Tomato and Onion Salad', 'Tomato',      300, 'g',   1),
-          ('Tomato and Onion Salad', 'Onion',       0.5, 'pcs', 2),
+          ('Tomato and Onion Salad', 'Shakra', 'Tomato',      300, 'g',   1),
+          ('Tomato and Onion Salad', 'Shakra', 'Onion',       0.5, 'pcs', 2),
 
-          ('Apple Pancakes',         'Apple',         2, 'pcs', 1),
-          ('Apple Pancakes',         'Wheat Flour',  180, 'g',   2),
-          ('Apple Pancakes',         'Milk',        200, 'ml',  3),
+          ('Apple Pancakes', 'Hornet',         'Apple',         2, 'pcs', 1),
+          ('Apple Pancakes', 'Hornet',         'Wheat Flour',  180, 'g',   2),
+          ('Apple Pancakes', 'Hornet',         'Milk',        200, 'ml',  3),
 
-          ('Pariser Sandwich', 'Bread',   80, 'g', 1),
-          ('Pariser Sandwich', 'Pariser', 60, 'g', 2),
-          ('Pariser Sandwich', 'Cheese',  40, 'g', 3)
-     ) AS sample(recipe_name, ingredient_name, quantity, unit_abbreviation, list_position)
+          ('Pariser Sandwich', 'Hornet', 'Bread',   80, 'g', 1),
+          ('Pariser Sandwich', 'Hornet', 'Pariser', 60, 'g', 2),
+          ('Pariser Sandwich', 'Hornet', 'Cheese',  40, 'g', 3)
+     ) AS sample(recipe_name, author_name, ingredient_name, quantity, unit_abbreviation, list_position)
          JOIN recipes recipe ON recipe.name = sample.recipe_name
-         JOIN app_users author ON author.id = recipe.author_id AND author.username = 'Hornet'
+         JOIN app_users author ON author.id = recipe.author_id AND author.username = sample.author_name
          JOIN ingredients ingredient ON ingredient.id = (
     SELECT MIN(candidate.id)
     FROM ingredients candidate
@@ -416,23 +417,23 @@ WHERE NOT EXISTS (
 UPDATE recipes r
 SET main_photo_url = photo.url
     FROM (VALUES
-    ('Tomato Soup',            '/recipe_photos/tomato_soup.jpg'),
-    ('Vegetable Pasta',        '/recipe_photos/vegetable_pasta.jpg'),
-    ('Chicken and Rice',       '/recipe_photos/chicken_rice.jpg'),
-    ('Fruit Salad',            '/recipe_photos/fruit_salad.jpg'),
-    ('Banana Pancakes',        '/recipe_photos/banana_pancakes.jpg'),
-    ('Tomato Rice',            '/recipe_photos/tomato_rice.jpg'),
-    ('Chicken Pasta',          '/recipe_photos/chicken_pasta.jpg'),
-    ('Creamy Tomato Pasta',    '/recipe_photos/creamy_tomato_pasta.jpg'),
-    ('Apple and Banana Bowl',  '/recipe_photos/apple_banana_bowl.jpg'),
-    ('Tomato and Onion Salad', '/recipe_photos/tomato_onion_salad.jpg'),
-    ('Apple Pancakes',         '/recipe_photos/apple_pancakes.jpg'),
-    ('Silken Muffin',          '/recipe_photos/silken_muffin.jpg'),
-    ('Pariser Sandwich',       '/recipe_photos/pariser_sandwich.jpg')
-) AS photo(recipe_name, url)
+    ('Tomato Soup', 'Hornet',            '/recipe_photos/tomato_soup.jpg'),
+    ('Vegetable Pasta', 'Hornet',        '/recipe_photos/vegetable_pasta.jpg'),
+    ('Chicken and Rice', 'HollowKnight',       '/recipe_photos/chicken_rice.jpg'),
+    ('Fruit Salad', 'HollowKnight',            '/recipe_photos/fruit_salad.jpg'),
+    ('Banana Pancakes', 'Hornet',        '/recipe_photos/banana_pancakes.jpg'),
+    ('Tomato Rice', 'Shakra',            '/recipe_photos/tomato_rice.jpg'),
+    ('Chicken Pasta', 'Shakra',          '/recipe_photos/chicken_pasta.jpg'),
+    ('Creamy Tomato Pasta', 'Shakra',    '/recipe_photos/creamy_tomato_pasta.jpg'),
+    ('Apple and Banana Bowl', 'Shakra',  '/recipe_photos/apple_banana_bowl.jpg'),
+    ('Tomato and Onion Salad', 'Shakra', '/recipe_photos/tomato_onion_salad.jpg'),
+    ('Apple Pancakes', 'Hornet',         '/recipe_photos/apple_pancakes.jpg'),
+    ('Silken Muffin', 'Hornet',          '/recipe_photos/silken_muffin.jpg'),
+    ('Pariser Sandwich', 'Hornet',       '/recipe_photos/pariser_sandwich.jpg')
+) AS photo(recipe_name, author_name, url)
 CROSS JOIN app_users author
 WHERE r.author_id = author.id
-  AND author.username = 'Hornet'
+  AND author.username = photo.author_name
   AND r.name = photo.recipe_name
   AND r.main_photo_url IS NULL;
 

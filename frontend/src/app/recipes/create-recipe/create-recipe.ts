@@ -1,3 +1,4 @@
+import { AuthService } from '../../auth/auth.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import {
@@ -20,6 +21,9 @@ import type { CreateRecipeData } from '../recipe.model';
   styleUrl: './create-recipe.css',
 })
 export class CreateRecipe {
+  private readonly authService = inject(AuthService);
+
+  protected readonly currentUser = this.authService.currentUser;
 
   private readonly recipeService = inject(RecipeService);
   private readonly router = inject(Router);

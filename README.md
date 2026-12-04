@@ -74,6 +74,23 @@ The expected result is one row containing the value `1`.
 
 Exit the session using `\q`.
 
+### 2.4. Reset an existing local database (one time only)
+
+If you are upgrading from the database schema or sample data used before user registration and JWT authentication, recreate your local development database once. The user schema and demo recipe ownership have changed.
+
+**Warning:** This deletes all existing data in `recipes_db`, including locally created users, recipes and other test records. Back up any data you need before proceeding. Never perform this reset on a shared or production database.
+
+In pgAdmin:
+
+1. Stop the Spring Boot application and close any Query Tool tabs connected to `recipes_db`.
+2. Under **Servers → your PostgreSQL server → Databases**, right-click `recipes_db` and select **Delete/Drop**. Confirm the operation (disconnect other sessions if necessary).
+3. Right-click **Databases → Create → Database**.
+4. Set **Database** to `recipes_db` and **Owner** to `recipes_user`, then save.
+5. Keep the existing `recipes_user` login role and its password.
+6. Reload Maven dependencies and start Spring Boot with the existing `DB_PASSWORD` configuration. Hibernate creates the tables, and Spring Boot automatically loads `data.sql`.
+
+For subsequent starts, keep the database and use the normal startup procedure. Do not reset it every time.
+
 ## 3. Frontend Setup (Angular)
 
 The frontend is located in the `frontend/` directory.
@@ -112,7 +129,25 @@ The build output is generated in `frontend/dist/frontend/`.
 
 The backend is located in `backend/recipes/`.
 
-Make sure JDK 21 is installed and configured correctly.
+Make sure JDK 21 is installed and configured correctly. Set `DB_PASSWORD` to the password of your local `recipes_user` before starting the application or running backend tests.
+
+In IntelliJ IDEA, select **Run → Edit Configurations → Environment variables**, add `DB_PASSWORD`, reload Maven dependencies and run the Spring Boot application.
+
+When using a terminal, set the variable for the current shell session:
+
+**Windows (PowerShell):**
+
+```powershell
+$env:DB_PASSWORD = "your_local_password"
+```
+
+**Linux/macOS:**
+
+```bash
+export DB_PASSWORD='your_local_password'
+```
+
+Do not commit actual database passwords.
 
 1. Navigate to the backend directory:
 
@@ -173,82 +208,89 @@ After completing the setup, verify that:
 - Angular frontend starts on port `4200`.
 - Angular production build completes successfully.
 
+## 7. Backend Persistence and Sample Data
 
-
-
-
-
-## Backend Persistence and Sample Data
-
-The Recipes backend uses Spring Boot, Spring Data JPA, Hibernate, and PostgreSQL.
+The backend uses Spring Boot, Spring Data JPA, Hibernate and PostgreSQL.
 
 ### Database configuration
 
-The application connects to a local PostgreSQL database:
+| Setting | Value |
+|---|---|
+| Database | `recipes_db` |
+| Database user | `recipes_user` |
+| Database port | `5432` |
+| Database password | `DB_PASSWORD` environment variable |
 
-- Database: `recipes_db`
-- Username: `recipes_user`
-- Port: `5432`
-
-The database password is provided through the `DB_PASSWORD` environment variable.
-
-In IntelliJ IDEA, configure this variable under **Run → Edit Configurations → Environment variables**.
-
-Database credentials must not be committed to Git.
-
-Hibernate uses `spring.jpa.hibernate.ddl-auto=update` to create and update database tables during local development.
+Hibernate uses `spring.jpa.hibernate.ddl-auto=update` to create and update database tables during local development. Spring Boot initializes the sample data after the schema is available (`spring.jpa.defer-datasource-initialization=true` and `spring.sql.init.mode=always`).
 
 ### Sample data
 
-Sample data is available in:
+The development seed script is located at:
 
 `backend/recipes/src/main/resources/data.sql`
 
-Hibernate creates and updates database tables, and Spring Boot automatically executes `data.sql` on application startup.
+It runs automatically when the backend starts. There is no need to execute it manually in pgAdmin. It provides three activated demo accounts, user roles, 13 recipes, ratings, recipe ingredients, measurement units, ingredient classifications and allergen associations. The inserts are designed to avoid duplicates on normal sequential restarts with the same seed distribution, and existing account credentials are not overwritten.
 
-#### Demo accounts
+If you already have the previous seed distribution, follow the one-time reset procedure in section 2.4 before starting the updated backend. Simply restarting an old database can create duplicate demo recipes under different authors.
 
-| Username | Email | Role |
-|---|---|---|
-| Hornet | hornet@example.invalid | USER, ADMIN |
-| HollowKnight | hollowknight@example.invalid | USER |
-| Shakra | shakra@example.invalid | USER |
+### Demo accounts
 
-All demo accounts use the password `DemoRecipe123!` and are intended for local development.
+| Username | Email | Password | Roles | Seed recipes |
+|---|---|---|---|---:|
+| Hornet | `hornet@example.invalid` | `1234567` | `ROLE_USER`, `ROLE_ADMIN` | 6 |
+| HollowKnight | `hollowknight@example.invalid` | `1234567` | `ROLE_USER` | 2 |
+| Shakra | `shakra@example.invalid` | `1234567` | `ROLE_USER` | 5 |
 
-**Note:** If your local database was created before user registration was introduced, recreate `recipes_db` with `recipes_user` as its owner before starting the backend. This deletes existing local data.
+These are test credentials for local development only. All three demo accounts are already activated. Newly registered accounts remain inactive until the account activation feature is implemented.
 
-### REST API
+## 8. Authentication
 
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/users/{id}` | Get a user profile and published recipe count |
-| GET | `/api/users/{id}/recipes` | Get recipes published by a user |
-| GET | `/api/recipes` | Get all recipes |
-| GET | `/api/recipes/{id}` | Get a recipe by ID |
-| GET | `/api/meal-types` | Get all meal types |
-| GET | `/api/dish-types` | Get all dish types |
-| GET | `/api/dietary-types` | Get all dietary types |
-| GET | `/api/ingredient-categories` | Get all ingredient categories |
-| GET | `/api/allergens` | Get all allergens |
+The application uses Spring Security, BCrypt password hashing and signed JSON Web Tokens (JWTs).
 
-All endpoints return JSON.
+- Registration validates required fields, password confirmation, email format and identifier uniqueness. Passwords are stored as BCrypt hashes.
+- Activated users can sign in with their username or email and password.
+- The backend issues a JWT valid for 30 minutes (1,800,000 milliseconds).
+- The Angular authentication service holds the current user's identity, and the HTTP interceptor attaches the JWT to backend API requests using the `Authorization: Bearer <token>` header.
+- The backend identifies the author of a newly created recipe from the authenticated principal. Profile updates are restricted to the profile owner.
+- Angular route guards restrict access to recipe creation and profile editing. Public profiles and recipe pages remain accessible to guests.
+
+### JWT configuration
+
+A shared development-only signing key is provided as the default value in `application.properties`. No additional environment configuration is needed to run the application locally. An optional `JWT_SECRET` environment variable can override the default; use a securely generated Base64-encoded key of at least 64 random bytes for HS512.
+
+The default key and demo credentials are public development fixtures and must never be used in a deployed or production environment.
+
+### Current scope
+
+The current implementation provides registration, login, JWT authentication and ownership checks for recipe creation and profile editing. The token is stored in memory, so refreshing the frontend clears the current login. Persistent authentication, logout, email activation, password management and complete role-based access control are separate tasks. Administrator roles exist in the database, but administrator-only endpoint authorization is not yet fully enforced.
+
+## 9. REST API
 
 The backend runs at `http://localhost:8080` by default.
 
-For requests targeting a nonexistent user or recipe, the API returns HTTP 404.
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/auth/signup` | Register an inactive account |
+| GET | `/api/auth/check-username?username=...` | Check whether a username is unavailable |
+| GET | `/api/auth/check-email?email=...` | Check whether an email is unavailable |
+| POST | `/api/auth/login` | Authenticate and obtain a JWT |
+| GET | `/api/auth/me` | Get the authenticated user's identity and roles |
+| GET | `/api/users/{id}` | Get a public user profile and published recipe count |
+| GET | `/api/users/{id}/recipes` | Get recipes published by a user |
+| PUT | `/api/users/{id}` | Update the authenticated user's own profile |
+| GET | `/api/recipes` | Get recipes |
+| GET | `/api/recipes/{id}` | Get a recipe by ID |
+| POST | `/api/recipes` | Create a recipe as the authenticated user |
+| GET | `/api/meal-types` | Get meal types |
+| GET | `/api/dish-types` | Get dish types |
+| GET | `/api/dietary-types` | Get dietary types |
+| GET | `/api/ingredient-categories` | Get ingredient categories |
+| GET | `/api/allergens` | Get allergens |
 
-### Testing
+The uniqueness endpoints return `true` for an unavailable identifier and `false` for an available identifier. Successful API responses use JSON. Protected requests without valid authentication return HTTP 401; attempts to update another user's profile return HTTP 403. Requests for nonexistent profiles or recipes return HTTP 404.
 
-Run the backend tests using the Maven Wrapper:
+## 10. Testing
 
-```powershell
-cd backend/recipes
-.\mvnw.cmd clean test
-```
+Run the existing backend tests using the Maven Wrapper as described in section 4. PostgreSQL must be running and `DB_PASSWORD` must be available to the test process.
 
-Make sure PostgreSQL is running and `DB_PASSWORD` is available to the test process.
-
-REST endpoints can be tested manually using a browser, Postman, or curl.
-
-Authentication, recipe creation, and profile editing will be implemented in subsequent tasks.
+To manually verify authentication, open `http://localhost:4200/login` and sign in with any of the demo accounts. Verify sign-in by username and email, rejection of invalid credentials and inactive accounts, token transmission, access to protected routes, correct recipe authorship and profile ownership. Use the browser's Network tab or an HTTP client to inspect API responses.

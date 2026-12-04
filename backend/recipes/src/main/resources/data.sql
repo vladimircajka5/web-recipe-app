@@ -1,24 +1,59 @@
+-- Local development sample data.
+-- Run against a fresh development database after the registration schema change.
+-- Keep ddl-auto=update; existing account credentials are not overwritten.
 BEGIN;
 
--- Demo author profile (preserve the existing user's ID and recipe relationships)
-UPDATE app_users
-SET username = 'Hornet'
-WHERE username = 'demo_chef'
+-- User roles
+INSERT INTO roles (name)
+VALUES ('ROLE_USER'), ('ROLE_ADMIN')
+    ON CONFLICT (name) DO NOTHING;
+
+-- Demo accounts (local development only)
+-- Password for all three accounts: 1234567
+INSERT INTO app_users (
+    username, email, password, enabled, last_password_reset_date,
+    profile_picture_url, region, biography
+)
+VALUES
+    ('Hornet', 'hornet@example.invalid',
+     '$2y$10$9Yqj0XoccgFI8UDQgsBms.PWM5GxC99Mqmz8/AEDIBvOJbTlc/YI.',
+     TRUE, CURRENT_TIMESTAMP, '/profile_photos/avatar_one.gif',
+     'Hallownest', '"You stand before something that refuses to kneel."'),
+    ('HollowKnight', 'hollowknight@example.invalid',
+     '$2y$10$9Yqj0XoccgFI8UDQgsBms.PWM5GxC99Mqmz8/AEDIBvOJbTlc/YI.',
+     TRUE, CURRENT_TIMESTAMP, '/profile_photos/hollow_knight.jpg',
+     'Hallownest', NULL),
+    ('Shakra', 'shakra@example.invalid',
+     '$2y$10$9Yqj0XoccgFI8UDQgsBms.PWM5GxC99Mqmz8/AEDIBvOJbTlc/YI.',
+     TRUE, CURRENT_TIMESTAMP, '/profile_photos/shakra.jpg',
+     'Pharloom', NULL)
+    ON CONFLICT (username) DO NOTHING;
+
+-- Standard user role for all demo accounts
+INSERT INTO user_role (user_id, role_id)
+SELECT u.id, r.id
+FROM app_users u
+         CROSS JOIN roles r
+WHERE u.username IN ('Hornet', 'HollowKnight', 'Shakra')
+  AND u.enabled = TRUE
+  AND r.name = 'ROLE_USER'
   AND NOT EXISTS (
-    SELECT 1 FROM app_users WHERE username = 'Hornet'
+    SELECT 1 FROM user_role ur
+    WHERE ur.user_id = u.id AND ur.role_id = r.id
 );
 
-INSERT INTO app_users (username, profile_picture_url, region, biography)
-VALUES (
-           'Hornet',
-           '/profile_photos/avatar_one.gif',
-           'Hallownest',
-           '"You stand before something that refuses to kneel."'
-       )
-    ON CONFLICT (username) DO UPDATE SET
-    profile_picture_url = EXCLUDED.profile_picture_url,
-                                  region = EXCLUDED.region,
-                                  biography = EXCLUDED.biography;
+-- Predefined administrator
+INSERT INTO user_role (user_id, role_id)
+SELECT u.id, r.id
+FROM app_users u
+         CROSS JOIN roles r
+WHERE u.username = 'Hornet'
+  AND u.enabled = TRUE
+  AND r.name = 'ROLE_ADMIN'
+  AND NOT EXISTS (
+    SELECT 1 FROM user_role ur
+    WHERE ur.user_id = u.id AND ur.role_id = r.id
+);
 
 -- Meal types
 INSERT INTO meal_types (name)
@@ -171,7 +206,7 @@ FROM (VALUES
           ('Apple Pancakes', 'Pancakes made with sliced apples',
            'Breakfast', 'Dessert', 'Vegetarian', 3, 25, TIMESTAMP '2026-10-10 12:00:00'),
           ('Pariser Sandwich', 'Bread with sliced Pariser sausage and cheese',
-        'Lunch', 'Sandwich', 'Regular', 1, 5, TIMESTAMP '2026-10-14 12:00:00')
+           'Lunch', 'Sandwich', 'Regular', 1, 5, TIMESTAMP '2026-10-14 12:00:00')
      ) AS sample(recipe_name, description, meal_type, dish_type, dietary_type,
                  servings, preparation_time, creation_date)
          JOIN meal_types meal ON meal.name = sample.meal_type
@@ -209,12 +244,6 @@ WHERE author.username = 'Hornet'
       AND existing.author_id = author.id
 );
 
--- Demo reviewers for the Popular feed
-INSERT INTO app_users (username, region)
-VALUES ('demo_reviewer_one', 'Novi Sad'),
-       ('demo_reviewer_two', 'Novi Sad')
-    ON CONFLICT (username) DO NOTHING;
-
 -- Recent ratings determine the ranking. Older ratings exercise the cutoff.
 INSERT INTO ratings (recipe_id, user_id, rating_value, created_at, updated_at)
 SELECT recipe.id,
@@ -223,18 +252,18 @@ SELECT recipe.id,
        LOCALTIMESTAMP - sample.days_ago * INTERVAL '1 day',
     LOCALTIMESTAMP - sample.days_ago * INTERVAL '1 day'
 FROM (VALUES
-    ('Banana Pancakes', 'demo_reviewer_one', 3, 7),
-    ('Banana Pancakes', 'demo_reviewer_two', 5, 45),
-    ('Vegetable Pasta', 'demo_reviewer_one', 3, 14),
-    ('Vegetable Pasta', 'demo_reviewer_two', 4, 3),
-    ('Tomato Soup', 'demo_reviewer_one', 5, 45),
-    ('Tomato Rice', 'demo_reviewer_one', 4, 12),
-    ('Chicken Pasta', 'demo_reviewer_one', 5,  9),
-    ('Creamy Tomato Pasta', 'demo_reviewer_one', 4,  7),
-    ('Apple and Banana Bowl', 'demo_reviewer_one', 3,  5),
-    ('Tomato and Onion Salad', 'demo_reviewer_one', 4,  4),
-    ('Apple Pancakes', 'demo_reviewer_one', 5,  2),
-    ('Silken Muffin', 'demo_reviewer_one', 5, 0)
+    ('Banana Pancakes', 'HollowKnight', 3, 7),
+    ('Banana Pancakes', 'Shakra', 5, 45),
+    ('Vegetable Pasta', 'HollowKnight', 3, 14),
+    ('Vegetable Pasta', 'Shakra', 4, 3),
+    ('Tomato Soup', 'HollowKnight', 5, 45),
+    ('Tomato Rice', 'HollowKnight', 4, 12),
+    ('Chicken Pasta', 'HollowKnight', 5,  9),
+    ('Creamy Tomato Pasta', 'HollowKnight', 4,  7),
+    ('Apple and Banana Bowl', 'HollowKnight', 3,  5),
+    ('Tomato and Onion Salad', 'HollowKnight', 4,  4),
+    ('Apple Pancakes', 'HollowKnight', 5,  2),
+    ('Silken Muffin', 'HollowKnight', 5, 0)
     ) AS sample(recipe_name, reviewer_name, score, days_ago)
     JOIN app_users reviewer ON reviewer.username = sample.reviewer_name
     JOIN recipes recipe ON recipe.name = sample.recipe_name
@@ -269,8 +298,8 @@ FROM (VALUES
           ('Wheat Flour', 'Grains',     'g'),
           ('Milk',        'Dairy',      'ml'),
           ('Bread',   'Grains', 'g'),
-       	  ('Pariser', 'Meat',   'g'),
-       	  ('Cheese',  'Dairy', 'g')
+          ('Pariser', 'Meat',   'g'),
+          ('Cheese',  'Dairy', 'g')
      ) AS sample(ingredient_name, category_name, unit_abbreviation)
          JOIN ingredient_categories category ON category.name = sample.category_name
          JOIN measurement_units unit ON unit.abbreviation = sample.unit_abbreviation
@@ -284,32 +313,32 @@ WHERE NOT EXISTS (
 
 -- Track demo data that should be initialized only once
 CREATE TABLE IF NOT EXISTS app_seed_history (
-    seed_key VARCHAR(255) PRIMARY KEY
-);
+                                                seed_key VARCHAR(255) PRIMARY KEY
+    );
 
 -- Initial allergen associations for demo ingredients
 WITH first_run AS (
-    INSERT INTO app_seed_history (seed_key)
-    VALUES ('ingredient-allergens-demo-v1')
-    ON CONFLICT (seed_key) DO NOTHING
+INSERT INTO app_seed_history (seed_key)
+VALUES ('ingredient-allergens-demo-v1')
+ON CONFLICT (seed_key) DO NOTHING
     RETURNING seed_key
-)
+    )
 INSERT INTO ingredient_allergens (ingredient_id, allergen_id)
 SELECT ingredient.id, allergen.id
 FROM (VALUES
-    ('Milk',        'Milk'),
-    ('Cheese',      'Milk'),
-    ('Wheat Flour', 'Wheat'),
-    ('Bread',       'Wheat'),
-    ('Pasta',       'Wheat')
-) AS sample(ingredient_name, allergen_name)
-JOIN ingredients ingredient
-    ON ingredient.name = sample.ingredient_name
-   AND ingredient.kind = 'GENERIC'
-JOIN allergens allergen
-    ON allergen.name = sample.allergen_name
+          ('Milk',        'Milk'),
+          ('Cheese',      'Milk'),
+          ('Wheat Flour', 'Wheat'),
+          ('Bread',       'Wheat'),
+          ('Pasta',       'Wheat')
+     ) AS sample(ingredient_name, allergen_name)
+         JOIN ingredients ingredient
+              ON ingredient.name = sample.ingredient_name
+                  AND ingredient.kind = 'GENERIC'
+         JOIN allergens allergen
+              ON allergen.name = sample.allergen_name
 WHERE EXISTS (SELECT 1 FROM first_run)
-ON CONFLICT DO NOTHING;
+    ON CONFLICT DO NOTHING;
 
 
 -- Ingredients for the demo recipes
@@ -362,9 +391,9 @@ FROM (VALUES
           ('Apple Pancakes',         'Apple',         2, 'pcs', 1),
           ('Apple Pancakes',         'Wheat Flour',  180, 'g',   2),
           ('Apple Pancakes',         'Milk',        200, 'ml',  3),
-          
+
           ('Pariser Sandwich', 'Bread',   80, 'g', 1),
-       	  ('Pariser Sandwich', 'Pariser', 60, 'g', 2),
+          ('Pariser Sandwich', 'Pariser', 60, 'g', 2),
           ('Pariser Sandwich', 'Cheese',  40, 'g', 3)
      ) AS sample(recipe_name, ingredient_name, quantity, unit_abbreviation, list_position)
          JOIN recipes recipe ON recipe.name = sample.recipe_name

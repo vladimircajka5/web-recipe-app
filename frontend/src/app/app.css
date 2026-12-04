@@ -155,3 +155,19 @@
     display: none;
   }
 }
+
+.site-account {
+  justify-self: end;
+  min-width: 9rem;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.logout-button {
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}

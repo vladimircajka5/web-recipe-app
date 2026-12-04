@@ -38,27 +38,38 @@
 
     }
     </ul>
-  @if (currentUser(); as user) {
+ <div class="site-account">
+    @if (currentUser(); as user) {
 
-    <a class="site-link site-link--account site-account"
-      [routerLink]="['/users', user.id]">
-      <span class="material-symbols-outlined site-icon" aria-hidden="true">
-        person
-      </span>
-      {{ user.username }}
-    </a>
+      <a class="site-link site-link--account"
+        [routerLink]="['/users', user.id]">
+        <span class="material-symbols-outlined site-icon" aria-hidden="true">
+          person
+        </span>
+        {{ user.username }}
+      </a>
 
-  } @else {
+      <button class="site-link logout-button"
+              type="button"
+              (click)="logout()">
+        <span class="material-symbols-outlined site-icon" aria-hidden="true">
+          logout
+        </span>
+        Logout
+      </button>
 
-    <a class="site-link site-link--account site-account"
-      routerLink="/login">
-      <span class="material-symbols-outlined site-icon" aria-hidden="true">
-        login
-      </span>
-      Sign in
-    </a>
+    } @else {
 
-  } 
+      <a class="site-link site-link--account"
+        routerLink="/login">
+        <span class="material-symbols-outlined site-icon" aria-hidden="true">
+          login
+        </span>
+        Sign in
+      </a>
+
+    }
+  </div>
 
 </header>
 

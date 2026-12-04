@@ -262,7 +262,7 @@ The default key and demo credentials are public development fixtures and must ne
 
 ### Current scope
 
-The current implementation provides registration, login, JWT authentication and ownership checks for recipe creation and profile editing. The token is stored in memory, so refreshing the frontend clears the current login. Persistent authentication, logout, email activation, password management and complete role-based access control are separate tasks. Administrator roles exist in the database, but administrator-only endpoint authorization is not yet fully enforced.
+The current implementation provides registration, login, logout, JWT authentication and ownership checks for recipe creation and profile editing. The token is stored in memory, so refreshing the frontend clears the current login. Logging out clears the locally stored JWT and authentication state and redirects the user to the homepage. Persistent authentication, email activation, password management and complete role-based access control are separate tasks. Administrator roles exist in the database, but administrator-only endpoint authorization is not yet fully enforced.
 
 ## 9. REST API
 

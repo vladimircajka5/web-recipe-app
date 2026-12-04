@@ -49,6 +49,11 @@ export class AuthService {
     );
   }
 
+  logout(): void {
+    this.accessToken = null;
+    this.currentUserState.set(null);
+  }
+
   private getMyInfo(): Observable<CurrentUserData> {
     return this.http.get<CurrentUserData>(
       `${environment.apiHost}/api/auth/me`

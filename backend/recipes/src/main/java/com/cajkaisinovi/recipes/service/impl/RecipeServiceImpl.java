@@ -82,9 +82,9 @@ public class RecipeServiceImpl implements IRecipeService {
     }
 
     @Override
-    public RecipeDetailDto createRecipe(CreateRecipeDto dto) {
+    public RecipeDetailDto createRecipe(CreateRecipeDto dto, Long authorId) {
 
-        Optional<User> author = userRepository.findById(1L);
+        Optional<User> author = userRepository.findById(authorId);
         Optional<MealType> mealType = mealTypeRepository.findById(dto.getMealTypeId());
         Optional<DishType> dishType = dishTypeRepository.findById(dto.getDishTypeId());
         Optional<DietaryType> dietaryType = dietaryTypeRepository.findById(dto.getDietaryTypeId());

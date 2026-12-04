@@ -6,13 +6,17 @@ import { UserProfile } from './users/user-profile/user-profile';
 import { PublishedRecipes } from './users/published-recipes/published-recipes';
 import { CreateRecipe } from './recipes/create-recipe/create-recipe';
 import { Register } from './auth/register/register';
+import { Login } from './auth/login/login';
+import { authGuard } from './auth/auth.guard';
+import { profileOwnerGuard } from './auth/profile-owner.guard';
 
 export const routes: Routes = [
   { path: '', component: Home },
   { path: 'register', component: Register },
-  { path: 'recipes/new', component: CreateRecipe },
+  { path: 'login', component: Login },
+  { path: 'recipes/new',  component: CreateRecipe,  canActivate: [authGuard],},
   { path: 'recipes/:id', component: RecipeDetail },
-  { path: 'users/:id/edit', component: EditProfile },
+  { path: 'users/:id/edit', component: EditProfile, canActivate: [profileOwnerGuard],},
   { path: 'users/:id/recipes', component: PublishedRecipes },
   { path: 'users/:id', component: UserProfile },
   { path: 'admin', loadChildren: () =>

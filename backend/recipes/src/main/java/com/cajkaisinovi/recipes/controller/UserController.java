@@ -1,5 +1,6 @@
 package com.cajkaisinovi.recipes.controller;
 
+import com.cajkaisinovi.recipes.domain.User;
 import com.cajkaisinovi.recipes.dto.RecipeDetailDto;
 import com.cajkaisinovi.recipes.dto.UpdateUserProfileDto;
 import com.cajkaisinovi.recipes.dto.UserDto;
@@ -10,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -50,14 +52,20 @@ public class UserController {
     }
 
     @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<UserDto> updateProfile(@PathVariable("id") Long id, @Valid @RequestBody UpdateUserProfileDto dto) {
+    public ResponseEntity<UserDto> updateProfile( @PathVariable("id") Long id, @Valid @RequestBody UpdateUserProfileDto dto, Authentication authentication) {
+
+        User user = (User) authentication.getPrincipal();
+
+        if (!user.getId().equals(id)) {
+            return new ResponseEntity<>(HttpStatus.FORBIDDEN);
+        }
 
         UserDto updated = this.userService.updateProfile(id, dto);
 
-        // NOT_FOUND
-        if (updated == null) return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+        if (updated == null) {
+            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+        }
 
-        // OK
         return new ResponseEntity<>(updated, HttpStatus.OK);
     }
 }

@@ -12,12 +12,14 @@ public class CurrentUserDto {
     private String username;
     private String email;
     private List<String> roles;
+    private String profilePictureUrl;
 
     public CurrentUserDto(User user) {
         this.id = user.getId();
         this.username = user.getUsername();
         this.email = user.getEmail();
         this.roles = new ArrayList<>();
+        this.profilePictureUrl = user.getProfilePictureUrl();
 
         for (GrantedAuthority authority : user.getAuthorities()) {
             this.roles.add(authority.getAuthority());
@@ -38,5 +40,9 @@ public class CurrentUserDto {
 
     public List<String> getRoles() {
         return roles;
+    }
+
+    public String getProfilePictureUrl() {
+        return profilePictureUrl;
     }
 }

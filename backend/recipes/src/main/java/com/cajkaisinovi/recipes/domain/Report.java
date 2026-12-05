@@ -6,7 +6,12 @@ import jakarta.validation.constraints.NotBlank;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "reports")
+@Table(name = "reports", uniqueConstraints = {
+	    @UniqueConstraint(
+	        name = "uk_reports_reporter_target",
+	        columnNames = {"reporter_id", "target_type", "target_id"}
+	    )
+	})
 public class Report {
 
     @Id

@@ -3,11 +3,13 @@ package com.cajkaisinovi.recipes.service.impl;
 import com.cajkaisinovi.recipes.domain.Report;
 import com.cajkaisinovi.recipes.domain.ReportTargetType;
 import com.cajkaisinovi.recipes.domain.User;
+import com.cajkaisinovi.recipes.exception.DuplicateReportException;
 import com.cajkaisinovi.recipes.repository.RecipeRepository;
 import com.cajkaisinovi.recipes.repository.ReportRepository;
 import com.cajkaisinovi.recipes.service.IReportService;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
@@ -32,6 +34,27 @@ public class ReportServiceImpl implements IReportService {
         }
 
         Report report = new Report(reporter, ReportTargetType.RECIPE, recipeId, reason.strip());
-        return Optional.of(reportRepository.save(report));
+
+        if (alreadyReported(report)) {
+            throw new DuplicateReportException();
+        }
+
+        try {
+            return Optional.of(reportRepository.saveAndFlush(report));
+        } catch (DataIntegrityViolationException exception) {
+            if (alreadyReported(report)) {
+                throw new DuplicateReportException();
+            }
+
+            throw exception;
+        }
+    }
+    
+    private boolean alreadyReported(Report report) {
+        return reportRepository.existsByReporter_IdAndTargetTypeAndTargetId(
+                report.getReporter().getId(),
+                report.getTargetType(),
+                report.getTargetId()
+        );
     }
 }

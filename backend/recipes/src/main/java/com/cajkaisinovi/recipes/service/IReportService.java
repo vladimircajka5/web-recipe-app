@@ -2,7 +2,7 @@ package com.cajkaisinovi.recipes.service;
 
 import com.cajkaisinovi.recipes.domain.Report;
 import com.cajkaisinovi.recipes.domain.User;
-import com.cajkaisinovi.recipes.dto.ReportDto;
+import com.cajkaisinovi.recipes.dto.MyReportDto;
 
 import java.util.List;
 import java.util.Optional;
@@ -14,5 +14,5 @@ public interface IReportService {
 
     Optional<Report> submitRecipeReport(long recipeId, User reporter, String reason);
     
-    Page<ReportDto> findMyReports(Long reporterId, Pageable pageable);
+    Page<MyReportDto> findMyReports(Long reporterId, Pageable pageable);
 }

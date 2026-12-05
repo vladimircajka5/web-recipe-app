@@ -1,9 +1,10 @@
 package com.cajkaisinovi.recipes.service.impl;
 
+import com.cajkaisinovi.recipes.domain.Recipe;
 import com.cajkaisinovi.recipes.domain.Report;
 import com.cajkaisinovi.recipes.domain.ReportTargetType;
 import com.cajkaisinovi.recipes.domain.User;
-import com.cajkaisinovi.recipes.dto.ReportDto;
+import com.cajkaisinovi.recipes.dto.MyReportDto;
 import com.cajkaisinovi.recipes.exception.DuplicateReportException;
 import com.cajkaisinovi.recipes.repository.RecipeRepository;
 import com.cajkaisinovi.recipes.repository.ReportRepository;
@@ -15,7 +16,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -55,8 +58,28 @@ public class ReportServiceImpl implements IReportService {
     }
     
     @Override
-    public Page<ReportDto> findMyReports(Long reporterId, Pageable pageable) {
-        return reportRepository.findByReporter_Id(reporterId, pageable).map(ReportDto::new);
+    public Page<MyReportDto> findMyReports(Long reporterId, Pageable pageable) {
+        Page<Report> reports = reportRepository.findByReporter_Id(reporterId, pageable);
+
+        List<Long> recipeIds = reports.getContent().stream()
+                .filter(report -> report.getTargetType() == ReportTargetType.RECIPE)
+                .map(Report::getTargetId)
+                .distinct()
+                .toList();
+
+        Map<Long, String> recipeNames = new HashMap<>();
+        if (!recipeIds.isEmpty()) {
+            for (Recipe recipe : recipeRepository.findAllById(recipeIds)) {
+                recipeNames.put(recipe.getId(), recipe.getName());
+            }
+        }
+
+        return reports.map(report -> new MyReportDto(
+                report,
+                report.getTargetType() == ReportTargetType.RECIPE
+                        ? recipeNames.get(report.getTargetId())
+                        : null
+        ));
     }
     
     private boolean alreadyReported(Report report) {

@@ -2,6 +2,7 @@ package com.cajkaisinovi.recipes.controller;
 
 import com.cajkaisinovi.recipes.domain.User;
 import com.cajkaisinovi.recipes.dto.CreateReportDto;
+import com.cajkaisinovi.recipes.dto.MyReportDto;
 import com.cajkaisinovi.recipes.dto.PageResponseDto;
 import com.cajkaisinovi.recipes.dto.ReportDto;
 import com.cajkaisinovi.recipes.exception.DuplicateReportException;
@@ -56,7 +57,7 @@ public class ReportController {
     }
     
     @GetMapping(value = "/reports/me", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<PageResponseDto<ReportDto>> getMyReports(
+    public ResponseEntity<PageResponseDto<MyReportDto>> getMyReports(
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "10") int size,
             @AuthenticationPrincipal User reporter) {
@@ -66,7 +67,7 @@ public class ReportController {
         }
 
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
-        Page<ReportDto> reports = reportService.findMyReports(reporter.getId(), pageable);
+        Page<MyReportDto> reports = reportService.findMyReports(reporter.getId(), pageable);
 
         return new ResponseEntity<>(new PageResponseDto<>(reports), HttpStatus.OK);
     }

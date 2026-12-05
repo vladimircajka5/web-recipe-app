@@ -48,11 +48,13 @@ export class ReportRecipe {
       .subscribe({
         next: () => this.submitted.set(true),
         error: (error: HttpErrorResponse) => {
-          this.saveError.set(
-            error.status === 401
-              ? 'Sign in again to submit a report.'
-              : 'Could not submit the report. Try again.',
-          );
+          if (error.status === 409) {
+            this.saveError.set('You have already reported this recipe.');
+          } else if (error.status === 401) {
+            this.saveError.set('Sign in again to submit a report.');
+          } else {
+            this.saveError.set('Could not submit the report. Try again.');
+          }
         },
       });
   }

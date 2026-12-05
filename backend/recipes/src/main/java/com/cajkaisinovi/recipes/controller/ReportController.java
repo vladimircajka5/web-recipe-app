@@ -2,6 +2,7 @@ package com.cajkaisinovi.recipes.controller;
 
 import com.cajkaisinovi.recipes.domain.User;
 import com.cajkaisinovi.recipes.dto.CreateReportDto;
+import com.cajkaisinovi.recipes.dto.PageResponseDto;
 import com.cajkaisinovi.recipes.dto.ReportDto;
 import com.cajkaisinovi.recipes.exception.DuplicateReportException;
 import com.cajkaisinovi.recipes.service.IReportService;
@@ -10,15 +11,21 @@ import jakarta.validation.Valid;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -46,5 +53,21 @@ public class ReportController {
     @ExceptionHandler(DuplicateReportException.class)
     public ResponseEntity<Map<String, String>> handleDuplicateReport(DuplicateReportException exception) {
         return new ResponseEntity<>(Map.of("message", exception.getMessage()), HttpStatus.CONFLICT);
+    }
+    
+    @GetMapping(value = "/reports/me", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<PageResponseDto<ReportDto>> getMyReports(
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "10") int size,
+            @AuthenticationPrincipal User reporter) {
+
+        if (page < 0 || size < 1 || size > 50 || (long) page * size > Integer.MAX_VALUE) {
+            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+        }
+
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
+        Page<ReportDto> reports = reportService.findMyReports(reporter.getId(), pageable);
+
+        return new ResponseEntity<>(new PageResponseDto<>(reports), HttpStatus.OK);
     }
 }

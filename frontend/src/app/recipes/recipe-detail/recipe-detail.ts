@@ -4,15 +4,18 @@ import { RouterLink } from '@angular/router';
 import { environment } from '../../../env/environment';
 import type { RecipeDetailDto } from '../recipe.model';
 import { RecipeService } from '../recipe.service';
+import { AuthService } from '../../auth/auth.service';
+import { ReportRecipe } from '../../reports/report-recipe/report-recipe';
 
 @Component({
   selector: 'app-recipe-detail',
-  imports: [RouterLink],
+  imports: [RouterLink, ReportRecipe],
   templateUrl: './recipe-detail.html',
   styleUrl: './recipe-detail.css',
 })
 export class RecipeDetail {
   private readonly recipeService = inject(RecipeService);
+  protected readonly currentUser = inject(AuthService).currentUser;
 
   readonly id = input.required<string>();
 

@@ -45,5 +45,9 @@
         <li>Preparation steps unavailable.</li>
       }
     </ol>
+
+    @if (currentUser()) {
+      <app-report-recipe [recipeId]="item.id" />
+    }
   </article>
 }

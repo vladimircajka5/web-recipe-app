@@ -1,9 +1,10 @@
-import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { HttpClient, httpResource } from '@angular/common/http';
+import { Injectable, inject, type Signal } from '@angular/core';
 import type { Observable } from 'rxjs';
 
 import { environment } from '../../env/environment';
-import type { CreateReportData, ReportDto } from './report.model';
+import type { CreateReportData, ReportDto, MyReportDto } from './report.model';
+import { PageResponse } from "../shared/page-response"
 
 @Injectable({ providedIn: 'root' })
 export class ReportService {
@@ -14,5 +15,12 @@ export class ReportService {
       `${environment.apiHost}/api/recipes/${recipeId}/reports`,
       data,
     );
+  }
+
+  loadMyReports(page: Signal<number>, size = 10) {
+    return httpResource<PageResponse<MyReportDto>>(() => ({
+        url: `${environment.apiHost}/api/reports/me`,
+        params: { page: page(), size },
+    }));
   }
 }

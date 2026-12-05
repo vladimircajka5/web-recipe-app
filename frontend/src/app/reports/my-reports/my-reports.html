@@ -1,0 +1,51 @@
+<section class="my-reports">
+  <a class="back-link" [routerLink]="['/users', id()]">← Back to profile</a>
+  <h1>My Reports</h1>
+
+  @if (reportsRequest.isLoading()) {
+    <p role="status">Loading reports…</p>
+  } @else if (reportsRequest.error()) {
+    <p role="alert">Could not load your reports.</p>
+    <button class="retry-button" type="button" (click)="reportsRequest.reload()">
+        Try again
+    </button>
+  } @else if (reportsRequest.hasValue()) {
+    @let result = reportsRequest.value();
+
+    @for (report of result.content; track report.id) {
+      <article class="report-card">
+        <h2>
+            @if (report.targetType === 'RECIPE') {
+                @if (report.targetName; as recipeName) {
+                <a [routerLink]="['/recipes', report.targetId]">{{ recipeName }}</a>
+                } @else {
+                Recipe unavailable
+                }
+            } @else {
+                {{ report.targetType | titlecase }} #{{ report.targetId }}
+            }
+        </h2>
+        <p><strong>{{ report.status | titlecase }}</strong> · {{ report.createdAt | date: 'medium' }}</p>
+        <p>{{ report.reason }}</p>
+      </article>
+    } @empty {
+      <p>You haven’t submitted any reports yet.</p>
+    }
+
+    @if (result.totalPages > 1) {
+      <nav class="pagination" aria-label="Report pages">
+        <button type="button" [disabled]="result.page === 0" (click)="goToPage(result.page - 1)">
+          Previous
+        </button>
+        <span aria-live="polite">Page {{ result.page + 1 }} of {{ result.totalPages }}</span>
+        <button
+          type="button"
+          [disabled]="result.page + 1 >= result.totalPages"
+          (click)="goToPage(result.page + 1)"
+        >
+          Next
+        </button>
+      </nav>
+    }
+  }
+</section>

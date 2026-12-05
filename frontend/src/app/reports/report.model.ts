@@ -13,3 +13,7 @@ export interface ReportDto {
   status: ReportStatus;
   createdAt: string;
 }
+
+export interface MyReportDto extends ReportDto {
+  targetName: string | null;
+}

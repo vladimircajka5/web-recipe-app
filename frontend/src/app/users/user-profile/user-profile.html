@@ -49,13 +49,19 @@
             <strong>Region:</strong> {{ user.region || 'Not specified' }}
           </p>
           @if (currentUser()?.id === user.id) {
-            <a class="edit-profile-link"
+            <a class="profile-action-link"
               [routerLink]="['/users', user.id, 'edit']">
               Edit Profile
             </a>
           }
 
         </div>
+
+        @if (currentUser()?.id === user.id) {
+          <a class="profile-action-link my-reports-link" [routerLink]="['/users', user.id, 'reports']">
+            My Reports
+          </a>
+        }
 
       </div>
 

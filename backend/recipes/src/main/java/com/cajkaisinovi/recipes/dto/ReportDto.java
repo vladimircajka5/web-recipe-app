@@ -1,0 +1,50 @@
+package com.cajkaisinovi.recipes.dto;
+
+import com.cajkaisinovi.recipes.domain.Report;
+import com.cajkaisinovi.recipes.domain.ReportStatus;
+import com.cajkaisinovi.recipes.domain.ReportTargetType;
+
+import java.time.LocalDateTime;
+
+public class ReportDto {
+
+    private final Long id;
+    private final ReportTargetType targetType;
+    private final Long targetId;
+    private final String reason;
+    private final ReportStatus status;
+    private final LocalDateTime createdAt;
+
+    public ReportDto(Report report) {
+        this.id = report.getId();
+        this.targetType = report.getTargetType();
+        this.targetId = report.getTargetId();
+        this.reason = report.getReason();
+        this.status = report.getStatus();
+        this.createdAt = report.getCreatedAt();
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public ReportTargetType getTargetType() {
+        return targetType;
+    }
+
+    public Long getTargetId() {
+        return targetId;
+    }
+
+    public String getReason() {
+        return reason;
+    }
+
+    public ReportStatus getStatus() {
+        return status;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+}

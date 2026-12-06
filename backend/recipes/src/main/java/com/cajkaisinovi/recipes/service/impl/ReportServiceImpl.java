@@ -2,6 +2,7 @@ package com.cajkaisinovi.recipes.service.impl;
 
 import com.cajkaisinovi.recipes.domain.Recipe;
 import com.cajkaisinovi.recipes.domain.Report;
+import com.cajkaisinovi.recipes.domain.ReportStatus;
 import com.cajkaisinovi.recipes.domain.ReportTargetType;
 import com.cajkaisinovi.recipes.domain.User;
 import com.cajkaisinovi.recipes.dto.MyReportDto;
@@ -15,6 +16,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
 import java.util.List;
@@ -80,6 +82,24 @@ public class ReportServiceImpl implements IReportService {
                         ? recipeNames.get(report.getTargetId())
                         : null
         ));
+    }
+    
+    @Override
+    @Transactional
+    public WithdrawalResult withdrawReport(long reportId, Long reporterId) {
+        int updated = reportRepository.updateStatusForReporter(
+                reportId, reporterId, ReportStatus.NEW, ReportStatus.WITHDRAWN
+        );
+
+        if (updated == 1) {
+            return WithdrawalResult.WITHDRAWN;
+        }
+
+        if (reportRepository.existsByIdAndReporter_Id(reportId, reporterId)) {
+            return WithdrawalResult.NOT_NEW;
+        }
+
+        return WithdrawalResult.NOT_FOUND;
     }
     
     private boolean alreadyReported(Report report) {

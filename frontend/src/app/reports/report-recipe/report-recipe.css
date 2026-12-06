@@ -44,3 +44,5 @@ button:disabled {
   margin: 0;
   color: #922d37;
 }
+
+.report-reason { display: grid; gap: 0.5rem; }

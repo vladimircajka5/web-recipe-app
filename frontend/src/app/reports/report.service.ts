@@ -17,6 +17,13 @@ export class ReportService {
     );
   }
 
+  submitRecipePhotoReport(recipeId: number, data: CreateReportData): Observable<ReportDto> {
+    return this.http.post<ReportDto>(
+      `${environment.apiHost}/api/recipes/${recipeId}/photo/reports`,
+      data,
+    );
+  }
+
   loadMyReports(page: Signal<number>, size = 10) {
     return httpResource<PageResponse<MyReportDto>>(() => ({
         url: `${environment.apiHost}/api/reports/me`,

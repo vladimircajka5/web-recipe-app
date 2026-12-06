@@ -19,15 +19,19 @@
     @for (report of result.content; track report.id) {
       <article class="report-card">
         <h2>
-            @if (report.targetType === 'RECIPE') {
-                @if (report.targetName; as recipeName) {
-                <a [routerLink]="['/recipes', report.targetId]">{{ recipeName }}</a>
-                } @else {
-                Recipe unavailable
-                }
+          @if (report.targetType === 'RECIPE' || report.targetType === 'PHOTO') {
+            @if (report.targetName; as recipeName) {
+              <a [routerLink]="['/recipes', report.targetId]">{{ recipeName }}</a>
             } @else {
-                {{ report.targetType | titlecase }} #{{ report.targetId }}
+              Recipe unavailable
             }
+
+            @if (report.targetType === 'PHOTO') {
+              <span>&nbsp;- Main Photo</span>
+            }
+          } @else {
+            {{ report.targetType | titlecase }} #{{ report.targetId }}
+          }
         </h2>
         <p><strong>{{ report.status | titlecase }}</strong> · {{ report.createdAt | date: 'medium' }}</p>
         <p>{{ report.reason }}</p>

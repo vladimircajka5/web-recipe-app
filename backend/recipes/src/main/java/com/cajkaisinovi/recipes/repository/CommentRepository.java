@@ -10,4 +10,7 @@ import java.util.List;
 public interface CommentRepository extends JpaRepository<Comment, Long> {
 	@EntityGraph(attributePaths = "author")
     List<Comment> findByRecipe_IdOrderByCreatedAtDescIdDesc(Long recipeId);
+	
+	@EntityGraph(attributePaths = {"recipe", "author"})
+	List<Comment> findAllByIdIn(List<Long> ids);
 }

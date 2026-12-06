@@ -1,5 +1,6 @@
 package com.cajkaisinovi.recipes.service.impl;
 
+import com.cajkaisinovi.recipes.domain.Comment;
 import com.cajkaisinovi.recipes.domain.Recipe;
 import com.cajkaisinovi.recipes.domain.Report;
 import com.cajkaisinovi.recipes.domain.ReportStatus;
@@ -97,10 +98,40 @@ public class ReportServiceImpl implements IReportService {
             }
         }
 
-        return reports.map(report -> new MyReportDto(
-                report,
-                usesRecipeId(report) ? recipeNames.get(report.getTargetId()) : null
-        ));
+        List<Long> commentIds = reports.getContent().stream()
+                .filter(report -> report.getTargetType() == ReportTargetType.COMMENT)
+                .map(Report::getTargetId)
+                .distinct()
+                .toList();
+
+        Map<Long, Comment> commentsById = new HashMap<>();
+        if (!commentIds.isEmpty()) {
+            for (Comment comment : commentRepository.findAllByIdIn(commentIds)) {
+                commentsById.put(comment.getId(), comment);
+            }
+        }
+
+        return reports.map(report -> {
+            Long targetId = report.getTargetId();
+
+            if (usesRecipeId(report)) {
+                return new MyReportDto(report, targetId, recipeNames.get(targetId), null, null);
+            }
+
+            Comment comment = commentsById.get(targetId);
+            if (comment == null) {
+                return new MyReportDto(report, null, null, null, null);
+            }
+
+            Recipe recipe = comment.getRecipe();
+            return new MyReportDto(
+                    report,
+                    recipe.getId(),
+                    recipe.getName(),
+                    comment.getAuthor().getUsername(),
+                    comment.getText()
+            );
+        });
     }
     
     @Override

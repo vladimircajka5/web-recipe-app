@@ -4,7 +4,7 @@
   } @else {
     <form (submit)="submit($event)">
       <label class="report-reason">
-        Reason for reporting this {{ targetType() === 'PHOTO' ? 'photo' : 'recipe' }}
+        Reason for reporting this {{ targetLabel() }}
         <textarea rows="4" [formField]="reportForm.reason"></textarea>
       </label>
 
@@ -25,11 +25,11 @@
   }
 </ng-template>
 
-@if (targetType() === 'PHOTO') {
-  <ng-container [ngTemplateOutlet]="reportContent" />
-} @else {
+@if (targetType() === 'RECIPE') {
   <details class="report-recipe">
     <summary>Report recipe</summary>
     <ng-container [ngTemplateOutlet]="reportContent" />
   </details>
+} @else {
+  <ng-container [ngTemplateOutlet]="reportContent" />
 }

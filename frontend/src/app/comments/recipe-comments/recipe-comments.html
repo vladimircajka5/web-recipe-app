@@ -26,14 +26,44 @@
   } @else if (commentsRequest.hasValue()) {
     @for (comment of commentsRequest.value(); track comment.id) {
       <article class="comment">
-        <p>
-          <strong>{{ comment.authorUsername }}</strong>
-          · {{ comment.createdAt | date: 'medium' }}
-        </p>
+        <div class="comment-heading">
+          <p>
+            <strong>{{ comment.authorUsername }}</strong>
+            · {{ comment.createdAt | date: 'medium' }}
+          </p>
+
+          @if (currentUser()) {
+            <button
+              class="comment-report-button"
+              type="button"
+              aria-label="Report comment"
+              aria-haspopup="dialog"
+              title="Report comment"
+              (click)="openCommentReport(comment.id, commentReportDialog)"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">flag</span>
+            </button>
+          }
+        </div>
         <p class="comment-text">{{ comment.text }}</p>
       </article>
     } @empty {
       <p>No comments yet.</p>
     }
   }
+  <dialog
+    #commentReportDialog
+    class="comment-report-dialog"
+    aria-labelledby="comment-report-title"
+    (close)="selectedCommentId.set(null)"
+  >
+    <div class="comment-heading">
+      <h2 id="comment-report-title">Report comment</h2>
+      <button type="button" (click)="commentReportDialog.close()">Close</button>
+    </div>
+
+    @if (selectedCommentId(); as commentId) {
+      <app-report-recipe [targetId]="commentId" targetType="COMMENT" />
+    }
+  </dialog>
 </section>

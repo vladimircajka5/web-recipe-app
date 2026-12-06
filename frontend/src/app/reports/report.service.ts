@@ -3,25 +3,25 @@ import { Injectable, inject, type Signal } from '@angular/core';
 import type { Observable } from 'rxjs';
 
 import { environment } from '../../env/environment';
-import type { CreateReportData, ReportDto, MyReportDto } from './report.model';
+import type { CreateReportData, ReportDto, MyReportDto, ReportTargetType } from './report.model';
 import { PageResponse } from "../shared/page-response"
 
 @Injectable({ providedIn: 'root' })
 export class ReportService {
   private readonly http = inject(HttpClient);
 
-  submitRecipeReport(recipeId: number, data: CreateReportData): Observable<ReportDto> {
-    return this.http.post<ReportDto>(
-      `${environment.apiHost}/api/recipes/${recipeId}/reports`,
-      data,
-    );
-  }
+  submitReport(
+    targetType: ReportTargetType,
+    targetId: number,
+    data: CreateReportData,
+  ): Observable<ReportDto> {
+    const path = {
+      RECIPE: `/api/recipes/${targetId}/reports`,
+      PHOTO: `/api/recipes/${targetId}/photo/reports`,
+      COMMENT: `/api/comments/${targetId}/reports`,
+    }[targetType];
 
-  submitRecipePhotoReport(recipeId: number, data: CreateReportData): Observable<ReportDto> {
-    return this.http.post<ReportDto>(
-      `${environment.apiHost}/api/recipes/${recipeId}/photo/reports`,
-      data,
-    );
+    return this.http.post<ReportDto>(`${environment.apiHost}${path}`, data);
   }
 
   loadMyReports(page: Signal<number>, size = 10) {

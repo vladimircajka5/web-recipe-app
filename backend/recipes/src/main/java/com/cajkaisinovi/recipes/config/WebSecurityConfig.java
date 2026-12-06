@@ -95,7 +95,8 @@ public class WebSecurityConfig {
                     "/api/recipes",
                     "/api/recipes/*",
                     "/api/users/*",
-                    "/api/users/*/recipes"
+                    "/api/users/*/recipes",
+                    "/api/recipes/*/comments"
             ).permitAll();
 
             // Existing classification and ingredient features.

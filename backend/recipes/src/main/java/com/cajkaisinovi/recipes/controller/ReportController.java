@@ -22,6 +22,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -70,5 +71,17 @@ public class ReportController {
         Page<MyReportDto> reports = reportService.findMyReports(reporter.getId(), pageable);
 
         return new ResponseEntity<>(new PageResponseDto<>(reports), HttpStatus.OK);
+    }
+    
+    @PatchMapping("/reports/{id}/withdraw")
+    public ResponseEntity<Void> withdrawReport(
+            @PathVariable("id") long reportId,
+            @AuthenticationPrincipal User reporter) {
+
+        return switch (reportService.withdrawReport(reportId, reporter.getId())) {
+            case WITHDRAWN -> new ResponseEntity<>(HttpStatus.NO_CONTENT);
+            case NOT_FOUND -> new ResponseEntity<>(HttpStatus.NOT_FOUND);
+            case NOT_NEW -> new ResponseEntity<>(HttpStatus.CONFLICT);
+        };
     }
 }

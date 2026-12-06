@@ -15,4 +15,12 @@ public interface IReportService {
     Optional<Report> submitRecipeReport(long recipeId, User reporter, String reason);
     
     Page<MyReportDto> findMyReports(Long reporterId, Pageable pageable);
+    
+    WithdrawalResult withdrawReport(long reportId, Long reporterId);
+
+    enum WithdrawalResult {
+        WITHDRAWN,
+        NOT_FOUND,
+        NOT_NEW
+    }
 }

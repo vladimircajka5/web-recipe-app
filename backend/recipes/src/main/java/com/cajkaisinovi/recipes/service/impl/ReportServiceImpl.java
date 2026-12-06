@@ -32,32 +32,44 @@ public class ReportServiceImpl implements IReportService {
 	@Autowired
     private RecipeRepository recipeRepository;
 
-    @Override
-    public Optional<Report> submitRecipeReport(long recipeId, User reporter, String reason) {
-        if (reason == null || reason.isBlank()) {
-            throw new IllegalArgumentException("A report reason is required.");
-        }
+	@Override
+	public Optional<Report> submitRecipeReport(long recipeId, User reporter, String reason) {
+	    return submitReport(ReportTargetType.RECIPE, recipeId, reporter, reason);
+	}
 
-        if (!recipeRepository.existsById(recipeId)) {
-            return Optional.empty();
-        }
+	@Override
+	public Optional<Report> submitRecipePhotoReport(long recipeId, User reporter, String reason) {
+	    return submitReport(ReportTargetType.PHOTO, recipeId, reporter, reason);
+	}
 
-        Report report = new Report(reporter, ReportTargetType.RECIPE, recipeId, reason.strip());
+	private Optional<Report> submitReport(
+	        ReportTargetType targetType, long targetId, User reporter, String reason) {
 
-        if (alreadyReported(report)) {
-            throw new DuplicateReportException();
-        }
+	    if (reason == null || reason.isBlank()) {
+	        throw new IllegalArgumentException("A report reason is required.");
+	    }
 
-        try {
-            return Optional.of(reportRepository.saveAndFlush(report));
-        } catch (DataIntegrityViolationException exception) {
-            if (alreadyReported(report)) {
-                throw new DuplicateReportException();
-            }
+	    if (!targetExists(targetType, targetId)) {
+	        return Optional.empty();
+	    }
 
-            throw exception;
-        }
-    }
+	    Report report = new Report(reporter, targetType, targetId, reason.strip());
+
+	    if (alreadyReported(report)) {
+	        throw new DuplicateReportException();
+	    }
+
+	    try {
+	        return Optional.of(reportRepository.saveAndFlush(report));
+	    } catch (DataIntegrityViolationException exception) {
+	        if (alreadyReported(report)) {
+	            throw new DuplicateReportException();
+	        }
+
+	        throw exception;
+	    }
+	}
+
     
     @Override
     public Page<MyReportDto> findMyReports(Long reporterId, Pageable pageable) {
@@ -109,4 +121,15 @@ public class ReportServiceImpl implements IReportService {
                 report.getTargetId()
         );
     }
+    
+    private boolean targetExists(ReportTargetType targetType, long targetId) {
+	    return switch (targetType) {
+	        case RECIPE -> recipeRepository.existsById(targetId);
+	        case PHOTO -> recipeRepository.findById(targetId)
+	                .map(Recipe::getMainPhotoUrl)
+	                .filter(url -> !url.isBlank())
+	                .isPresent();
+	        case COMMENT -> false;
+	    };
+	}
 }

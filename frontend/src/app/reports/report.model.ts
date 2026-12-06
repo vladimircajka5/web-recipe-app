@@ -15,5 +15,8 @@ export interface ReportDto {
 }
 
 export interface MyReportDto extends ReportDto {
+  recipeId: number | null;
   targetName: string | null;
+  commentAuthorUsername: string | null;
+  commentText: string | null;
 }

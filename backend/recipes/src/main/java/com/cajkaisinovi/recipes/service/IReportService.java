@@ -19,6 +19,8 @@ public interface IReportService {
     WithdrawalResult withdrawReport(long reportId, Long reporterId);
     
     Optional<Report> submitRecipePhotoReport(long recipeId, User reporter, String reason);
+    
+    Optional<Report> submitCommentReport(long commentId, User reporter, String reason);
 
     enum WithdrawalResult {
         WITHDRAWN,

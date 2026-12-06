@@ -7,6 +7,7 @@ import com.cajkaisinovi.recipes.domain.ReportTargetType;
 import com.cajkaisinovi.recipes.domain.User;
 import com.cajkaisinovi.recipes.dto.MyReportDto;
 import com.cajkaisinovi.recipes.exception.DuplicateReportException;
+import com.cajkaisinovi.recipes.repository.CommentRepository;
 import com.cajkaisinovi.recipes.repository.RecipeRepository;
 import com.cajkaisinovi.recipes.repository.ReportRepository;
 import com.cajkaisinovi.recipes.service.IReportService;
@@ -31,6 +32,9 @@ public class ReportServiceImpl implements IReportService {
 	
 	@Autowired
     private RecipeRepository recipeRepository;
+	
+	@Autowired
+	private CommentRepository commentRepository;
 
 	@Override
 	public Optional<Report> submitRecipeReport(long recipeId, User reporter, String reason) {
@@ -40,6 +44,11 @@ public class ReportServiceImpl implements IReportService {
 	@Override
 	public Optional<Report> submitRecipePhotoReport(long recipeId, User reporter, String reason) {
 	    return submitReport(ReportTargetType.PHOTO, recipeId, reporter, reason);
+	}
+	
+	@Override
+	public Optional<Report> submitCommentReport(long commentId, User reporter, String reason) {
+	    return submitReport(ReportTargetType.COMMENT, commentId, reporter, reason);
 	}
 
 	private Optional<Report> submitReport(
@@ -127,7 +136,7 @@ public class ReportServiceImpl implements IReportService {
 	                .map(Recipe::getMainPhotoUrl)
 	                .filter(url -> !url.isBlank())
 	                .isPresent();
-	        case COMMENT -> false;
+	        case COMMENT -> commentRepository.existsById(targetId);
 	    };
 	}
     

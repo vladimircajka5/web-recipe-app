@@ -67,6 +67,21 @@ public class ReportController {
                 .orElseGet(() -> new ResponseEntity<ReportDto>(HttpStatus.NOT_FOUND));
     }
     
+    @PostMapping(
+            value = "/comments/{commentId}/reports",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    public ResponseEntity<ReportDto> submitCommentReport(
+            @PathVariable("commentId") long commentId,
+            @Valid @RequestBody CreateReportDto dto,
+            @AuthenticationPrincipal User reporter) {
+
+        return reportService.submitCommentReport(commentId, reporter, dto.getReason())
+                .map(report -> new ResponseEntity<ReportDto>(new ReportDto(report), HttpStatus.CREATED))
+                .orElseGet(() -> new ResponseEntity<ReportDto>(HttpStatus.NOT_FOUND));
+    }
+    
     @ExceptionHandler(DuplicateReportException.class)
     public ResponseEntity<Map<String, String>> handleDuplicateReport(DuplicateReportException exception) {
         return new ResponseEntity<>(Map.of("message", exception.getMessage()), HttpStatus.CONFLICT);

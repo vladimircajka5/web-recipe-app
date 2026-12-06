@@ -25,3 +25,56 @@
   object-fit: cover;
   border-radius: 0.75rem;
 }
+
+.detail-photo-frame {
+  position: relative;
+}
+
+.photo-report-button,
+.photo-report-heading button {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.photo-report-button {
+  position: absolute;
+  inset-block-start: 0.75rem;
+  inset-inline-end: 0.75rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  color: var(--color-accent);
+}
+
+.photo-report-dialog {
+  box-sizing: border-box;
+  width: min(28rem, calc(100% - 2rem));
+  padding: 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.photo-report-dialog::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+
+.photo-report-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.photo-report-heading h2 {
+  margin: 0;
+}

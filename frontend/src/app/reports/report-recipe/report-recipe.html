@@ -1,12 +1,12 @@
-<details class="report-recipe">
-  <summary>Report recipe</summary>
-
+<ng-template #reportContent>
   @if (submitted()) {
     <p role="status">Your report was submitted.</p>
   } @else {
     <form (submit)="submit($event)">
-      <label for="report-reason">Reason for reporting this recipe</label>
-      <textarea id="report-reason" rows="4" [formField]="reportForm.reason"></textarea>
+      <label class="report-reason">
+        Reason for reporting this {{ targetType() === 'PHOTO' ? 'photo' : 'recipe' }}
+        <textarea rows="4" [formField]="reportForm.reason"></textarea>
+      </label>
 
       @if (reportForm.reason().touched()) {
         @for (error of reportForm.reason().errors(); track $index) {
@@ -23,4 +23,13 @@
       </button>
     </form>
   }
-</details>
+</ng-template>
+
+@if (targetType() === 'PHOTO') {
+  <ng-container [ngTemplateOutlet]="reportContent" />
+} @else {
+  <details class="report-recipe">
+    <summary>Report recipe</summary>
+    <ng-container [ngTemplateOutlet]="reportContent" />
+  </details>
+}

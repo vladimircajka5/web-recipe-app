@@ -76,7 +76,7 @@ public class ReportServiceImpl implements IReportService {
         Page<Report> reports = reportRepository.findByReporter_Id(reporterId, pageable);
 
         List<Long> recipeIds = reports.getContent().stream()
-                .filter(report -> report.getTargetType() == ReportTargetType.RECIPE)
+                .filter(this::usesRecipeId)
                 .map(Report::getTargetId)
                 .distinct()
                 .toList();
@@ -90,9 +90,7 @@ public class ReportServiceImpl implements IReportService {
 
         return reports.map(report -> new MyReportDto(
                 report,
-                report.getTargetType() == ReportTargetType.RECIPE
-                        ? recipeNames.get(report.getTargetId())
-                        : null
+                usesRecipeId(report) ? recipeNames.get(report.getTargetId()) : null
         ));
     }
     
@@ -132,4 +130,9 @@ public class ReportServiceImpl implements IReportService {
 	        case COMMENT -> false;
 	    };
 	}
+    
+    private boolean usesRecipeId(Report report) {
+        return report.getTargetType() == ReportTargetType.RECIPE
+                || report.getTargetType() == ReportTargetType.PHOTO;
+    }
 }

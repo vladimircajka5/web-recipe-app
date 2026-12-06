@@ -10,7 +10,30 @@
 } @else if (recipe(); as item) {
   <article class="recipe-detail">
     @if (item.mainPhotoUrl; as photo) {
-      <img class="detail-photo" [src]="photo" alt="" />
+      <div class="detail-photo-frame">
+        <img class="detail-photo" [src]="photo" alt="" />
+
+        @if (currentUser()) {
+          <button
+            class="photo-report-button"
+            type="button"
+            aria-label="Report photo"
+            aria-haspopup="dialog"
+            title="Report photo"
+            (click)="photoReportDialog.showModal()"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">flag</span>
+          </button>
+
+          <dialog #photoReportDialog class="photo-report-dialog" aria-labelledby="photo-report-title">
+            <div class="photo-report-heading">
+              <h2 id="photo-report-title">Report photo</h2>
+              <button type="button" (click)="photoReportDialog.close()">Close</button>
+            </div>
+            <app-report-recipe [recipeId]="item.id" targetType="PHOTO" />
+          </dialog>
+        }
+      </div>
     }
 
     <h1>{{ item.name }}</h1>

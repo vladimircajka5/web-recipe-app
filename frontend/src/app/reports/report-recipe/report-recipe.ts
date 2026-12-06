@@ -3,17 +3,19 @@ import { Component, DestroyRef, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormField, form, validate } from '@angular/forms/signals';
 import { finalize } from 'rxjs';
+import { NgTemplateOutlet } from '@angular/common';
 
 import { ReportService } from '../report.service';
 
 @Component({
   selector: 'app-report-recipe',
-  imports: [FormField],
+  imports: [FormField, NgTemplateOutlet],
   templateUrl: './report-recipe.html',
   styleUrl: './report-recipe.css',
 })
 export class ReportRecipe {
   readonly recipeId = input.required<number>();
+  readonly targetType = input<'RECIPE' | 'PHOTO'>('RECIPE');
 
   private readonly reportService = inject(ReportService);
   private readonly destroyRef = inject(DestroyRef);
@@ -39,8 +41,14 @@ export class ReportRecipe {
     this.pending.set(true);
     this.saveError.set(null);
 
-    this.reportService
-      .submitRecipeReport(this.recipeId(), { reason: this.model().reason.trim() })
+    const data = { reason: this.model().reason.trim() };
+    const isPhoto = this.targetType() === 'PHOTO';
+
+    const submission = isPhoto
+      ? this.reportService.submitRecipePhotoReport(this.recipeId(), data)
+      : this.reportService.submitRecipeReport(this.recipeId(), data);
+
+    submission
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.pending.set(false)),
@@ -49,7 +57,9 @@ export class ReportRecipe {
         next: () => this.submitted.set(true),
         error: (error: HttpErrorResponse) => {
           if (error.status === 409) {
-            this.saveError.set('You have already reported this recipe.');
+            this.saveError.set(
+              isPhoto ? 'You have already reported this photo.' : 'You have already reported this recipe.',
+            );
           } else if (error.status === 401) {
             this.saveError.set('Sign in again to submit a report.');
           } else {

@@ -17,6 +17,8 @@ public interface IReportService {
     Page<MyReportDto> findMyReports(Long reporterId, Pageable pageable);
     
     WithdrawalResult withdrawReport(long reportId, Long reporterId);
+    
+    Optional<Report> submitRecipePhotoReport(long recipeId, User reporter, String reason);
 
     enum WithdrawalResult {
         WITHDRAWN,

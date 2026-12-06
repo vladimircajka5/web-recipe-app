@@ -30,7 +30,7 @@
               <h2 id="photo-report-title">Report photo</h2>
               <button type="button" (click)="photoReportDialog.close()">Close</button>
             </div>
-            <app-report-recipe [recipeId]="item.id" targetType="PHOTO" />
+            <app-report-recipe [targetId]="item.id" targetType="PHOTO" />
           </dialog>
         }
       </div>
@@ -70,7 +70,7 @@
     </ol>
 
     @if (currentUser()) {
-      <app-report-recipe [recipeId]="item.id" />
+      <app-report-recipe [targetId]="item.id" />
     }
 
     <app-recipe-comments [recipeId]="item.id" />

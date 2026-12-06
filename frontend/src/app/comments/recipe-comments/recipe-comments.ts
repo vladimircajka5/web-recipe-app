@@ -6,10 +6,11 @@ import { finalize } from 'rxjs';
 
 import { AuthService } from '../../auth/auth.service';
 import { CommentService } from '../comment.service';
+import { ReportRecipe } from '../../reports/report-recipe/report-recipe'; 
 
 @Component({
   selector: 'app-recipe-comments',
-  imports: [DatePipe, FormField],
+  imports: [DatePipe, FormField, ReportRecipe],
   templateUrl: './recipe-comments.html',
   styleUrl: './recipe-comments.css',
 })
@@ -31,6 +32,13 @@ export class RecipeComments {
 
   protected readonly pending = signal(false);
   protected readonly saveError = signal<string | null>(null);
+
+  protected readonly selectedCommentId = signal<number | null>(null);
+
+  protected openCommentReport(commentId: number, dialog: HTMLDialogElement): void {
+    this.selectedCommentId.set(commentId);
+    dialog.showModal();
+  }
 
   protected submit(event: Event): void {
     event.preventDefault();

@@ -19,20 +19,23 @@
     @for (report of result.content; track report.id) {
       <article class="report-card">
         <h2>
-          @if (report.targetType === 'RECIPE' || report.targetType === 'PHOTO') {
-            @if (report.targetName; as recipeName) {
-              <a [routerLink]="['/recipes', report.targetId]">{{ recipeName }}</a>
-            } @else {
-              Recipe unavailable
-            }
-
-            @if (report.targetType === 'PHOTO') {
-              <span>&nbsp;- Main Photo</span>
-            }
+          @if (report.recipeId && report.targetName) {
+            <a [routerLink]="['/recipes', report.recipeId]">{{ report.targetName }}</a>
           } @else {
-            {{ report.targetType | titlecase }} #{{ report.targetId }}
+            Recipe unavailable
+          }
+
+          @if (report.targetType === 'PHOTO') {
+            <span>&nbsp;- Main Photo</span>
+          } @else if (report.targetType === 'COMMENT') {
+            <span>&nbsp;- Comment #{{ report.targetId }}</span>
           }
         </h2>
+
+        @if (report.targetType === 'COMMENT' && report.commentText) {
+          <p>Comment by <strong>{{ report.commentAuthorUsername }}</strong></p>
+          <p class="reported-comment-text">{{ report.commentText }}</p>
+        }
         <p><strong>{{ report.status | titlecase }}</strong> · {{ report.createdAt | date: 'medium' }}</p>
         <p>{{ report.reason }}</p>
         @if (report.status === 'NEW') {

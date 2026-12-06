@@ -72,5 +72,7 @@
     @if (currentUser()) {
       <app-report-recipe [recipeId]="item.id" />
     }
+
+    <app-recipe-comments [recipeId]="item.id" />
   </article>
 }

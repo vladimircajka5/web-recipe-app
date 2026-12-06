@@ -1,0 +1,39 @@
+<section class="recipe-comments">
+  <h2>Comments</h2>
+
+  @if (currentUser()) {
+    <form (submit)="submit($event)">
+      <label>
+        Write a comment
+        <textarea rows="3" [formField]="commentForm.text"></textarea>
+      </label>
+
+      @if (saveError(); as message) {
+        <p role="alert">{{ message }}</p>
+      }
+
+      <button type="submit" [disabled]="!commentForm().valid() || pending()">
+        {{ pending() ? 'Posting…' : 'Post comment' }}
+      </button>
+    </form>
+  }
+
+  @if (commentsRequest.isLoading()) {
+    <p role="status">Loading comments…</p>
+  } @else if (commentsRequest.error()) {
+    <p role="alert">Could not load comments.</p>
+    <button type="button" (click)="commentsRequest.reload()">Try again</button>
+  } @else if (commentsRequest.hasValue()) {
+    @for (comment of commentsRequest.value(); track comment.id) {
+      <article class="comment">
+        <p>
+          <strong>{{ comment.authorUsername }}</strong>
+          · {{ comment.createdAt | date: 'medium' }}
+        </p>
+        <p class="comment-text">{{ comment.text }}</p>
+      </article>
+    } @empty {
+      <p>No comments yet.</p>
+    }
+  }
+</section>

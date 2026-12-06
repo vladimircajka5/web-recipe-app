@@ -6,10 +6,11 @@ import type { RecipeDetailDto } from '../recipe.model';
 import { RecipeService } from '../recipe.service';
 import { AuthService } from '../../auth/auth.service';
 import { ReportRecipe } from '../../reports/report-recipe/report-recipe';
+import { RecipeComments } from '../../comments/recipe-comments/recipe-comments';
 
 @Component({
   selector: 'app-recipe-detail',
-  imports: [RouterLink, ReportRecipe],
+  imports: [RouterLink, ReportRecipe, RecipeComments],
   templateUrl: './recipe-detail.html',
   styleUrl: './recipe-detail.css',
 })

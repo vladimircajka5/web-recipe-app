@@ -2,6 +2,10 @@
   <a class="back-link" [routerLink]="['/users', id()]">← Back to profile</a>
   <h1>My Reports</h1>
 
+  @if (withdrawalError(); as message) {
+    <p role="alert">{{ message }}</p>
+  }
+
   @if (reportsRequest.isLoading()) {
     <p role="status">Loading reports…</p>
   } @else if (reportsRequest.error()) {
@@ -27,6 +31,16 @@
         </h2>
         <p><strong>{{ report.status | titlecase }}</strong> · {{ report.createdAt | date: 'medium' }}</p>
         <p>{{ report.reason }}</p>
+        @if (report.status === 'NEW') {
+          <button
+            class="withdraw-button"
+            type="button"
+            [disabled]="withdrawingId() !== null"
+            (click)="withdrawReport(report.id)"
+          >
+            {{ withdrawingId() === report.id ? 'Withdrawing…' : 'Withdraw' }}
+          </button>
+        }
       </article>
     } @empty {
       <p>You haven’t submitted any reports yet.</p>

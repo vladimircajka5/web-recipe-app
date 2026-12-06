@@ -23,4 +23,11 @@ export class ReportService {
         params: { page: page(), size },
     }));
   }
+
+  withdrawReport(reportId: number): Observable<void> {
+    return this.http.patch<void>(
+      `${environment.apiHost}/api/reports/${reportId}/withdraw`,
+      null,
+    );
+  }
 }

@@ -2,6 +2,10 @@ package com.cajkaisinovi.recipes.service;
 
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
+import com.cajkaisinovi.recipes.domain.IngredientCategoryRequestStatus;
 import com.cajkaisinovi.recipes.domain.User;
 import com.cajkaisinovi.recipes.dto.CreateIngredientCategoryRequestDto;
 import com.cajkaisinovi.recipes.dto.IngredientCategoryRequestDto;
@@ -11,4 +15,11 @@ public interface IIngredientCategoryRequestService {
 	IngredientCategoryRequestDto submitRequest(User requester, CreateIngredientCategoryRequestDto dto);
     
 	Optional<IngredientCategoryRequestDto> findMyRequest(Long requestId, Long requesterId);
+
+	Page<IngredientCategoryRequestDto> searchRequestsForAdministration(
+	        String search,
+	        IngredientCategoryRequestStatus status,
+	        Pageable pageable);
+
+	Optional<IngredientCategoryRequestDto> findRequestForAdministration(Long requestId);
 }

@@ -2,6 +2,8 @@ package com.cajkaisinovi.recipes.domain;
 
 import java.time.LocalDateTime;
 
+import com.cajkaisinovi.recipes.exception.CategoryRequestConflictException;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -114,5 +116,37 @@ public class IngredientCategoryRequest {
 
 	public LocalDateTime getDecidedAt() {
 	    return decidedAt;
+	}
+	
+	public void approve(IngredientCategory category, User administrator) {
+		ensurePending();
+		
+		if (category == null || administrator == null) {
+			throw new IllegalArgumentException("Category and administrator are required.");
+		}
+		
+		this.createdCategory = category;
+		this.decidedBy = administrator;
+		this.decidedAt = LocalDateTime.now();
+		this.status = IngredientCategoryRequestStatus.APPROVED;
+	}
+	
+	public void reject(User administrator) {
+		ensurePending();
+		
+		if (administrator == null) {
+			throw new IllegalArgumentException("Administrator is required.");
+		}
+		
+		this.createdCategory = null;
+		this.decidedBy = administrator;
+		this.decidedAt = LocalDateTime.now();
+		this.status = IngredientCategoryRequestStatus.REJECTED;
+	}
+	
+	private void ensurePending() {
+		if(this.status != IngredientCategoryRequestStatus.PENDING) {
+			 throw new CategoryRequestConflictException("This category request has already been processed.");
+		}
 	}
 }

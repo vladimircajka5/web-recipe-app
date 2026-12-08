@@ -6,16 +6,28 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.cajkaisinovi.recipes.domain.IngredientCategoryRequest;
 import com.cajkaisinovi.recipes.domain.IngredientCategoryRequestStatus;
 
+import jakarta.persistence.LockModeType;
+
 public interface IngredientCategoryRequestRepository 
 		extends JpaRepository<IngredientCategoryRequest, Long>{
 	
 	Optional<IngredientCategoryRequest> findByIdAndRequester_Id(Long id, Long requesterId);
+	
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("""
+	        SELECT categoryRequest
+	        FROM IngredientCategoryRequest categoryRequest
+	        WHERE categoryRequest.id = :id
+	        """)
+	Optional<IngredientCategoryRequest> findByIdForUpdate(@Param("id") Long id);
+	
 	
 	@EntityGraph(attributePaths = "requester")
     @Query("""

@@ -26,7 +26,7 @@ public class IngredientCategoryRequest {
 	private Long id;
 	
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
-	@JoinColumn(name = "request_id", nullable = false)
+	@JoinColumn(name = "requester_id", nullable = false)
 	private User requester;
 	
 	@NotBlank

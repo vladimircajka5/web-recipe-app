@@ -1,0 +1,44 @@
+import { httpResource } from '@angular/common/http';
+import { Injectable, type Signal } from '@angular/core';
+
+import { environment } from '../../../env/environment';
+import type {
+  IngredientCategoryRequestDto,
+} from '../../ingredient-category-requests/ingredient-category-request-model';
+import type { PageResponse } from '../../shared/page-response';
+import type { AdminIngredientCategoryRequestQuery, } from './admin-ingredient-category-request.model';
+
+@Injectable({ providedIn: 'root' })
+export class AdminIngredientCategoryRequestService {
+  loadPage(query: Signal<AdminIngredientCategoryRequestQuery>) {
+    return httpResource<PageResponse<IngredientCategoryRequestDto>>(() => {
+      const parameters = query();
+
+      return {
+        url: `${environment.apiHost}/api/admin/ingredient-category-requests`,
+        params: {
+          search: parameters.search,
+          status: parameters.status,
+          page: parameters.page,
+          size: parameters.size,
+          sortBy: parameters.sortBy,
+          sortDirection: parameters.sortDirection,
+        },
+      };
+    });
+  }
+
+  loadRequest(requestId: Signal<number | null>) {
+    return httpResource<IngredientCategoryRequestDto>(() => {
+      const id = requestId();
+
+      if (id === null) {
+        return undefined;
+      }
+
+      return {
+        url: `${environment.apiHost}/api/admin/ingredient-category-requests/${id}`,
+      };
+    });
+  }
+}

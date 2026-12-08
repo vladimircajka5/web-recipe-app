@@ -14,8 +14,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -23,8 +25,10 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import com.cajkaisinovi.recipes.domain.IngredientCategoryRequestStatus;
+import com.cajkaisinovi.recipes.domain.User;
 import com.cajkaisinovi.recipes.dto.IngredientCategoryRequestDto;
 import com.cajkaisinovi.recipes.dto.PageResponseDto;
+import com.cajkaisinovi.recipes.exception.CategoryRequestConflictException;
 import com.cajkaisinovi.recipes.service.IIngredientCategoryRequestService;
 
 @RestController
@@ -109,6 +113,42 @@ public class AdminIngredientCategoryRequestController {
         return new ResponseEntity<>(request.get(), HttpStatus.OK);
     }
 
+    
+    @PatchMapping(value = "/{id}/approve", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> approveRequest(
+            @PathVariable("id") Long id,
+            @AuthenticationPrincipal User administrator) {
+
+        Optional<IngredientCategoryRequestDto> result = requestService.approveRequest(id, administrator);
+
+        if (result.isEmpty()) {
+            return new ResponseEntity<>(Map.of("message", "Category request not found."),HttpStatus.NOT_FOUND);
+        }
+
+        return new ResponseEntity<>(result.get(), HttpStatus.OK);
+    }
+
+    @PatchMapping(value = "/{id}/reject", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> rejectRequest(
+            @PathVariable("id") Long id,
+            @AuthenticationPrincipal User administrator) {
+
+        Optional<IngredientCategoryRequestDto> result = requestService.rejectRequest(id, administrator);
+
+        if (result.isEmpty()) {
+            return new ResponseEntity<>(Map.of("message", "Category request not found."), HttpStatus.NOT_FOUND);
+        }
+
+        return new ResponseEntity<>(result.get(), HttpStatus.OK);
+    }
+
+    @ExceptionHandler(CategoryRequestConflictException.class)
+    public ResponseEntity<Map<String, String>> handleDecisionConflict(
+            CategoryRequestConflictException exception) {
+
+        return new ResponseEntity<>(Map.of("message", exception.getMessage()), HttpStatus.CONFLICT);
+    }
+    
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<Map<String, String>> handleInvalidParameter(
             MethodArgumentTypeMismatchException exception) {

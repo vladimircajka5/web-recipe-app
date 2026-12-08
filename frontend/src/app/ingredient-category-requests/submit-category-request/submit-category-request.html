@@ -4,7 +4,7 @@
       <h1>Request submitted</h1>
 
       <p role="status">
-        Your category request #{{ request.id }} was submitted successfully
+        Your category request was submitted successfully
         and is awaiting review.
       </p>
 
@@ -13,7 +13,16 @@
         <strong>{{ request.suggestedCategoryName }}</strong>
       </p>
 
-      <a class="cancel-link" routerLink="/">Back to recipes</a>
+      <div class="request-actions">
+        <a
+            class="cancel-link"
+            [routerLink]="['/ingredient-category-requests', request.id]"
+        >
+            View request details
+        </a>
+
+        <a class="cancel-link" routerLink="/">Back to recipes</a>
+      </div>
     } @else {
       <h1>Suggest an ingredient category</h1>
 

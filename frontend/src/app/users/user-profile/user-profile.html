@@ -53,11 +53,6 @@
               [routerLink]="['/users', user.id, 'edit']">
               Edit Profile
             </a>
-            <a
-              class="profile-action-link"
-              routerLink="/ingredient-category-requests/new">
-              Suggest ingredient category
-            </a>
           }
 
         </div>
@@ -84,6 +79,22 @@
 
       </div>
 
+        @if (currentUser()?.id === user.id) {
+          <section class="profile-suggestion">
+            <div class="profile-suggestion-info">
+              <h2>Missing an ingredient category?</h2>
+              <p>Suggest a new category for administrator review.</p>
+            </div>
+
+            <a
+              class="profile-action-link category-request-link"
+              routerLink="/ingredient-category-requests/new"
+            >
+              Suggest category
+            </a>
+          </section>
+        }
+        
     </div>
 
   } @else {

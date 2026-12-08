@@ -125,4 +125,18 @@ public class IngredientCategoryRequestServiceImpl
 
         return Optional.of(new IngredientCategoryRequestDto(request));
     }
+    
+    @Override
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
+    public Optional<IngredientCategoryRequestDto> rejectRequest(Long requestId, User administrator) {
+
+        return requestRepository.findByIdForUpdate(requestId)
+                .map(request -> { 
+                	request.reject(administrator);
+                    requestRepository.saveAndFlush(request);
+
+                    return new IngredientCategoryRequestDto(request);
+                });
+    }
 }

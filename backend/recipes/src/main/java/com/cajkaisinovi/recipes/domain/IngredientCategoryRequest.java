@@ -50,6 +50,16 @@ public class IngredientCategoryRequest {
 	@Column(name = "created_at", nullable = false, updatable=false)
 	private LocalDateTime createdAt;
 	
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "created_category_id")
+	private IngredientCategory createdCategory;
+	
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "decided_by_id")
+	private User decidedBy;
+
+	@Column(name = "decided_at")
+	private LocalDateTime decidedAt;
 	
 	protected IngredientCategoryRequest() {}
 	
@@ -94,5 +104,15 @@ public class IngredientCategoryRequest {
 		return createdAt;
 	}
 	
-	
+	public IngredientCategory getCreatedCategory() {
+	    return createdCategory;
+	}
+
+	public User getDecidedBy() {
+	    return decidedBy;
+	}
+
+	public LocalDateTime getDecidedAt() {
+	    return decidedAt;
+	}
 }

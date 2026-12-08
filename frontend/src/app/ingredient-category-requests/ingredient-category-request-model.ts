@@ -1,4 +1,7 @@
-export type IngredientCategoryRequestStatus = 'PENDING';
+export type IngredientCategoryRequestStatus = 
+| 'PENDING'
+| 'APPROVED'
+| 'REJECTED';
 
 export interface CreateIngredientCategoryRequestData {
     elementName: string;
@@ -15,4 +18,9 @@ export interface IngredientCategoryRequestDto {
     explanation: string | null;
     status: IngredientCategoryRequestStatus;
     createdAt: string;
-}
+    createdCategoryId: number | null;
+    createdCategoryName: string | null;
+    decidedById: number | null;
+    decidedByUsername: string | null;
+    decidedAt: string | null;
+    }

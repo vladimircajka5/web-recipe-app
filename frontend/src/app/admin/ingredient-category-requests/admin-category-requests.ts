@@ -32,6 +32,8 @@ export class AdminCategoryRequests {
     label: string;
   }[] = [
     { value: 'PENDING', label: 'Pending' },
+    { value: 'APPROVED', label: 'Approved' },
+    { value: 'REJECTED', label: 'Rejected' },
   ];
 
   protected readonly columns: {

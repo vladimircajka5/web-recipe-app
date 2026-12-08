@@ -1,0 +1,76 @@
+<section class="request-detail-page">
+  <a class="back-link" routerLink="/">Back to recipes</a>
+
+  @if (request.isLoading()) {
+    <p role="status">Loading category request...</p>
+  } @else if (notFound()) {
+    <div class="request-detail-card">
+      <h1>Request not found</h1>
+      <p>The category request does not exist or is not available to you.</p>
+    </div>
+  } @else if (unauthorized()) {
+    <div class="request-detail-card">
+      <h1>Sign in required</h1>
+      <p role="alert">Sign in again to view your category request.</p>
+      <a class="back-link" routerLink="/login">Sign in</a>
+    </div>
+  } @else if (request.error()) {
+    <div class="request-detail-card">
+      <h1>Could not load category request</h1>
+      <p role="alert">The request failed. Please try again.</p>
+
+      <button
+        class="action-button"
+        type="button"
+        (click)="request.reload()"
+      >
+        Try again
+      </button>
+    </div>
+  } @else if (request.hasValue()) {
+    @let details = request.value();
+
+    <div class="request-detail-card">
+      <h1>Category request #{{ details.id }}</h1>
+
+      <dl class="request-details">
+        <div class="detail-row">
+          <dt>Ingredient or element</dt>
+          <dd>{{ details.elementName }}</dd>
+        </div>
+
+        <div class="detail-row">
+          <dt>Suggested category</dt>
+          <dd>{{ details.suggestedCategoryName }}</dd>
+        </div>
+
+        <div class="detail-row">
+          <dt>Explanation</dt>
+          <dd class="explanation">
+            {{ details.explanation || 'No explanation provided.' }}
+          </dd>
+        </div>
+
+        <div class="detail-row">
+          <dt>Requested by</dt>
+          <dd>{{ details.requesterUsername }}</dd>
+        </div>
+
+        <div class="detail-row">
+          <dt>Submitted</dt>
+          <dd>{{ details.createdAt | date: 'medium' }}</dd>
+        </div>
+
+        <div class="detail-row">
+          <dt>Status</dt>
+          <dd>{{ details.status | titlecase }}</dd>
+        </div>
+      </dl>
+    </div>
+  } @else {
+    <div class="request-detail-card">
+      <h1>No request data available</h1>
+      <p>Category request details could not be displayed.</p>
+    </div>
+  }
+</section>

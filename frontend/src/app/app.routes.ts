@@ -21,6 +21,13 @@ export const routes: Routes = [
   { path: 'users/:id/recipes', component: PublishedRecipes },
   { path: 'users/:id/reports', component: MyReports, canActivate: [profileOwnerGuard] },
   { path: 'users/:id', component: UserProfile },
+  {
+    path: 'ingredient-category-requests',
+      loadChildren: () =>
+        import(
+          './ingredient-category-requests/ingredient-category-requests-module'
+        ).then((module) => module.IngredientCategoryRequestsModule),
+  },
   { path: 'admin', loadChildren: () =>
       import('./admin/classification-management/admin-module').then((module) => module.AdminModule),
   },

@@ -10,6 +10,7 @@ import { Login } from './auth/login/login';
 import { authGuard } from './auth/auth.guard';
 import { profileOwnerGuard } from './auth/profile-owner.guard';
 import { MyReports } from './reports/my-reports/my-reports';
+import { IngredientCategoryRequestsModule } from './ingredient-category-requests/ingredient-category-requests-module';
 
 export const routes: Routes = [
   { path: '', component: Home },
@@ -21,6 +22,7 @@ export const routes: Routes = [
   { path: 'users/:id/recipes', component: PublishedRecipes },
   { path: 'users/:id/reports', component: MyReports, canActivate: [profileOwnerGuard] },
   { path: 'users/:id', component: UserProfile },
+  { path: 'ingredient-category-requests', component: IngredientCategoryRequestsModule },
   { path: 'admin', loadChildren: () =>
       import('./admin/classification-management/admin-module').then((module) => module.AdminModule),
   },

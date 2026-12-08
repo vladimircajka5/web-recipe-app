@@ -18,7 +18,12 @@ import jakarta.persistence.LockModeType;
 public interface IngredientCategoryRequestRepository 
 		extends JpaRepository<IngredientCategoryRequest, Long>{
 	
+	@EntityGraph(attributePaths = {"requester", "createdCategory", "decidedBy"})
 	Optional<IngredientCategoryRequest> findByIdAndRequester_Id(Long id, Long requesterId);
+	
+	@Override
+	@EntityGraph(attributePaths = {"requester", "createdCategory", "decidedBy"})
+	Optional<IngredientCategoryRequest> findById(Long id);
 	
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("""
@@ -29,7 +34,7 @@ public interface IngredientCategoryRequestRepository
 	Optional<IngredientCategoryRequest> findByIdForUpdate(@Param("id") Long id);
 	
 	
-	@EntityGraph(attributePaths = "requester")
+	@EntityGraph(attributePaths = {"requester", "createdCategory", "decidedBy"})
     @Query("""
             SELECT categoryRequest
             FROM IngredientCategoryRequest categoryRequest

@@ -2,12 +2,41 @@ package com.cajkaisinovi.recipes.repository;
 
 import java.util.Optional;
 
-import com.cajkaisinovi.recipes.domain.IngredientCategoryRequest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import com.cajkaisinovi.recipes.domain.IngredientCategoryRequest;
+import com.cajkaisinovi.recipes.domain.IngredientCategoryRequestStatus;
 
 public interface IngredientCategoryRequestRepository 
 		extends JpaRepository<IngredientCategoryRequest, Long>{
 	
 	Optional<IngredientCategoryRequest> findByIdAndRequester_Id(Long id, Long requesterId);
 	
+	@EntityGraph(attributePaths = "requester")
+    @Query("""
+            SELECT categoryRequest
+            FROM IngredientCategoryRequest categoryRequest
+            WHERE (
+                :search = ''
+                OR LOWER(categoryRequest.suggestedCategoryName)
+                    LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(categoryRequest.elementName)
+                    LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(categoryRequest.requester.username)
+                    LIKE LOWER(CONCAT('%', :search, '%'))
+            )
+            AND (
+                :status IS NULL
+                OR categoryRequest.status = :status
+            )
+            """)
+    Page<IngredientCategoryRequest> searchForAdministration(
+            @Param("search") String search,
+            @Param("status") IngredientCategoryRequestStatus status,
+            Pageable pageable);
 }

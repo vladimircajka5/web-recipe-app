@@ -3,10 +3,14 @@ package com.cajkaisinovi.recipes.service.impl;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.cajkaisinovi.recipes.domain.IngredientCategoryRequest;
+import com.cajkaisinovi.recipes.domain.IngredientCategoryRequestStatus;
 import com.cajkaisinovi.recipes.domain.User;
 import com.cajkaisinovi.recipes.dto.CreateIngredientCategoryRequestDto;
 import com.cajkaisinovi.recipes.dto.IngredientCategoryRequestDto;
@@ -53,5 +57,26 @@ public class IngredientCategoryRequestServiceImpl
         return requestRepository
                 .findByIdAndRequester_Id(requestId, requesterId)
                 .map(IngredientCategoryRequestDto::new);
+    }
+    
+    @Override
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional(readOnly = true)
+    public Page<IngredientCategoryRequestDto> searchRequestsForAdministration(
+            String search,
+            IngredientCategoryRequestStatus status,
+            Pageable pageable) {
+
+        return requestRepository
+                .searchForAdministration(search.strip(), status, pageable)
+                .map(IngredientCategoryRequestDto::new);
+    }
+
+    @Override
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional(readOnly = true)
+    public Optional<IngredientCategoryRequestDto> findRequestForAdministration(Long requestId) {
+
+        return requestRepository.findById(requestId).map(IngredientCategoryRequestDto::new);
     }
 }

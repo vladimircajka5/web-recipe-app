@@ -1,0 +1,211 @@
+<section class="management-page">
+  <header class="management-header">
+    <a routerLink="/">Back to recipes</a>
+    <h1>Ingredient category requests</h1>
+    <p>Browse submitted requests and inspect their details.</p>
+  </header>
+
+  <div class="controls">
+    <label class="control-field" for="request-status">
+      Status
+      <select
+        id="request-status"
+        #statusSelect
+        [value]="query().status"
+        (change)="changeStatus(statusSelect.value)"
+      >
+        <option value="">All statuses</option>
+
+        @for (status of statuses; track status.value) {
+          <option [value]="status.value">{{ status.label }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="control-field" for="request-page-size">
+      Items per page
+      <select
+        id="request-page-size"
+        #sizeSelect
+        [value]="query().size"
+        (change)="changeSize(sizeSelect.value)"
+      >
+        @for (size of pageSizes; track size) {
+          <option [value]="size">{{ size }}</option>
+        }
+      </select>
+    </label>
+  </div>
+
+  <form class="search-form" (submit)="applySearch($event)">
+    <label class="control-field search-field" for="request-search">
+      Search category, ingredient or requester
+      <input
+        id="request-search"
+        #searchInput
+        type="search"
+        maxlength="255"
+        [value]="searchText()"
+        (input)="searchText.set(searchInput.value)"
+        placeholder="Enter a name"
+      />
+    </label>
+
+    <button class="primary-button" type="submit">Search</button>
+  </form>
+
+  @if (request.isLoading()) {
+    <p role="status">Loading category requests...</p>
+  } @else if (request.error()) {
+    <div class="notice notice-error" role="alert">
+      <p>Could not load category requests.</p>
+      <button type="button" (click)="request.reload()">Try again</button>
+    </div>
+  } @else if (result(); as data) {
+    <div class="table-container">
+      <table aria-label="Ingredient category requests">
+        <thead>
+          <tr>
+            @for (column of columns; track column.value) {
+              <th scope="col" [attr.aria-sort]="sortState(column.value)">
+                <button
+                  class="sort-button"
+                  type="button"
+                  (click)="sortBy(column.value)"
+                >
+                  {{ column.label }}
+
+                  @if (query().sortBy === column.value) {
+                    <span aria-hidden="true">
+                      {{ query().sortDirection === 'asc' ? '↑' : '↓' }}
+                    </span>
+                  }
+                </button>
+              </th>
+            }
+
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (item of data.content; track item.id) {
+            <tr>
+              <td>{{ item.id }}</td>
+              <td>{{ item.suggestedCategoryName }}</td>
+              <td>{{ item.requesterUsername }}</td>
+              <td>{{ item.createdAt | date: 'medium' }}</td>
+              <td>{{ item.status | titlecase }}</td>
+              <td>
+                <button
+                  class="details-button"
+                  type="button"
+                  (click)="openDetails(item.id)"
+                >
+                  View details
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6">No matching category requests.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="pagination">
+      <p>{{ data.totalElements }} requests</p>
+
+      <div class="pagination-actions" aria-label="Pagination">
+        <button
+          type="button"
+          [disabled]="request.isLoading() || data.page === 0"
+          (click)="changePage(data.page - 1)"
+        >
+          Previous
+        </button>
+
+        <span aria-live="polite">
+          Page {{ data.totalPages === 0 ? 0 : data.page + 1 }}
+          of {{ data.totalPages }}
+        </span>
+
+        <button
+          type="button"
+          [disabled]="
+            request.isLoading() ||
+            data.page + 1 >= data.totalPages
+          "
+          (click)="changePage(data.page + 1)"
+        >
+          Next
+        </button>
+      </div>
+    </footer>
+  }
+</section>
+
+<dialog
+  #requestDialog
+  class="request-dialog"
+  aria-labelledby="request-details-title"
+  (cancel)="closeDetails()"
+>
+  <h2 id="request-details-title">Category request details</h2>
+
+  @if (detailsRequest.isLoading()) {
+    <p role="status">Loading request details...</p>
+  } @else if (detailNotFound()) {
+    <p role="alert">The category request no longer exists.</p>
+  } @else if (detailsRequest.error()) {
+    <p role="alert">Could not load request details.</p>
+    <button type="button" (click)="detailsRequest.reload()">Try again</button>
+  } @else if (detailsRequest.hasValue()) {
+    @let details = detailsRequest.value();
+
+    <dl class="request-details">
+      <div>
+        <dt>ID</dt>
+        <dd>{{ details.id }}</dd>
+      </div>
+
+      <div>
+        <dt>Ingredient or element</dt>
+        <dd>{{ details.elementName }}</dd>
+      </div>
+
+      <div>
+        <dt>Suggested category</dt>
+        <dd>{{ details.suggestedCategoryName }}</dd>
+      </div>
+
+      <div>
+        <dt>Explanation</dt>
+        <dd class="explanation">
+          {{ details.explanation || 'No explanation provided.' }}
+        </dd>
+      </div>
+
+      <div>
+        <dt>Requester</dt>
+        <dd>{{ details.requesterUsername }}</dd>
+      </div>
+
+      <div>
+        <dt>Submitted</dt>
+        <dd>{{ details.createdAt | date: 'medium' }}</dd>
+      </div>
+
+      <div>
+        <dt>Status</dt>
+        <dd>{{ details.status | titlecase }}</dd>
+      </div>
+    </dl>
+  }
+
+  <div class="dialog-actions">
+    <button type="button" autofocus (click)="closeDetails()">Close</button>
+  </div>
+</dialog>

@@ -18,6 +18,8 @@ export class UserProfile {
 
   protected readonly currentUser = this.authService.currentUser;
 
+  protected readonly isAdmin = computed(() => this.currentUser()?.roles.includes('ROLE_ADMIN') ?? false,);
+
   private readonly userService = inject(UserService);
 
   // input - ulazni signal komponente, dobija ga spolja

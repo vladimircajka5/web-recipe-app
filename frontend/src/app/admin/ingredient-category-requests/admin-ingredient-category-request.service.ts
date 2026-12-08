@@ -1,5 +1,6 @@
-import { httpResource } from '@angular/common/http';
-import { Injectable, type Signal } from '@angular/core';
+import { HttpClient, httpResource } from '@angular/common/http';
+import { Injectable, inject, type Signal } from '@angular/core';
+import type { Observable } from 'rxjs';
 
 import { environment } from '../../../env/environment';
 import type {
@@ -10,7 +11,10 @@ import type { AdminIngredientCategoryRequestQuery, } from './admin-ingredient-ca
 
 @Injectable({ providedIn: 'root' })
 export class AdminIngredientCategoryRequestService {
-  loadPage(query: Signal<AdminIngredientCategoryRequestQuery>) {
+  
+    private readonly http = inject(HttpClient);
+
+    loadPage(query: Signal<AdminIngredientCategoryRequestQuery>) {
     return httpResource<PageResponse<IngredientCategoryRequestDto>>(() => {
       const parameters = query();
 
@@ -41,4 +45,18 @@ export class AdminIngredientCategoryRequestService {
       };
     });
   }
+
+    approveRequest(id: number): Observable<IngredientCategoryRequestDto> {
+        return this.http.patch<IngredientCategoryRequestDto>(
+            `${environment.apiHost}/api/admin/ingredient-category-requests/${id}/approve`,
+            null,
+        );
+    }
+
+    rejectRequest(id: number): Observable<IngredientCategoryRequestDto> {
+        return this.http.patch<IngredientCategoryRequestDto>(
+            `${environment.apiHost}/api/admin/ingredient-category-requests/${id}/reject`,
+            null,
+        );
+    }
 }

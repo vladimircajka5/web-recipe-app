@@ -15,36 +15,36 @@ export class AdminIngredientCategoryRequestService {
     private readonly http = inject(HttpClient);
 
     loadPage(query: Signal<AdminIngredientCategoryRequestQuery>) {
-    return httpResource<PageResponse<IngredientCategoryRequestDto>>(() => {
-      const parameters = query();
+        return httpResource<PageResponse<IngredientCategoryRequestDto>>(() => {
+        const parameters = query();
 
-      return {
-        url: `${environment.apiHost}/api/admin/ingredient-category-requests`,
-        params: {
-          search: parameters.search,
-          status: parameters.status,
-          page: parameters.page,
-          size: parameters.size,
-          sortBy: parameters.sortBy,
-          sortDirection: parameters.sortDirection,
-        },
-      };
-    });
-  }
+        return {
+            url: `${environment.apiHost}/api/admin/ingredient-category-requests`,
+            params: {
+            search: parameters.search,
+            status: parameters.status,
+            page: parameters.page,
+            size: parameters.size,
+            sortBy: parameters.sortBy,
+            sortDirection: parameters.sortDirection,
+            },
+        };
+        });
+    }
 
-  loadRequest(requestId: Signal<number | null>) {
-    return httpResource<IngredientCategoryRequestDto>(() => {
-      const id = requestId();
+    loadRequest(requestId: Signal<number | null>) {
+        return httpResource<IngredientCategoryRequestDto>(() => {
+        const id = requestId();
 
-      if (id === null) {
-        return undefined;
-      }
+        if (id === null) {
+            return undefined;
+        }
 
-      return {
-        url: `${environment.apiHost}/api/admin/ingredient-category-requests/${id}`,
-      };
-    });
-  }
+        return {
+            url: `${environment.apiHost}/api/admin/ingredient-category-requests/${id}`,
+        };
+        });
+    }
 
     approveRequest(id: number): Observable<IngredientCategoryRequestDto> {
         return this.http.patch<IngredientCategoryRequestDto>(

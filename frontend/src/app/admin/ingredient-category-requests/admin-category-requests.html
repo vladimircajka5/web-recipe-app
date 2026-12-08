@@ -151,9 +151,17 @@
   #requestDialog
   class="request-dialog"
   aria-labelledby="request-details-title"
-  (cancel)="closeDetails()"
+  (cancel)="$event.preventDefault(); closeDetails()"
 >
   <h2 id="request-details-title">Category request details</h2>
+
+  @if (decisionMessage(); as message) {
+    <p class="notice" role="status">{{ message }}</p>
+  }
+
+  @if (decisionError(); as message) {
+    <p class="notice notice-error" role="alert">{{ message }}</p>
+  }
 
   @if (detailsRequest.isLoading()) {
     <p role="status">Loading request details...</p>
@@ -202,10 +210,98 @@
         <dt>Status</dt>
         <dd>{{ details.status | titlecase }}</dd>
       </div>
+
+      @if (details.createdCategoryId !== null) {
+        <div>
+          <dt>Created category</dt>
+          <dd>
+            {{ details.createdCategoryName }}
+            (#{{ details.createdCategoryId }})
+          </dd>
+        </div>
+      }
+
+      @if (details.decidedAt) {
+        <div>
+          <dt>Decided by</dt>
+          <dd>{{ details.decidedByUsername }}</dd>
+        </div>
+
+        <div>
+          <dt>Decision date</dt>
+          <dd>{{ details.decidedAt | date: 'medium' }}</dd>
+        </div>
+      }
     </dl>
+
+    @if (details.status === 'PENDING') {
+      @if (confirmation(); as action) {
+        <section
+          class="decision-confirmation"
+          aria-labelledby="decision-confirmation-title"
+        >
+          <h3 id="decision-confirmation-title">
+            {{ action === 'approve' ? 'Accept request?' : 'Reject request?' }}
+          </h3>
+
+          <p>
+            @if (action === 'approve') {
+              Accept this request and create the category
+              "{{ details.suggestedCategoryName }}"?
+            } @else {
+              Reject this category request?
+            }
+          </p>
+
+          <div class="decision-actions">
+            <button
+              type="button"
+              [disabled]="pending()"
+              (click)="cancelDecision()"
+            >
+              Cancel
+            </button>
+
+            <button
+              type="button"
+              [class.primary-button]="action === 'approve'"
+              [class.danger-button]="action === 'reject'"
+              [disabled]="pending()"
+              (click)="confirmDecision()"
+            >
+              {{
+                pending()
+                  ? 'Saving...'
+                  : action === 'approve' ? 'Confirm acceptance' : 'Confirm rejection'
+              }}
+            </button>
+          </div>
+        </section>
+      } @else {
+        <div class="decision-actions">
+          <button
+            class="primary-button"
+            type="button"
+            [disabled]="pending()"
+            (click)="requestDecision('approve')"
+          >
+            Accept
+          </button>
+
+          <button
+            class="danger-button"
+            type="button"
+            [disabled]="pending()"
+            (click)="requestDecision('reject')"
+          >
+            Reject
+          </button>
+        </div>
+      }
+    }
   }
 
   <div class="dialog-actions">
-    <button type="button" autofocus (click)="closeDetails()">Close</button>
+    <button type="button" autofocus [disabled]="pending()" (click)="closeDetails()">Close</button>
   </div>
 </dialog>

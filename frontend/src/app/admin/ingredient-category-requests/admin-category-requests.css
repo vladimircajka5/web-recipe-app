@@ -197,3 +197,33 @@ tbody tr:last-child td {
   justify-content: flex-end;
   margin-top: 1.5rem;
 }
+
+.decision-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.danger-button {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.decision-confirmation {
+  margin-top: 1.5rem;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: #f5e5e7;
+}
+
+.decision-confirmation h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.decision-confirmation p {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}

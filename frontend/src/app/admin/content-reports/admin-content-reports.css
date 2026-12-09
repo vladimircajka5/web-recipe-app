@@ -32,3 +32,9 @@
   justify-content: flex-end;
   margin-top: 1.25rem;
 }
+
+.report-card .report-action-button {
+  padding: 0.4rem 0.65rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}

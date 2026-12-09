@@ -232,26 +232,120 @@
           <dd>{{ details.decidedAt | date: 'medium' }}</dd>
         </div>
       }
+      @if (details.alternativeCategoryId !== null) {
+        <div>
+          <dt>Alternative category</dt>
+          <dd>{{ details.alternativeCategoryName }}</dd>
+        </div>
+
+        <div>
+          <dt>Administrator comment</dt>
+          <dd class="explanation">
+            {{ details.alternativeComment || 'No comment provided.' }}
+          </dd>
+        </div>
+      }
     </dl>
 
-    @if (details.status === 'PENDING') {
-      @if (confirmation(); as action) {
-        <section
-          class="decision-confirmation"
-          aria-labelledby="decision-confirmation-title"
-        >
-          <h3 id="decision-confirmation-title">
+   @if (details.status === 'PENDING') {
+    @if (confirmation(); as action) {
+      <section
+        class="decision-confirmation"
+        aria-labelledby="decision-confirmation-title"
+      >
+        <h3 id="decision-confirmation-title">
+          @if (action === 'alternative') {
+            Suggest alternative category
+          } @else {
             {{ action === 'approve' ? 'Accept request?' : 'Reject request?' }}
-          </h3>
+          }
+        </h3>
 
-          <p>
-            @if (action === 'approve') {
-              Accept this request and create the category
-              "{{ details.suggestedCategoryName }}"?
-            } @else {
-              Reject this category request?
+        <form
+          class="alternative-form"
+          novalidate
+          (submit)="confirmDecision($event)"
+        >
+          @if (action === 'alternative') {
+            <p>Choose an existing category for this ingredient or element.</p>
+
+            @if (categoriesRequest.isLoading()) {
+              <p role="status">Loading categories...</p>
+            } @else if (categoriesRequest.error()) {
+              <div role="alert">
+                <p>Could not load categories.</p>
+                <button
+                  type="button"
+                  [disabled]="pending()"
+                  (click)="categoriesRequest.reload()"
+                >
+                  Try again
+                </button>
+              </div>
+            } @else if (categoriesRequest.hasValue()) {
+              @if (categoriesRequest.value().length === 0) {
+                <p>No existing categories are available.</p>
+              } @else {
+                <div class="control-field">
+                  <label for="alternative-category">Existing category</label>
+
+                  <select
+                    id="alternative-category"
+                    [formField]="alternativeForm.categoryId"
+                  >
+                    <option value="">Select a category</option>
+
+                    @for (
+                      category of categoriesRequest.value();
+                      track category.id
+                    ) {
+                      <option [value]="category.id">{{ category.name }}</option>
+                    }
+                  </select>
+
+                  @if (alternativeForm.categoryId().touched()) {
+                    @for (
+                      error of alternativeForm.categoryId().errors();
+                      track $index
+                    ) {
+                      <p class="form-error">{{ error.message }}</p>
+                    }
+                  }
+                </div>
+
+                <div class="control-field">
+                  <label for="alternative-comment">Comment (optional)</label>
+
+                  <textarea
+                    id="alternative-comment"
+                    rows="4"
+                    [formField]="alternativeForm.comment"
+                  ></textarea>
+
+                  @if (
+                    alternativeForm.comment().dirty() ||
+                    alternativeForm.comment().touched()
+                  ) {
+                    @for (
+                      error of alternativeForm.comment().errors();
+                      track $index
+                    ) {
+                      <p class="form-error">{{ error.message }}</p>
+                    }
+                  }
+                </div>
+              }
             }
-          </p>
+          } @else {
+            <p>
+              @if (action === 'approve') {
+                Accept this request and create the category
+                "{{ details.suggestedCategoryName }}"?
+              } @else {
+                Reject this category request?
+              }
+            </p>
+          }
 
           <div class="decision-actions">
             <button
@@ -263,44 +357,59 @@
             </button>
 
             <button
-              type="button"
-              [class.primary-button]="action === 'approve'"
+              type="submit"
+              [class.primary-button]="action !== 'reject'"
               [class.danger-button]="action === 'reject'"
-              [disabled]="pending()"
-              (click)="confirmDecision()"
+              [disabled]="
+                pending() ||
+                (
+                  action === 'alternative' &&
+                  (!alternativeForm().valid() || !canSuggestAlternative())
+                )
+              "
             >
-              {{
-                pending()
-                  ? 'Saving...'
-                  : action === 'approve' ? 'Confirm acceptance' : 'Confirm rejection'
-              }}
+              @if (pending()) {
+                Saving...
+              } @else if (action === 'alternative') {
+                Confirm alternative
+              } @else {
+                {{ action === 'approve' ? 'Confirm acceptance' : 'Confirm rejection' }}
+              }
             </button>
           </div>
-        </section>
-      } @else {
-        <div class="decision-actions">
-          <button
-            class="primary-button"
-            type="button"
-            [disabled]="pending()"
-            (click)="requestDecision('approve')"
-          >
-            Accept
-          </button>
+        </form>
+      </section>
+    } @else {
+      <div class="decision-actions">
+        <button
+          class="primary-button"
+          type="button"
+          [disabled]="pending()"
+          (click)="requestDecision('approve')"
+        >
+          Accept
+        </button>
 
-          <button
-            class="danger-button"
-            type="button"
-            [disabled]="pending()"
-            (click)="requestDecision('reject')"
-          >
-            Reject
-          </button>
-        </div>
-      }
+        <button
+          class="danger-button"
+          type="button"
+          [disabled]="pending()"
+          (click)="requestDecision('reject')"
+        >
+          Reject
+        </button>
+
+        <button
+          type="button"
+          [disabled]="pending()"
+          (click)="requestDecision('alternative')"
+        >
+          Suggest alternative
+        </button>
+      </div>
     }
   }
-
+}
   <div class="dialog-actions">
     <button type="button" autofocus [disabled]="pending()" (click)="closeDetails()">Close</button>
   </div>

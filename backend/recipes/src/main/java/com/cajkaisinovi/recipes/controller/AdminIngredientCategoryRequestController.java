@@ -15,10 +15,12 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -28,8 +30,11 @@ import com.cajkaisinovi.recipes.domain.IngredientCategoryRequestStatus;
 import com.cajkaisinovi.recipes.domain.User;
 import com.cajkaisinovi.recipes.dto.IngredientCategoryRequestDto;
 import com.cajkaisinovi.recipes.dto.PageResponseDto;
+import com.cajkaisinovi.recipes.dto.SuggestAlternativeCategoryDto;
 import com.cajkaisinovi.recipes.exception.CategoryRequestConflictException;
 import com.cajkaisinovi.recipes.service.IIngredientCategoryRequestService;
+
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/admin/ingredient-category-requests")
@@ -58,13 +63,7 @@ public class AdminIngredientCategoryRequestController {
             );
         }
 
-        List<String> allowedSortFields = List.of(
-                "id",
-                "suggestedCategoryName",
-                "requester.username",
-                "createdAt",
-                "status"
-        );
+        List<String> allowedSortFields = List.of("id","suggestedCategoryName","requester.username","createdAt","status");
 
         if (!allowedSortFields.contains(sortBy)) {
             return new ResponseEntity<>(Map.of("message", "Invalid sort field."),HttpStatus.BAD_REQUEST);
@@ -101,8 +100,7 @@ public class AdminIngredientCategoryRequestController {
     }
 
     @GetMapping(value = "/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<?> getRequest(
-            @PathVariable("id") Long id) {
+    public ResponseEntity<?> getRequest(@PathVariable("id") Long id) {
 
         Optional<IngredientCategoryRequestDto> request = requestService.findRequestForAdministration(id);
 
@@ -115,9 +113,7 @@ public class AdminIngredientCategoryRequestController {
 
     
     @PatchMapping(value = "/{id}/approve", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<?> approveRequest(
-            @PathVariable("id") Long id,
-            @AuthenticationPrincipal User administrator) {
+    public ResponseEntity<?> approveRequest(@PathVariable("id") Long id,@AuthenticationPrincipal User administrator) {
 
         Optional<IngredientCategoryRequestDto> result = requestService.approveRequest(id, administrator);
 
@@ -129,9 +125,7 @@ public class AdminIngredientCategoryRequestController {
     }
 
     @PatchMapping(value = "/{id}/reject", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<?> rejectRequest(
-            @PathVariable("id") Long id,
-            @AuthenticationPrincipal User administrator) {
+    public ResponseEntity<?> rejectRequest(@PathVariable("id") Long id, @AuthenticationPrincipal User administrator) {
 
         Optional<IngredientCategoryRequestDto> result = requestService.rejectRequest(id, administrator);
 
@@ -142,16 +136,36 @@ public class AdminIngredientCategoryRequestController {
         return new ResponseEntity<>(result.get(), HttpStatus.OK);
     }
 
+    @PatchMapping(value = "/{id}/alternative")
+    public ResponseEntity<?> suggestAlternative(
+            @PathVariable("id") Long id,
+            @Valid @RequestBody SuggestAlternativeCategoryDto dto,
+            BindingResult bindingResult,
+            @AuthenticationPrincipal User administrator) {
+
+        if (bindingResult.hasErrors()) {
+            String message = bindingResult.getAllErrors().get(0).getDefaultMessage();
+
+            return new ResponseEntity<>(Map.of("message", message), HttpStatus.BAD_REQUEST);
+        }
+
+        Optional<IngredientCategoryRequestDto> result = requestService.suggestAlternative(id, dto, administrator);
+
+        if (result.isEmpty()) {
+            return new ResponseEntity<>(Map.of("message", "Category request not found."), HttpStatus.NOT_FOUND);
+        }
+
+        return new ResponseEntity<>(result.get(), HttpStatus.OK);
+    }
+    
     @ExceptionHandler(CategoryRequestConflictException.class)
-    public ResponseEntity<Map<String, String>> handleDecisionConflict(
-            CategoryRequestConflictException exception) {
+    public ResponseEntity<Map<String, String>> handleDecisionConflict(CategoryRequestConflictException exception) {
 
         return new ResponseEntity<>(Map.of("message", exception.getMessage()), HttpStatus.CONFLICT);
     }
     
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    public ResponseEntity<Map<String, String>> handleInvalidParameter(
-            MethodArgumentTypeMismatchException exception) {
+    public ResponseEntity<Map<String, String>> handleInvalidParameter(MethodArgumentTypeMismatchException exception) {
 
         return new ResponseEntity<>(
                 Map.of("message", "Invalid value for parameter: " + exception.getName()), HttpStatus.BAD_REQUEST

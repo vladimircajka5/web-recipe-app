@@ -35,11 +35,11 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
 	
 	@Modifying
 	@Query("""
-	        update Report report
-	        set report.status = :newStatus
-	        where report.id = :reportId
-	          and report.reporter.id = :reporterId
-	          and report.status = :currentStatus
+	        UPDATE Report report
+	        SET report.status = :newStatus
+	        WHERE report.id = :reportId
+	          AND report.reporter.id = :reporterId
+	          AND report.status = :currentStatus
 	        """)
 	int updateStatusForReporter(
 	        @Param("reportId") long reportId,
@@ -50,11 +50,11 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
 
 	@Modifying
 	@Query("""
-        update Report report
-        set report.status = :newStatus,
+        UPDATE Report report
+        SET report.status = :newStatus,
             report.rejectionReason = :rejectionReason
-        where report.id = :reportId
-          and report.status = :currentStatus
+        WHERE report.id = :reportId
+          AND report.status = :currentStatus
         """)
 	int updateStatusForDecision(
 			@Param("reportId") Long reportId,

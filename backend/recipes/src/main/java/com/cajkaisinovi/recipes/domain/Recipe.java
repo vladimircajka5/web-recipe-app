@@ -50,6 +50,13 @@ public class Recipe {
     @Column(length = 2000)
     private String originStory;
 
+    @Column(name = "removed_at")
+    private LocalDateTime removedAt;
+
+    @Column(name = "main_photo_removed_at")
+    private LocalDateTime mainPhotoRemovedAt;
+
+
     public Recipe() {
     }
 

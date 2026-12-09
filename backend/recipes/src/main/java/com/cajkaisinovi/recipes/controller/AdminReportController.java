@@ -1,10 +1,7 @@
 package com.cajkaisinovi.recipes.controller;
 
 import com.cajkaisinovi.recipes.domain.ReportStatus;
-import com.cajkaisinovi.recipes.dto.AdminReportDetailDto;
-import com.cajkaisinovi.recipes.dto.AdminReportDto;
-import com.cajkaisinovi.recipes.dto.PageResponseDto;
-import com.cajkaisinovi.recipes.dto.RejectReportDto;
+import com.cajkaisinovi.recipes.dto.*;
 import com.cajkaisinovi.recipes.exception.ReportDecisionConflictException;
 import com.cajkaisinovi.recipes.service.IReportService;
 import jakarta.validation.Valid;
@@ -50,14 +47,17 @@ public class AdminReportController {
         return ResponseEntity.of(reportService.findReportForAdministration(id));
     }
 
-    @PatchMapping("/{id}/accept")
-    public ResponseEntity<AdminReportDto> acceptReport(@PathVariable("id") Long id) {
-        return ResponseEntity.of(reportService.acceptReport(id));
-    }
-
     @PatchMapping("/{id}/reject")
     public ResponseEntity<AdminReportDto> rejectReport(@PathVariable("id") Long id, @Valid @RequestBody RejectReportDto request) {
         return ResponseEntity.of(reportService.rejectReport(id, request.rejectionReason()));
+    }
+
+    @PatchMapping("/{id}/accept")
+    public ResponseEntity<AdminReportDto> acceptReport(
+            @PathVariable("id") Long id,
+            @RequestBody(required = false) AcceptReportDto request) {
+        boolean removeContent = request != null && request.removeContent();
+        return ResponseEntity.of(reportService.acceptReport(id, removeContent));
     }
 
     @ExceptionHandler(ReportDecisionConflictException.class)

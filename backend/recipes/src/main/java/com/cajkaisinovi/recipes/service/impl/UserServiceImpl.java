@@ -39,7 +39,7 @@ public class UserServiceImpl implements IUserService {
         }
 
         // OK
-        long recipeCount = this.recipeRepository.countByAuthorId(userId);
+        long recipeCount = this.recipeRepository.countByAuthorIdAndRemovedAtIsNull(userId);
         return new UserDto(found.get(), recipeCount);
     }
 
@@ -62,7 +62,7 @@ public class UserServiceImpl implements IUserService {
         User saved = this.userRepository.save(user);
 
         // OK
-        long recipeCount = this.recipeRepository.countByAuthorId(userId);
+        long recipeCount = this.recipeRepository.countByAuthorIdAndRemovedAtIsNull(userId);
         return new UserDto(saved, recipeCount);
     }
 

@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -56,34 +57,16 @@ public class ReportServiceImpl implements IReportService {
 	    return submitReport(ReportTargetType.COMMENT, commentId, reporter, reason);
 	}
 
-	private Optional<Report> submitReport(
-	        ReportTargetType targetType, long targetId, User reporter, String reason) {
-
-	    if (reason == null || reason.isBlank()) {
-	        throw new IllegalArgumentException("A report reason is required.");
-	    }
-
-	    if (!targetExists(targetType, targetId)) {
-	        return Optional.empty();
-	    }
-
-	    Report report = new Report(reporter, targetType, targetId, reason.strip());
-
-	    if (alreadyReported(report)) {
-	        throw new DuplicateReportException();
-	    }
-
-	    try {
-	        return Optional.of(reportRepository.saveAndFlush(report));
-	    } catch (DataIntegrityViolationException exception) {
-	        if (alreadyReported(report)) {
-	            throw new DuplicateReportException();
-	        }
-
-	        throw exception;
-	    }
-	}
-
+    @Override
+    @Transactional
+    public Optional<AdminReportDto> acceptReport(Long id, boolean removeContent) {
+        return decideReport(id, ReportStatus.ACCEPTED, null).map(report -> {
+            if (removeContent) {
+                removeReportedContent(report);
+            }
+            return new AdminReportDto(report);
+        });
+    }
     
     @Override
     public Page<MyReportDto> findMyReports(Long reporterId, Pageable pageable) {
@@ -176,25 +159,21 @@ public class ReportServiceImpl implements IReportService {
 
     @Override
     @Transactional
-    public Optional<AdminReportDto> acceptReport(Long id) {
-        return decideReport(id, ReportStatus.ACCEPTED, null);
-    }
-
-    @Override
-    @Transactional
     public Optional<AdminReportDto> rejectReport(Long id, String reason) {
         if (reason == null || reason.isBlank()) {
             throw new IllegalArgumentException("A rejection reason is required.");
         }
 
-        return decideReport(id, ReportStatus.REJECTED, reason.strip());
+        return decideReport(id, ReportStatus.REJECTED, reason.strip()).map(AdminReportDto::new);
     }
 
-    private Optional<AdminReportDto> decideReport(Long id, ReportStatus status, String rejectionReason) {
-        int updated = reportRepository.updateStatusForDecision(id, ReportStatus.NEW, status, rejectionReason);
+    private Optional<Report> decideReport(Long id, ReportStatus status, String rejectionReason) {
+        int updated = reportRepository.updateStatusForDecision(
+                id, ReportStatus.NEW, status, rejectionReason
+        );
 
         if (updated == 1) {
-            return reportRepository.findById(id).map(AdminReportDto::new);
+            return reportRepository.findById(id);
         }
 
         if (reportRepository.existsById(id)) {
@@ -204,6 +183,17 @@ public class ReportServiceImpl implements IReportService {
         }
 
         return Optional.empty();
+    }
+
+    private void removeReportedContent(Report report) {
+        Long targetId = report.getTargetId();
+        LocalDateTime removedAt = LocalDateTime.now();
+
+        switch (report.getTargetType()) {
+            case RECIPE -> recipeRepository.removeFromPublication(targetId, removedAt);
+            case PHOTO -> recipeRepository.removeMainPhoto(targetId, removedAt);
+            case COMMENT -> commentRepository.deleteReportedComment(targetId);
+        }
     }
 
     private AdminReportDetailDto toAdminReportDetail(Report report) {
@@ -256,20 +246,48 @@ public class ReportServiceImpl implements IReportService {
                 report.getTargetId()
         );
     }
-    
+
     private boolean targetExists(ReportTargetType targetType, long targetId) {
-	    return switch (targetType) {
-	        case RECIPE -> recipeRepository.existsById(targetId);
-	        case PHOTO -> recipeRepository.findById(targetId)
-	                .map(Recipe::getMainPhotoUrl)
-	                .filter(url -> !url.isBlank())
-	                .isPresent();
-	        case COMMENT -> commentRepository.existsById(targetId);
-	    };
-	}
+        return switch (targetType) {
+            case RECIPE -> recipeRepository.existsByIdAndRemovedAtIsNull(targetId);
+            case PHOTO -> recipeRepository.findByIdAndRemovedAtIsNull(targetId)
+                    .map(Recipe::getMainPhotoUrl)
+                    .filter(StringUtils::hasText)
+                    .isPresent();
+            case COMMENT -> commentRepository.existsByIdAndRecipe_RemovedAtIsNull(targetId);
+        };
+    }
     
     private boolean usesRecipeId(Report report) {
         return report.getTargetType() == ReportTargetType.RECIPE
                 || report.getTargetType() == ReportTargetType.PHOTO;
+    }
+
+    private Optional<Report> submitReport(
+            ReportTargetType targetType, long targetId, User reporter, String reason) {
+
+        if (reason == null || reason.isBlank()) {
+            throw new IllegalArgumentException("A report reason is required.");
+        }
+
+        if (!targetExists(targetType, targetId)) {
+            return Optional.empty();
+        }
+
+        Report report = new Report(reporter, targetType, targetId, reason.strip());
+
+        if (alreadyReported(report)) {
+            throw new DuplicateReportException();
+        }
+
+        try {
+            return Optional.of(reportRepository.saveAndFlush(report));
+        } catch (DataIntegrityViolationException exception) {
+            if (alreadyReported(report)) {
+                throw new DuplicateReportException();
+            }
+
+            throw exception;
+        }
     }
 }

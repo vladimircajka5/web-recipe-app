@@ -25,6 +25,7 @@ export class AdminContentReports {
 
   protected readonly decision = signal<'accept' | 'reject' | null>(null);
   protected readonly rejectionReason = signal('');
+  protected readonly removeContent = signal(false);
   protected readonly decisionPending = signal(false);
   protected readonly decisionError = signal<string | null>(null);
 
@@ -68,6 +69,7 @@ protected cancelDecision(): void {
   this.decision.set(null);
   this.rejectionReason.set('');
   this.decisionError.set(null);
+  this.removeContent.set(false);
 }
 
 protected preventCloseWhileSaving(event: Event): void {
@@ -93,8 +95,8 @@ protected confirmDecision(): void {
   this.decisionError.set(null);
 
   const request = action === 'accept'
-    ? this.reportService.acceptReport(id)
-    : this.reportService.rejectReport(id, reason);
+  ? this.reportService.acceptReport(id, this.removeContent())
+  : this.reportService.rejectReport(id, reason);
 
   request.pipe(
     takeUntilDestroyed(this.destroyRef),

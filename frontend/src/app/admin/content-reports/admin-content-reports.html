@@ -156,6 +156,19 @@
           <p>Accept this report?</p>
         }
 
+        @if (detail.recipeId !== null) {
+          <label class="report-removal-option">
+            <input
+              #removeContentInput
+              type="checkbox"
+              [checked]="removeContent()"
+              [disabled]="decisionPending()"
+              (change)="removeContent.set(removeContentInput.checked)"
+            />
+            Remove reported content
+          </label>
+        }
+
         <div class="report-decision-actions">
           <button
             class="report-action-button"

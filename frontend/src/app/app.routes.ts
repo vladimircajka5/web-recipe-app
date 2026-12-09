@@ -28,7 +28,8 @@ export const routes: Routes = [
           './ingredient-category-requests/ingredient-category-requests-module'
         ).then((module) => module.IngredientCategoryRequestsModule),
   },
-  { path: 'admin', loadChildren: () =>
-      import('./admin/classification-management/admin-module').then((module) => module.AdminModule),
+  {
+    path: 'admin',
+    loadChildren: () => import('./admin/admin-module').then((module) => module.AdminModule),
   },
 ];

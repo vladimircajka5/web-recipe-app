@@ -1,0 +1,113 @@
+<section class="reports-page">
+  <h1>Content Reports</h1>
+
+  <label class="report-status-filter">
+    Status
+    <select #statusSelect [value]="query().status ?? ''"
+            (change)="changeStatus(statusSelect.value)">
+      <option value="">All statuses</option>
+      @for (status of statuses; track status) {
+        <option [value]="status">{{ status | titlecase }}</option>
+      }
+    </select>
+  </label>
+
+  @if (reportsRequest.isLoading()) {
+    <p role="status">Loading reports…</p>
+  } @else if (reportsRequest.error()) {
+    <p role="alert">Could not load content reports.</p>
+    <button class="retry-button" type="button" (click)="reportsRequest.reload()">
+      Try again
+    </button>
+  } @else if (reportsRequest.hasValue()) {
+    @let result = reportsRequest.value();
+
+    @for (report of result.content; track report.id) {
+      <article class="report-card">
+        <h2>Report #{{ report.id }} · {{ report.targetType | titlecase }}</h2>
+        <p>Reported by <strong>{{ report.reporterUsername }}</strong></p>
+        <p><strong>{{ report.status | titlecase }}</strong> · {{ report.createdAt | date: 'medium' }}</p>
+        <p>{{ report.reason }}</p>
+        <button
+          class="report-action-button"
+          type="button"
+          [attr.aria-label]="'Open report ' + report.id"
+          (click)="openReport(report.id)"
+        >
+          Open report
+        </button>
+      </article>
+    } @empty {
+      <p>No reports match the selected status.</p>
+    }
+
+    @if (result.totalPages > 1) {
+      <nav class="pagination" aria-label="Report pages">
+        <button type="button" [disabled]="result.page === 0" (click)="goToPage(result.page - 1)">
+          Previous
+        </button>
+        <span aria-live="polite">Page {{ result.page + 1 }} of {{ result.totalPages }}</span>
+        <button type="button" [disabled]="result.page + 1 >= result.totalPages"
+                (click)="goToPage(result.page + 1)">
+          Next
+        </button>
+      </nav>
+    }
+  }
+</section>
+
+<dialog
+  #reportDialog
+  class="report-dialog"
+  aria-labelledby="report-dialog-title"
+  (close)="clearSelectedReport()"
+>
+  <h2 id="report-dialog-title">Report details</h2>
+
+  @if (detailRequest.isLoading()) {
+    <p role="status">Loading report details…</p>
+  } @else if (reportNotFound()) {
+    <p role="alert">This report no longer exists.</p>
+  } @else if (detailRequest.error()) {
+    <p role="alert">Could not load report details.</p>
+    <button class="retry-button" type="button" (click)="detailRequest.reload()">
+      Try again
+    </button>
+  } @else if (detailRequest.hasValue()) {
+    @let detail = detailRequest.value();
+    @let report = detail.report;
+
+    <p><strong>Report #{{ report.id }}</strong> · {{ report.targetType | titlecase }}</p>
+    <p><strong>Reported by:</strong> {{ report.reporterUsername }}</p>
+    <p><strong>{{ report.status | titlecase }}</strong> · {{ report.createdAt | date: 'medium' }}</p>
+    <p class="reported-comment-text"><strong>Reason:</strong> {{ report.reason }}</p>
+
+    <h3>Reported content</h3>
+
+    @if (detail.recipeId !== null) {
+      <p>
+        <a class="back-link" [routerLink]="['/recipes', detail.recipeId]">
+          {{ detail.recipeName }}
+        </a>
+      </p>
+
+      @if (detail.contentAuthorUsername; as author) {
+        <p>By <strong>{{ author }}</strong></p>
+      }
+
+      @if (detail.contentText; as text) {
+        <p class="reported-comment-text">{{ text }}</p>
+      }
+
+      @if (detail.photoUrl; as photoUrl) {
+        <img class="reported-photo" [src]="photoUrl" [alt]="detail.recipeName ?? 'Reported photo'" />
+      }
+    } @else {
+      <p>The reported content is unavailable.</p>
+    }
+  }
+
+  <form class="report-dialog-actions" method="dialog">
+    <button class="report-action-button" type="submit" autofocus>Close</button>
+  </form>
+</dialog>

@@ -78,10 +78,10 @@ public class ReportServiceImpl implements IReportService {
                 .distinct()
                 .toList();
 
-        Map<Long, String> recipeNames = new HashMap<>();
+        Map<Long, Recipe> recipesById = new HashMap<>();
         if (!recipeIds.isEmpty()) {
             for (Recipe recipe : recipeRepository.findAllById(recipeIds)) {
-                recipeNames.put(recipe.getId(), recipe.getName());
+                recipesById.put(recipe.getId(), recipe);
             }
         }
 
@@ -102,12 +102,20 @@ public class ReportServiceImpl implements IReportService {
             Long targetId = report.getTargetId();
 
             if (usesRecipeId(report)) {
-                return new MyReportDto(report, targetId, recipeNames.get(targetId), null, null);
+                Recipe recipe = recipesById.get(targetId);
+                return new MyReportDto(
+                        report,
+                        targetId,
+                        recipe == null ? null : recipe.getName(),
+                        null,
+                        null,
+                        recipe != null && recipe.isPubliclyVisible()
+                );
             }
 
             Comment comment = commentsById.get(targetId);
             if (comment == null) {
-                return new MyReportDto(report, null, null, null, null);
+                return new MyReportDto(report, null, null, null, null, false);
             }
 
             Recipe recipe = comment.getRecipe();
@@ -116,7 +124,8 @@ public class ReportServiceImpl implements IReportService {
                     recipe.getId(),
                     recipe.getName(),
                     comment.getAuthor().getUsername(),
-                    comment.getText()
+                    comment.getText(),
+                    recipe.isPubliclyVisible()
             );
         });
     }
@@ -209,7 +218,8 @@ public class ReportServiceImpl implements IReportService {
                                 recipe.getName(),
                                 recipe.getAuthor().getUsername(),
                                 recipe.getDescription(),
-                                recipe.getMainPhotoUrl()
+                                recipe.getMainPhotoUrl(),
+                                recipe.isPubliclyVisible()
                         ));
 
                 case PHOTO -> recipeRepository.findById(targetId)
@@ -220,7 +230,8 @@ public class ReportServiceImpl implements IReportService {
                                 recipe.getName(),
                                 recipe.getAuthor().getUsername(),
                                 null,
-                                recipe.getMainPhotoUrl()
+                                recipe.getMainPhotoUrl(),
+                                recipe.isPubliclyVisible()
                         ));
 
                 case COMMENT -> commentRepository.findById(targetId)
@@ -230,12 +241,13 @@ public class ReportServiceImpl implements IReportService {
                                 comment.getRecipe().getName(),
                                 comment.getAuthor().getUsername(),
                                 comment.getText(),
-                                null
+                                null,
+                                comment.getRecipe().isPubliclyVisible()
                         ));
         };
 
         return detail.orElseGet(() ->
-                new AdminReportDetailDto(reportDto, null, null, null, null, null)
+                new AdminReportDetailDto(reportDto, null, null, null, null, null, false)
         );
     }
     

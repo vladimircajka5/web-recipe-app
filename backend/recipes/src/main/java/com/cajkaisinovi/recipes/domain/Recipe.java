@@ -180,4 +180,8 @@ public class Recipe {
     public String getOrigin() { return origin; }
 
     public void setOrigin(String origin) { this.origin = origin; }
+
+    public boolean isPubliclyVisible() {
+        return removedAt == null;
+    }
 }

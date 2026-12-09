@@ -108,9 +108,13 @@
 
     @if (detail.recipeId !== null) {
       <p>
-        <a class="back-link" [routerLink]="['/recipes', detail.recipeId]">
-          {{ detail.recipeName }}
-        </a>
+        @if (detail.recipeVisible) {
+          <a class="back-link" [routerLink]="['/recipes', detail.recipeId]">
+            {{ detail.recipeName }}
+          </a>
+        } @else {
+          <strong>{{ detail.recipeName }}</strong> <span> (removed)</span>
+        }
       </p>
 
       @if (detail.contentAuthorUsername; as author) {
@@ -156,7 +160,7 @@
           <p>Accept this report?</p>
         }
 
-        @if (detail.recipeId !== null) {
+       @if (action === 'accept' && detail.recipeId !== null) {
           <label class="report-removal-option">
             <input
               #removeContentInput

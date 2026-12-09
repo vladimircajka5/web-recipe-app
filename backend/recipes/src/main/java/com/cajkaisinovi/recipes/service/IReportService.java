@@ -1,7 +1,10 @@
 package com.cajkaisinovi.recipes.service;
 
 import com.cajkaisinovi.recipes.domain.Report;
+import com.cajkaisinovi.recipes.domain.ReportStatus;
 import com.cajkaisinovi.recipes.domain.User;
+import com.cajkaisinovi.recipes.dto.AdminReportDetailDto;
+import com.cajkaisinovi.recipes.dto.AdminReportDto;
 import com.cajkaisinovi.recipes.dto.MyReportDto;
 
 import java.util.List;
@@ -21,6 +24,10 @@ public interface IReportService {
     Optional<Report> submitRecipePhotoReport(long recipeId, User reporter, String reason);
     
     Optional<Report> submitCommentReport(long commentId, User reporter, String reason);
+
+    Page<AdminReportDto> findReportsForAdministration(ReportStatus status, Pageable pageable);
+
+    Optional<AdminReportDetailDto> findReportForAdministration(Long id);
 
     enum WithdrawalResult {
         WITHDRAWN,

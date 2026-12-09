@@ -40,6 +40,9 @@ public class Report {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    @Column(name = "rejection_reason", columnDefinition = "text")
+    private String rejectionReason;
+
     protected Report() {
     }
 
@@ -78,6 +81,10 @@ public class Report {
 
     public ReportStatus getStatus() {
         return status;
+    }
+
+    public String getRejectionReason() {
+        return rejectionReason;
     }
 
     public LocalDateTime getCreatedAt() {

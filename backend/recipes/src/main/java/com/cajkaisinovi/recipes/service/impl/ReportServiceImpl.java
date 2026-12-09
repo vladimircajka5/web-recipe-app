@@ -10,6 +10,7 @@ import com.cajkaisinovi.recipes.dto.AdminReportDetailDto;
 import com.cajkaisinovi.recipes.dto.AdminReportDto;
 import com.cajkaisinovi.recipes.dto.MyReportDto;
 import com.cajkaisinovi.recipes.exception.DuplicateReportException;
+import com.cajkaisinovi.recipes.exception.ReportDecisionConflictException;
 import com.cajkaisinovi.recipes.repository.CommentRepository;
 import com.cajkaisinovi.recipes.repository.RecipeRepository;
 import com.cajkaisinovi.recipes.repository.ReportRepository;
@@ -136,7 +137,25 @@ public class ReportServiceImpl implements IReportService {
             );
         });
     }
-    
+
+    @Override
+    public Page<AdminReportDto> findReportsForAdministration(ReportStatus status, Pageable pageable) {
+        Page<Report> reports;
+
+        if (status == null) {
+            reports = reportRepository.findAll(pageable);
+        } else {
+            reports = reportRepository.findByStatus(status, pageable);
+        }
+
+        return reports.map(AdminReportDto::new);
+    }
+
+    @Override
+    public Optional<AdminReportDetailDto> findReportForAdministration(Long id) {
+        return reportRepository.findById(id).map(this::toAdminReportDetail);
+    }
+
     @Override
     @Transactional
     public WithdrawalResult withdrawReport(long reportId, Long reporterId) {
@@ -156,21 +175,35 @@ public class ReportServiceImpl implements IReportService {
     }
 
     @Override
-    public Page<AdminReportDto> findReportsForAdministration(ReportStatus status, Pageable pageable) {
-        Page<Report> reports;
-
-        if (status == null) {
-            reports = reportRepository.findAll(pageable);
-        } else {
-            reports = reportRepository.findByStatus(status, pageable);
-        }
-
-        return reports.map(AdminReportDto::new);
+    @Transactional
+    public Optional<AdminReportDto> acceptReport(Long id) {
+        return decideReport(id, ReportStatus.ACCEPTED, null);
     }
 
     @Override
-    public Optional<AdminReportDetailDto> findReportForAdministration(Long id) {
-        return reportRepository.findById(id).map(this::toAdminReportDetail);
+    @Transactional
+    public Optional<AdminReportDto> rejectReport(Long id, String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new IllegalArgumentException("A rejection reason is required.");
+        }
+
+        return decideReport(id, ReportStatus.REJECTED, reason.strip());
+    }
+
+    private Optional<AdminReportDto> decideReport(Long id, ReportStatus status, String rejectionReason) {
+        int updated = reportRepository.updateStatusForDecision(id, ReportStatus.NEW, status, rejectionReason);
+
+        if (updated == 1) {
+            return reportRepository.findById(id).map(AdminReportDto::new);
+        }
+
+        if (reportRepository.existsById(id)) {
+            throw new ReportDecisionConflictException(
+                    "Only new reports can be accepted or rejected."
+            );
+        }
+
+        return Optional.empty();
     }
 
     private AdminReportDetailDto toAdminReportDetail(Report report) {

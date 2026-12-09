@@ -48,4 +48,19 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
 	        @Param("newStatus") ReportStatus newStatus
 	);
 
+	@Modifying
+	@Query("""
+        update Report report
+        set report.status = :newStatus,
+            report.rejectionReason = :rejectionReason
+        where report.id = :reportId
+          and report.status = :currentStatus
+        """)
+	int updateStatusForDecision(
+			@Param("reportId") Long reportId,
+			@Param("currentStatus") ReportStatus currentStatus,
+			@Param("newStatus") ReportStatus newStatus,
+			@Param("rejectionReason") String rejectionReason
+	);
+
 }

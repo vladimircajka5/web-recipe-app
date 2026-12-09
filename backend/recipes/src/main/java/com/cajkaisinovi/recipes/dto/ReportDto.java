@@ -13,6 +13,7 @@ public class ReportDto {
     private final Long targetId;
     private final String reason;
     private final ReportStatus status;
+    private final String rejectionReason;
     private final LocalDateTime createdAt;
 
     public ReportDto(Report report) {
@@ -21,6 +22,7 @@ public class ReportDto {
         this.targetId = report.getTargetId();
         this.reason = report.getReason();
         this.status = report.getStatus();
+        this.rejectionReason = report.getRejectionReason();
         this.createdAt = report.getCreatedAt();
     }
 
@@ -42,6 +44,10 @@ public class ReportDto {
 
     public ReportStatus getStatus() {
         return status;
+    }
+
+    public String getRejectionReason() {
+        return rejectionReason;
     }
 
     public LocalDateTime getCreatedAt() {

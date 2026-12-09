@@ -4,15 +4,21 @@ import com.cajkaisinovi.recipes.domain.ReportStatus;
 import com.cajkaisinovi.recipes.dto.AdminReportDetailDto;
 import com.cajkaisinovi.recipes.dto.AdminReportDto;
 import com.cajkaisinovi.recipes.dto.PageResponseDto;
+import com.cajkaisinovi.recipes.dto.RejectReportDto;
+import com.cajkaisinovi.recipes.exception.ReportDecisionConflictException;
 import com.cajkaisinovi.recipes.service.IReportService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/admin/reports")
@@ -42,5 +48,20 @@ public class AdminReportController {
     @GetMapping("/{id}")
     public ResponseEntity<AdminReportDetailDto> getReport(@PathVariable("id") Long id) {
         return ResponseEntity.of(reportService.findReportForAdministration(id));
+    }
+
+    @PatchMapping("/{id}/accept")
+    public ResponseEntity<AdminReportDto> acceptReport(@PathVariable("id") Long id) {
+        return ResponseEntity.of(reportService.acceptReport(id));
+    }
+
+    @PatchMapping("/{id}/reject")
+    public ResponseEntity<AdminReportDto> rejectReport(@PathVariable("id") Long id, @Valid @RequestBody RejectReportDto request) {
+        return ResponseEntity.of(reportService.rejectReport(id, request.rejectionReason()));
+    }
+
+    @ExceptionHandler(ReportDecisionConflictException.class)
+    public ResponseEntity<Map<String, String>> handleDecisionConflict(ReportDecisionConflictException exception) {
+        return new ResponseEntity<Map<String, String>>(Map.of("message", exception.getMessage()), HttpStatus.CONFLICT);
     }
 }

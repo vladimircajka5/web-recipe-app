@@ -3,6 +3,7 @@ package com.cajkaisinovi.recipes.service.impl;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -17,6 +18,8 @@ import com.cajkaisinovi.recipes.domain.User;
 import com.cajkaisinovi.recipes.dto.CreateIngredientCategoryRequestDto;
 import com.cajkaisinovi.recipes.dto.IngredientCategoryRequestDto;
 import com.cajkaisinovi.recipes.dto.SuggestAlternativeCategoryDto;
+import com.cajkaisinovi.recipes.event.CategoryRequestDecisionEvent;
+import com.cajkaisinovi.recipes.event.CategoryRequestSubmittedEvent;
 import com.cajkaisinovi.recipes.exception.CategoryRequestConflictException;
 import com.cajkaisinovi.recipes.repository.IngredientCategoryRepository;
 import com.cajkaisinovi.recipes.repository.IngredientCategoryRequestRepository;
@@ -31,6 +34,9 @@ public class IngredientCategoryRequestServiceImpl
 	
 	@Autowired
 	private IngredientCategoryRepository ingredientCategoryRepository;
+	
+	@Autowired
+	private ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional
@@ -55,7 +61,11 @@ public class IngredientCategoryRequestServiceImpl
 
         IngredientCategoryRequest saved = requestRepository.save(request);
 
-        return new IngredientCategoryRequestDto(saved);
+        IngredientCategoryRequestDto response = new IngredientCategoryRequestDto(saved);
+
+        eventPublisher.publishEvent(new CategoryRequestSubmittedEvent(response));
+
+        return response;
     }
 
     @Override
@@ -124,7 +134,7 @@ public class IngredientCategoryRequestServiceImpl
         request.approve(category, administrator);
         requestRepository.saveAndFlush(request);
 
-        return Optional.of(new IngredientCategoryRequestDto(request));
+        return Optional.of(publishDecisionEvent(request));
     }
     
     @Override
@@ -132,12 +142,12 @@ public class IngredientCategoryRequestServiceImpl
     @Transactional
     public Optional<IngredientCategoryRequestDto> rejectRequest(Long requestId, User administrator) {
 
-        return requestRepository.findByIdForUpdate(requestId)
-                .map(request -> { 
-                	request.reject(administrator);
+    	return requestRepository.findByIdForUpdate(requestId)
+                .map(request -> {
+                    request.reject(administrator);
                     requestRepository.saveAndFlush(request);
 
-                    return new IngredientCategoryRequestDto(request);
+                    return publishDecisionEvent(request);
                 });
     }
     
@@ -169,6 +179,15 @@ public class IngredientCategoryRequestServiceImpl
 
         requestRepository.saveAndFlush(request);
 
-        return Optional.of(new IngredientCategoryRequestDto(request));
+        return Optional.of(publishDecisionEvent(request));
+    }
+    
+    private IngredientCategoryRequestDto publishDecisionEvent(IngredientCategoryRequest request) {
+
+        IngredientCategoryRequestDto response = new IngredientCategoryRequestDto(request);
+
+        eventPublisher.publishEvent(new CategoryRequestDecisionEvent(response));
+
+        return response;
     }
 }

@@ -63,3 +63,7 @@
   font-weight: 600;
   cursor: pointer;
 }
+
+.request-refresh {
+  margin-bottom: 1.5rem;
+}

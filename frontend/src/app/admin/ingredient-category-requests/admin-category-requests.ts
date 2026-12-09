@@ -3,19 +3,19 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component,ElementRef,computed,inject,signal,viewChild, DestroyRef, } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { finalize } from 'rxjs';
+import { finalize, type Observable } from 'rxjs';
+import { FormField, disabled, form, maxLength, required, } from '@angular/forms/signals';
 
-import type { IngredientCategoryRequestStatus,
+import type { IngredientCategoryRequestDto, IngredientCategoryRequestStatus, 
 } from '../../ingredient-category-requests/ingredient-category-request-model';
-import type { AdminIngredientCategoryRequestQuery,
-} from './admin-ingredient-category-request.model';
+import type { AdminIngredientCategoryRequestQuery, } from './admin-ingredient-category-request.model';
 import { AdminIngredientCategoryRequestService } from './admin-ingredient-category-request.service';
 
-type DecisionAction = 'approve' | 'reject';
+type DecisionAction = 'approve' | 'reject' | 'alternative';
 
 @Component({
   selector: 'app-admin-category-requests',
-  imports: [RouterLink, DatePipe, TitleCasePipe],
+  imports: [RouterLink, DatePipe, TitleCasePipe, FormField],
   templateUrl: './admin-category-requests.html',
   styleUrl: './admin-category-requests.css',
 })
@@ -29,6 +29,28 @@ export class AdminCategoryRequests {
   protected readonly decisionMessage = signal<string | null>(null);
 
   private readonly requestService = inject(AdminIngredientCategoryRequestService);
+
+  protected readonly categoriesRequest = this.requestService.loadCategories();
+
+  protected readonly canSuggestAlternative = computed(() =>
+    !this.categoriesRequest.isLoading() &&
+    !this.categoriesRequest.error() &&
+    this.categoriesRequest.hasValue() &&
+    this.categoriesRequest.value().length > 0,
+  );
+
+  private readonly alternativeModel = signal({
+    categoryId: '',
+    comment: '',
+  });
+
+  protected readonly alternativeForm = form(this.alternativeModel, 
+    (path)=> {
+      required(path.categoryId, {message: 'Chose an existing category.',});
+      maxLength(path.comment, 2000, {message: 'Comment must not exceed 2000 characters.',});
+      disabled(path.categoryId, () => this.pending() || this.categoriesRequest.isLoading(),);
+      disabled(path.comment, () => this.pending());
+  });
 
   private readonly requestDialog = viewChild.required<ElementRef<HTMLDialogElement>>('requestDialog');
 
@@ -44,6 +66,7 @@ export class AdminCategoryRequests {
     { value: 'PENDING', label: 'Pending' },
     { value: 'APPROVED', label: 'Approved' },
     { value: 'REJECTED', label: 'Rejected' },
+    { value: 'ALTERNATIVE_SUGGESTED', label: 'Alternative suggested' },
   ];
 
   protected readonly columns: {
@@ -162,6 +185,7 @@ export class AdminCategoryRequests {
     }
 
     this.confirmation.set(null);
+    this.alternativeForm().reset({ categoryId: '', comment: '' });
     this.decisionError.set(null);
     this.decisionMessage.set(null);
     this.selectedRequestId.set(id);
@@ -176,6 +200,7 @@ export class AdminCategoryRequests {
     this.requestDialog().nativeElement.close();
     this.selectedRequestId.set(null);
     this.confirmation.set(null);
+    this.alternativeForm().reset({ categoryId: '', comment: '' });
     this.decisionError.set(null);
     this.decisionMessage.set(null);
   }
@@ -195,6 +220,12 @@ export class AdminCategoryRequests {
 
     this.decisionError.set(null);
     this.decisionMessage.set(null);
+
+    if (action === 'alternative') {
+      this.alternativeForm().reset({ categoryId: '', comment: '' });
+      this.categoriesRequest.reload();
+    }
+
     this.confirmation.set(action);
   }
 
@@ -206,7 +237,9 @@ export class AdminCategoryRequests {
     this.confirmation.set(null);
   }
 
-  protected confirmDecision(): void {
+  protected confirmDecision(event: Event): void {
+    event.preventDefault();
+
     const action = this.confirmation();
     const id = this.selectedRequestId();
 
@@ -226,56 +259,106 @@ export class AdminCategoryRequests {
       return;
     }
 
+    let operation: Observable<IngredientCategoryRequestDto>;
+
+  if (action === 'alternative') {
+    this.alternativeForm.categoryId().markAsTouched();
+    this.alternativeForm.comment().markAsTouched();
+
+    if (
+      !this.alternativeForm().valid() ||
+      !this.canSuggestAlternative() ||
+      !this.categoriesRequest.hasValue()
+    ) {
+      return;
+    }
+
+    const values = this.alternativeModel();
+
+    const category = this.categoriesRequest.value().find(
+      (item) => String(item.id) === values.categoryId,
+    );
+
+    if (!category) {
+      this.decisionError.set(
+        'The selected category is no longer available. Choose another category.',
+      );
+      this.categoriesRequest.reload();
+      return;
+    }
+
+      operation = this.requestService.suggestAlternative(id, {
+        categoryId: category.id,
+        comment: values.comment.trim() || null,
+      });
+    } else {
+      operation = action === 'approve'
+        ? this.requestService.approveRequest(id)
+        : this.requestService.rejectRequest(id);
+    }
+
     this.pending.set(true);
     this.decisionError.set(null);
     this.decisionMessage.set(null);
 
-    const operation = action === 'approve'
-      ? this.requestService.approveRequest(id)
-      : this.requestService.rejectRequest(id);
-
     operation
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.pending.set(false)),
-      )
-      .subscribe({
-        next: (saved) => {
-          this.confirmation.set(null);
+    .pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.pending.set(false)),
+    )
+    .subscribe({
+      next: (saved) => {
+        this.confirmation.set(null);
 
+        if (saved.status === 'APPROVED') {
           this.decisionMessage.set(
-            saved.status === 'APPROVED'
-              ? `Request #${saved.id} was accepted. Category "${saved.createdCategoryName}" was created.`
-              : `Request #${saved.id} was rejected.`,
+            `Request #${saved.id} was accepted. Category "${saved.createdCategoryName}" was created.`,
           );
+        } else if (saved.status === 'REJECTED') {
+          this.decisionMessage.set(
+            `Request #${saved.id} was rejected.`,
+          );
+        } else if (saved.status === 'ALTERNATIVE_SUGGESTED') {
+          this.decisionMessage.set(
+            `Alternative category "${saved.alternativeCategoryName}" was suggested.`,
+          );
+        } else {
+          this.decisionMessage.set('The request was updated.');
+        }
 
-          this.detailsRequest.reload();
-          this.refreshList();
-        },
-        error: (error: HttpErrorResponse) => {
+        this.detailsRequest.reload();
+        this.refreshList();
+      },
+      error: (error: HttpErrorResponse) => {
+        if (action !== 'alternative') {
           this.confirmation.set(null);
+        }
 
-          if (error.status === 401) {
-            this.decisionError.set('Sign in again to process this request.');
-          } else if (error.status === 403) {
-            this.decisionError.set(
-              'You do not have permission to process this request.',
-            );
-          } else if (
-            [404, 409].includes(error.status) &&
-            typeof error.error?.message === 'string'
-          ) {
-            this.decisionError.set(error.error.message);
-          } else {
-            this.decisionError.set(
-              'Could not save the decision. Reload the request before trying again.',
-            );
-          }
+        if (error.status === 401) {
+          this.decisionError.set('Sign in again to process this request.');
+        } else if (error.status === 403) {
+          this.decisionError.set(
+            'You do not have permission to process this request.',
+          );
+        } else if (
+          [400, 404, 409].includes(error.status) &&
+          typeof error.error?.message === 'string'
+        ) {
+          this.decisionError.set(error.error.message);
+        } else {
+          this.decisionError.set(
+            'Could not save the decision. Reload the request before trying again.',
+          );
+        }
 
-          this.detailsRequest.reload();
-          this.refreshList();
-        },
-      });
+        if (action === 'alternative' && error.status === 409) {
+          this.categoriesRequest.reload();
+        }
+
+        this.detailsRequest.reload();
+        this.refreshList();
+      },
+    });
   }
 
   private refreshList(): void {

@@ -227,3 +227,39 @@ tbody tr:last-child td {
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+
+.alternative-form {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.alternative-form p {
+  margin: 0;
+}
+
+.alternative-form select,
+.alternative-form textarea {
+  width: 100%;
+}
+
+.alternative-form textarea {
+  box-sizing: border-box;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  resize: vertical;
+}
+
+.alternative-form textarea:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.form-error {
+  color: var(--color-accent);
+  font-size: 0.9rem;
+}

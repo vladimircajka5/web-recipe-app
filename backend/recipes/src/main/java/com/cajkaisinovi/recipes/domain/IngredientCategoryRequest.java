@@ -63,6 +63,14 @@ public class IngredientCategoryRequest {
 	@Column(name = "decided_at")
 	private LocalDateTime decidedAt;
 	
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "alternative_category_id")
+	private IngredientCategory alternativeCategory;
+	
+	@Size(max = 2000)
+	@Column(name = "alternative_comment", length = 2000)
+	private String alternativeComment;
+	
 	protected IngredientCategoryRequest() {}
 	
 	public IngredientCategoryRequest(User requester, String elementName, String suggestedName, String explanation) {
@@ -118,6 +126,14 @@ public class IngredientCategoryRequest {
 	    return decidedAt;
 	}
 	
+	public IngredientCategory getAlternativeCategory() {
+	    return alternativeCategory;
+	}
+
+	public String getAlternativeComment() {
+	    return alternativeComment;
+	}
+	
 	public void approve(IngredientCategory category, User administrator) {
 		ensurePending();
 		
@@ -142,6 +158,26 @@ public class IngredientCategoryRequest {
 		this.decidedBy = administrator;
 		this.decidedAt = LocalDateTime.now();
 		this.status = IngredientCategoryRequestStatus.REJECTED;
+	}
+	
+	public void suggestAlternative(IngredientCategory category, String comment, User administrator) {
+	    ensurePending();
+
+	    if (category == null || administrator == null) {
+	        throw new IllegalArgumentException("Category and administrator are required.");
+	    }
+
+	    if (category.getId() == null) {
+	        throw new IllegalArgumentException("An existing ingredient category is required.");
+	    }
+
+	    this.alternativeCategory = category;
+	    this.alternativeComment = comment == null || comment.isBlank() ? null : comment.strip();
+
+	    this.createdCategory = null;
+	    this.decidedBy = administrator;
+	    this.decidedAt = LocalDateTime.now();
+	    this.status = IngredientCategoryRequestStatus.ALTERNATIVE_SUGGESTED;
 	}
 	
 	private void ensurePending() {

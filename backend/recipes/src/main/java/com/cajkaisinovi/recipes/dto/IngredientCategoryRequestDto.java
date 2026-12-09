@@ -22,6 +22,9 @@ public class IngredientCategoryRequestDto {
     private final Long decidedById;
     private final String decidedByUsername;
     private final LocalDateTime decidedAt;
+    private final Long alternativeCategoryId;
+    private final String alternativeCategoryName;
+    private final String alternativeComment;
 
     public IngredientCategoryRequestDto(IngredientCategoryRequest request) {
         this.id = request.getId();
@@ -39,9 +42,14 @@ public class IngredientCategoryRequestDto {
         this.createdCategoryId = category == null ? null : category.getId();
         this.createdCategoryName = category == null ? null : category.getName();
         this.decidedById = administrator == null ? null : administrator.getId();
-        this.decidedByUsername =
-                administrator == null ? null : administrator.getUsername();
+        this.decidedByUsername = administrator == null ? null : administrator.getUsername();
         this.decidedAt = request.getDecidedAt();
+        
+        IngredientCategory alternative = request.getAlternativeCategory();
+
+        this.alternativeCategoryId = alternative == null ? null : alternative.getId();
+        this.alternativeCategoryName = alternative == null ? null : alternative.getName();
+        this.alternativeComment = request.getAlternativeComment();
     }
 
     public Long getId() {
@@ -94,5 +102,17 @@ public class IngredientCategoryRequestDto {
 
     public LocalDateTime getDecidedAt() {
         return decidedAt;
+    }
+    
+    public Long getAlternativeCategoryId() {
+        return alternativeCategoryId;
+    }
+
+    public String getAlternativeCategoryName() {
+        return alternativeCategoryName;
+    }
+
+    public String getAlternativeComment() {
+        return alternativeComment;
     }
 }

@@ -33,6 +33,15 @@
     <div class="request-detail-card">
       <h1>Category request #{{ details.id }}</h1>
 
+      <button
+        class="action-button request-refresh"
+        type="button"
+        [disabled]="request.isLoading()"
+        (click)="request.reload()"
+      >
+        Refresh request
+      </button>
+
       <dl class="request-details">
         <div class="detail-row">
           <dt>Ingredient or element</dt>
@@ -63,8 +72,34 @@
 
         <div class="detail-row">
           <dt>Status</dt>
-          <dd>{{ details.status | titlecase }}</dd>
+          <dd>{{ details.status.replaceAll('_', ' ') | titlecase }}</dd>
         </div>
+
+
+        @if (details.alternativeCategoryId !== null) {
+          <div class="detail-row">
+            <dt>Alternative category suggested by administrator</dt>
+            <dd>{{ details.alternativeCategoryName }}</dd>
+          </div>
+
+          <div class="detail-row">
+            <dt>Administrator comment</dt>
+            <dd class="explanation">
+              {{ details.alternativeComment || 'No comment provided.' }}
+            </dd>
+          </div>
+
+          <div class="detail-row">
+            <dt>Decided by</dt>
+            <dd>{{ details.decidedByUsername }}</dd>
+          </div>
+
+          <div class="detail-row">
+            <dt>Decision date</dt>
+            <dd>{{ details.decidedAt | date: 'medium' }}</dd>
+          </div>
+        }
+        
       </dl>
     </div>
   } @else {

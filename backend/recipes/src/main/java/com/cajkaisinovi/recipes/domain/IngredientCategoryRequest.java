@@ -160,6 +160,26 @@ public class IngredientCategoryRequest {
 		this.status = IngredientCategoryRequestStatus.REJECTED;
 	}
 	
+	public void suggestAlternative(IngredientCategory category, String comment, User administrator) {
+	    ensurePending();
+
+	    if (category == null || administrator == null) {
+	        throw new IllegalArgumentException("Category and administrator are required.");
+	    }
+
+	    if (category.getId() == null) {
+	        throw new IllegalArgumentException("An existing ingredient category is required.");
+	    }
+
+	    this.alternativeCategory = category;
+	    this.alternativeComment = comment == null || comment.isBlank() ? null : comment.strip();
+
+	    this.createdCategory = null;
+	    this.decidedBy = administrator;
+	    this.decidedAt = LocalDateTime.now();
+	    this.status = IngredientCategoryRequestStatus.ALTERNATIVE_SUGGESTED;
+	}
+	
 	private void ensurePending() {
 		if(this.status != IngredientCategoryRequestStatus.PENDING) {
 			 throw new CategoryRequestConflictException("This category request has already been processed.");

@@ -1,0 +1,46 @@
+package com.cajkaisinovi.recipes.controller;
+
+import com.cajkaisinovi.recipes.domain.ReportStatus;
+import com.cajkaisinovi.recipes.dto.AdminReportDetailDto;
+import com.cajkaisinovi.recipes.dto.AdminReportDto;
+import com.cajkaisinovi.recipes.dto.PageResponseDto;
+import com.cajkaisinovi.recipes.service.IReportService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/admin/reports")
+@PreAuthorize("hasRole('ADMIN')")
+public class AdminReportController {
+
+    @Autowired
+    private IReportService reportService;
+
+    @GetMapping
+    public ResponseEntity<PageResponseDto<AdminReportDto>> getReports(
+            @RequestParam(name = "status", required = false) ReportStatus status,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "10") int size) {
+
+        if (page < 0 || size < 1 || size > 100 || (long) page * size > Integer.MAX_VALUE) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        Sort sort = Sort.by(Sort.Direction.DESC, "createdAt", "id");
+        Pageable pageable = PageRequest.of(page, size, sort);
+        Page<AdminReportDto> reports = reportService.findReportsForAdministration(status, pageable);
+
+        return ResponseEntity.ok(new PageResponseDto<>(reports));
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<AdminReportDetailDto> getReport(@PathVariable("id") Long id) {
+        return ResponseEntity.of(reportService.findReportForAdministration(id));
+    }
+}

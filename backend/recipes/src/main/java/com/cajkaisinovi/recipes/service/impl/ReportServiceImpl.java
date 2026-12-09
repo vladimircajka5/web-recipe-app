@@ -6,6 +6,8 @@ import com.cajkaisinovi.recipes.domain.Report;
 import com.cajkaisinovi.recipes.domain.ReportStatus;
 import com.cajkaisinovi.recipes.domain.ReportTargetType;
 import com.cajkaisinovi.recipes.domain.User;
+import com.cajkaisinovi.recipes.dto.AdminReportDetailDto;
+import com.cajkaisinovi.recipes.dto.AdminReportDto;
 import com.cajkaisinovi.recipes.dto.MyReportDto;
 import com.cajkaisinovi.recipes.exception.DuplicateReportException;
 import com.cajkaisinovi.recipes.repository.CommentRepository;
@@ -19,6 +21,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.util.HashMap;
 import java.util.List;
@@ -150,6 +153,67 @@ public class ReportServiceImpl implements IReportService {
         }
 
         return WithdrawalResult.NOT_FOUND;
+    }
+
+    @Override
+    public Page<AdminReportDto> findReportsForAdministration(ReportStatus status, Pageable pageable) {
+        Page<Report> reports;
+
+        if (status == null) {
+            reports = reportRepository.findAll(pageable);
+        } else {
+            reports = reportRepository.findByStatus(status, pageable);
+        }
+
+        return reports.map(AdminReportDto::new);
+    }
+
+    @Override
+    public Optional<AdminReportDetailDto> findReportForAdministration(Long id) {
+        return reportRepository.findById(id).map(this::toAdminReportDetail);
+    }
+
+    private AdminReportDetailDto toAdminReportDetail(Report report) {
+        AdminReportDto reportDto = new AdminReportDto(report);
+        Long targetId = report.getTargetId();
+
+        Optional<AdminReportDetailDto> detail =
+                switch (report.getTargetType()) {
+                case RECIPE -> recipeRepository.findById(targetId)
+                        .map(recipe -> new AdminReportDetailDto(
+                                reportDto,
+                                recipe.getId(),
+                                recipe.getName(),
+                                recipe.getAuthor().getUsername(),
+                                recipe.getDescription(),
+                                recipe.getMainPhotoUrl()
+                        ));
+
+                case PHOTO -> recipeRepository.findById(targetId)
+                        .filter(recipe -> StringUtils.hasText(recipe.getMainPhotoUrl()))
+                        .map(recipe -> new AdminReportDetailDto(
+                                reportDto,
+                                recipe.getId(),
+                                recipe.getName(),
+                                recipe.getAuthor().getUsername(),
+                                null,
+                                recipe.getMainPhotoUrl()
+                        ));
+
+                case COMMENT -> commentRepository.findById(targetId)
+                        .map(comment -> new AdminReportDetailDto(
+                                reportDto,
+                                comment.getRecipe().getId(),
+                                comment.getRecipe().getName(),
+                                comment.getAuthor().getUsername(),
+                                comment.getText(),
+                                null
+                        ));
+        };
+
+        return detail.orElseGet(() ->
+                new AdminReportDetailDto(reportDto, null, null, null, null, null)
+        );
     }
     
     private boolean alreadyReported(Report report) {

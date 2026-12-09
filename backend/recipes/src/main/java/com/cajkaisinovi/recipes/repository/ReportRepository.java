@@ -5,9 +5,11 @@ import com.cajkaisinovi.recipes.domain.ReportStatus;
 import com.cajkaisinovi.recipes.domain.ReportTargetType;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -17,6 +19,17 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
 	boolean existsByReporter_IdAndTargetTypeAndTargetId(Long reporterId, ReportTargetType targetType, Long targetId);
 	
 	Page<Report> findByReporter_Id(Long reporterId, Pageable pageable);
+
+	@Override
+	@EntityGraph(attributePaths = "reporter")
+	Page<Report> findAll(Pageable pageable);
+
+	@EntityGraph(attributePaths = "reporter")
+	Page<Report> findByStatus(ReportStatus status, Pageable pageable);
+
+	@Override
+	@EntityGraph(attributePaths = "reporter")
+    Optional<Report> findById(Long id);
 	
 	boolean existsByIdAndReporter_Id(Long id, Long reporterId);
 	
@@ -34,4 +47,5 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
 	        @Param("currentStatus") ReportStatus currentStatus,
 	        @Param("newStatus") ReportStatus newStatus
 	);
+
 }

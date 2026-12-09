@@ -1,5 +1,5 @@
 export type ReportTargetType = 'RECIPE' | 'COMMENT' | 'PHOTO';
-export type ReportStatus = 'NEW' | 'WITHDRAWN';
+export type ReportStatus = 'NEW' | 'ACCEPTED' | 'REJECTED' | 'WITHDRAWN';
 
 export interface CreateReportData {
   reason: string;
@@ -12,6 +12,7 @@ export interface ReportDto {
   reason: string;
   status: ReportStatus;
   createdAt: string;
+  rejectionReason: string | null;
 }
 
 export interface MyReportDto extends ReportDto {

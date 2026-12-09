@@ -68,3 +68,15 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+.report-removal-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block: 1rem;
+}
+
+.report-removal-option input {
+  margin: 0;
+  accent-color: var(--color-accent);
+}

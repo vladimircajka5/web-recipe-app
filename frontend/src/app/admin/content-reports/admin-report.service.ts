@@ -39,13 +39,15 @@ export class AdminReportService {
     });
   }
 
-  acceptReport(id: number) {
-    return this.http.patch<AdminReportDto>(`${this.baseUrl}/${id}/accept`, null);
+  acceptReport(id: number, removeContent: boolean) {
+    return this.http.patch<AdminReportDto>(`${this.baseUrl}/${id}/accept`, {
+      removeContent,
+    });
   }
 
   rejectReport(id: number, rejectionReason: string) {
-    return this.http.patch<AdminReportDto>(`${this.baseUrl}/${id}/reject`, {
-      rejectionReason,
-    });
+      return this.http.patch<AdminReportDto>(`${this.baseUrl}/${id}/reject`, {
+        rejectionReason,
+      });
+    }
   }
-}

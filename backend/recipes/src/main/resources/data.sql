@@ -435,6 +435,7 @@ CROSS JOIN app_users author
 WHERE r.author_id = author.id
   AND author.username = photo.author_name
   AND r.name = photo.recipe_name
-  AND r.main_photo_url IS NULL;
+  AND r.main_photo_url IS NULL
+  AND r.main_photo_removed_at IS NULL;
 
 COMMIT;

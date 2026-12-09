@@ -24,7 +24,7 @@ public class CommentServiceImpl implements ICommentService {
 
     @Override
     public Optional<List<CommentDto>> findRecipeComments(long recipeId) {
-        if (!recipeRepository.existsById(recipeId)) {
+        if (!recipeRepository.existsByIdAndRemovedAtIsNull(recipeId)) {
             return Optional.empty();
         }
 
@@ -39,7 +39,7 @@ public class CommentServiceImpl implements ICommentService {
 
     @Override
     public Optional<CommentDto> createComment(long recipeId, User author, String text) {
-        return recipeRepository.findById(recipeId)
+        return recipeRepository.findByIdAndRemovedAtIsNull(recipeId)
                 .map(recipe -> {
                     Comment comment = new Comment(recipe, author, text.strip());
                     return new CommentDto(commentRepository.save(comment));

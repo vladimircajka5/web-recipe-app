@@ -41,12 +41,12 @@ public class RecipeServiceImpl implements IRecipeService {
     public Page<RecipeCardDto> getAll(Pageable pageable) {
         Pageable sortedPage = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by("id"));
 
-        return recipeRepository.findAll(sortedPage).map(this::toCardDto);
+        return recipeRepository.findAllByRemovedAtIsNull(sortedPage).map(this::toCardDto);
     }
 
     @Override
     public RecipeDetailDto findById(Long recipeId) {
-        Optional<Recipe> found = recipeRepository.findById(recipeId);
+        Optional<Recipe> found = recipeRepository.findByIdAndRemovedAtIsNull(recipeId);
         if (found.isEmpty()) {
             return null;
         }
@@ -61,7 +61,7 @@ public class RecipeServiceImpl implements IRecipeService {
         }
 
         List<RecipeDetailDto> recipes = new ArrayList<>();
-        for (Recipe recipe : recipeRepository.findByAuthorId(userId)) {
+        for (Recipe recipe : recipeRepository.findByAuthorIdAndRemovedAtIsNull(userId)) {
             recipes.add(toDetailDto(recipe));
         }
         return recipes;
@@ -71,7 +71,7 @@ public class RecipeServiceImpl implements IRecipeService {
     public Page<RecipeCardDto> getNewest(Pageable pageable) {
         Sort newestFirst = Sort.by(Sort.Direction.DESC, "creationDate", "id");
         Pageable sortedPage = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), newestFirst);
-        return recipeRepository.findAll(sortedPage).map(this::toCardDto);
+        return recipeRepository.findAllByRemovedAtIsNull(sortedPage).map(this::toCardDto);
     }
 
     @Override

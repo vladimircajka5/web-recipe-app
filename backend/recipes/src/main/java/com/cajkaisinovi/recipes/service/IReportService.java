@@ -29,9 +29,9 @@ public interface IReportService {
 
     Optional<AdminReportDetailDto> findReportForAdministration(Long id);
 
-    Optional<AdminReportDto> acceptReport(Long id);
-
     Optional<AdminReportDto> rejectReport(Long id, String reason);
+
+    Optional<AdminReportDto> acceptReport(Long id, boolean removeContent);
 
     enum WithdrawalResult {
         WITHDRAWN,

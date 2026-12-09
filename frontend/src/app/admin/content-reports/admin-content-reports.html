@@ -1,10 +1,10 @@
 <section class="reports-page">
   <h1>Content Reports</h1>
 
-  <label class="report-status-filter">
-    Status
+  <div class="report-status-filter">
     <select
       #statusSelect
+      aria-label="Filter reports by status"
       [value]="query().status ?? ''"
       (change)="changeStatus(statusSelect.value)"
     >
@@ -13,7 +13,7 @@
         <option [value]="status">{{ status | titlecase }}</option>
       }
     </select>
-  </label>
+  </div>
 
   @if (reportsRequest.isLoading()) {
     <p role="status">Loading reports…</p>

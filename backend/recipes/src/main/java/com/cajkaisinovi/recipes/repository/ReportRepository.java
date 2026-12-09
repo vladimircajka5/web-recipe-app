@@ -20,6 +20,8 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
 	
 	Page<Report> findByReporter_Id(Long reporterId, Pageable pageable);
 
+	Page<Report> findByReporter_IdAndStatus(Long reporterId, ReportStatus status, Pageable pageable);
+
 	@Override
 	@EntityGraph(attributePaths = "reporter")
 	Page<Report> findAll(Pageable pageable);

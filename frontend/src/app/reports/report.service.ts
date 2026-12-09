@@ -3,7 +3,7 @@ import { Injectable, inject, type Signal } from '@angular/core';
 import type { Observable } from 'rxjs';
 
 import { environment } from '../../env/environment';
-import type { CreateReportData, ReportDto, MyReportDto, ReportTargetType } from './report.model';
+import type { CreateReportData, ReportDto, MyReportDto, ReportTargetType, MyReportsQuery } from './report.model';
 import { PageResponse } from "../shared/page-response"
 
 @Injectable({ providedIn: 'root' })
@@ -24,11 +24,20 @@ export class ReportService {
     return this.http.post<ReportDto>(`${environment.apiHost}${path}`, data);
   }
 
-  loadMyReports(page: Signal<number>, size = 10) {
-    return httpResource<PageResponse<MyReportDto>>(() => ({
+  loadMyReports(query: Signal<MyReportsQuery>, size = 10) {
+    return httpResource<PageResponse<MyReportDto>>(() => {
+      const { page, status } = query();
+      const params: Record<string, string | number> = { page, size };
+
+      if (status !== null) {
+        params['status'] = status;
+      }
+
+      return {
         url: `${environment.apiHost}/api/reports/me`,
-        params: { page: page(), size },
-    }));
+        params,
+      };
+    });
   }
 
   withdrawReport(reportId: number): Observable<void> {

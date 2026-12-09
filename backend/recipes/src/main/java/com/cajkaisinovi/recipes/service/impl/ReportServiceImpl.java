@@ -69,8 +69,14 @@ public class ReportServiceImpl implements IReportService {
     }
     
     @Override
-    public Page<MyReportDto> findMyReports(Long reporterId, Pageable pageable) {
-        Page<Report> reports = reportRepository.findByReporter_Id(reporterId, pageable);
+    public Page<MyReportDto> findMyReports(Long reporterId, ReportStatus status, Pageable pageable) {
+        Page<Report> reports;
+
+        if (status == null) {
+            reports = reportRepository.findByReporter_Id(reporterId, pageable);
+        } else {
+            reports = reportRepository.findByReporter_IdAndStatus(reporterId, status, pageable);
+        }
 
         List<Long> recipeIds = reports.getContent().stream()
                 .filter(this::usesRecipeId)

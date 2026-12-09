@@ -3,8 +3,11 @@
 
   <label class="report-status-filter">
     Status
-    <select #statusSelect [value]="query().status ?? ''"
-            (change)="changeStatus(statusSelect.value)">
+    <select
+      #statusSelect
+      [value]="query().status ?? ''"
+      (change)="changeStatus(statusSelect.value)"
+    >
       <option value="">All statuses</option>
       @for (status of statuses; track status) {
         <option [value]="status">{{ status | titlecase }}</option>
@@ -26,8 +29,12 @@
       <article class="report-card">
         <h2>Report #{{ report.id }} · {{ report.targetType | titlecase }}</h2>
         <p>Reported by <strong>{{ report.reporterUsername }}</strong></p>
-        <p><strong>{{ report.status | titlecase }}</strong> · {{ report.createdAt | date: 'medium' }}</p>
+        <p>
+          <strong>{{ report.status | titlecase }}</strong>
+          · {{ report.createdAt | date: 'medium' }}
+        </p>
         <p>{{ report.reason }}</p>
+
         <button
           class="report-action-button"
           type="button"
@@ -43,12 +50,19 @@
 
     @if (result.totalPages > 1) {
       <nav class="pagination" aria-label="Report pages">
-        <button type="button" [disabled]="result.page === 0" (click)="goToPage(result.page - 1)">
+        <button
+          type="button"
+          [disabled]="result.page === 0"
+          (click)="goToPage(result.page - 1)"
+        >
           Previous
         </button>
         <span aria-live="polite">Page {{ result.page + 1 }} of {{ result.totalPages }}</span>
-        <button type="button" [disabled]="result.page + 1 >= result.totalPages"
-                (click)="goToPage(result.page + 1)">
+        <button
+          type="button"
+          [disabled]="result.page + 1 >= result.totalPages"
+          (click)="goToPage(result.page + 1)"
+        >
           Next
         </button>
       </nav>
@@ -60,9 +74,14 @@
   #reportDialog
   class="report-dialog"
   aria-labelledby="report-dialog-title"
+  (cancel)="preventCloseWhileSaving($event)"
   (close)="clearSelectedReport()"
 >
   <h2 id="report-dialog-title">Report details</h2>
+
+  @if (decisionError(); as message) {
+    <p role="alert">{{ message }}</p>
+  }
 
   @if (detailRequest.isLoading()) {
     <p role="status">Loading report details…</p>
@@ -79,7 +98,10 @@
 
     <p><strong>Report #{{ report.id }}</strong> · {{ report.targetType | titlecase }}</p>
     <p><strong>Reported by:</strong> {{ report.reporterUsername }}</p>
-    <p><strong>{{ report.status | titlecase }}</strong> · {{ report.createdAt | date: 'medium' }}</p>
+    <p>
+      <strong>{{ report.status | titlecase }}</strong>
+      · {{ report.createdAt | date: 'medium' }}
+    </p>
     <p class="reported-comment-text"><strong>Reason:</strong> {{ report.reason }}</p>
 
     <h3>Reported content</h3>
@@ -100,14 +122,85 @@
       }
 
       @if (detail.photoUrl; as photoUrl) {
-        <img class="reported-photo" [src]="photoUrl" [alt]="detail.recipeName ?? 'Reported photo'" />
+        <img
+          class="reported-photo"
+          [src]="photoUrl"
+          [alt]="detail.recipeName ?? 'Reported photo'"
+        />
       }
     } @else {
       <p>The reported content is unavailable.</p>
     }
+
+    @if (report.rejectionReason; as reason) {
+      <p class="reported-comment-text">
+        <strong>Rejection reason:</strong> {{ reason }}
+      </p>
+    }
+
+    @if (report.status === 'NEW') {
+      @if (decision(); as action) {
+        @if (action === 'reject') {
+          <label class="report-decision-field">
+            Rejection reason
+            <textarea
+              #reasonInput
+              rows="3"
+              required
+              [value]="rejectionReason()"
+              [disabled]="decisionPending()"
+              (input)="rejectionReason.set(reasonInput.value)"
+            ></textarea>
+          </label>
+        } @else {
+          <p>Accept this report?</p>
+        }
+
+        <div class="report-decision-actions">
+          <button
+            class="report-action-button"
+            type="button"
+            [disabled]="decisionPending()"
+            (click)="cancelDecision()"
+          >
+            Cancel
+          </button>
+          <button
+            class="report-action-button"
+            type="button"
+            [disabled]="decisionPending() || (action === 'reject' && !rejectionReason().trim())"
+            (click)="confirmDecision()"
+          >
+            @if (decisionPending()) {
+              Saving…
+            } @else if (action === 'accept') {
+              Confirm acceptance
+            } @else {
+              Confirm rejection
+            }
+          </button>
+        </div>
+      } @else {
+        <div class="report-decision-actions">
+          <button class="report-action-button" type="button" (click)="decision.set('accept')">
+            Accept
+          </button>
+          <button class="report-action-button" type="button" (click)="decision.set('reject')">
+            Reject
+          </button>
+        </div>
+      }
+    }
   }
 
   <form class="report-dialog-actions" method="dialog">
-    <button class="report-action-button" type="submit" autofocus>Close</button>
+    <button
+      class="report-action-button"
+      type="submit"
+      [disabled]="decisionPending()"
+      autofocus
+    >
+      Close
+    </button>
   </form>
 </dialog>

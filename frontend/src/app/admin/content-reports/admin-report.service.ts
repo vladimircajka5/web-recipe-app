@@ -1,5 +1,5 @@
-import { httpResource } from '@angular/common/http';
-import { Injectable, type Signal } from '@angular/core';
+import { httpResource, HttpClient } from '@angular/common/http';
+import { Injectable, type Signal, inject } from '@angular/core';
 
 import { environment } from '../../../env/environment';
 import type { PageResponse } from '../../shared/page-response';
@@ -12,6 +12,7 @@ import type {
 @Injectable({ providedIn: 'root' })
 export class AdminReportService {
   private readonly baseUrl = `${environment.apiHost}/api/admin/reports`;
+  private readonly http = inject(HttpClient);
 
   loadPage(query: Signal<AdminReportQuery>) {
     return httpResource<PageResponse<AdminReportDto>>(() => {
@@ -35,6 +36,16 @@ export class AdminReportService {
       }
 
       return { url: `${this.baseUrl}/${id}` };
+    });
+  }
+
+  acceptReport(id: number) {
+    return this.http.patch<AdminReportDto>(`${this.baseUrl}/${id}/accept`, null);
+  }
+
+  rejectReport(id: number, rejectionReason: string) {
+    return this.http.patch<AdminReportDto>(`${this.baseUrl}/${id}/reject`, {
+      rejectionReason,
     });
   }
 }

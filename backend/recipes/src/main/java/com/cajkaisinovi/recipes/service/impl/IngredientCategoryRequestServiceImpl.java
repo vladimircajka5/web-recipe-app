@@ -3,17 +3,21 @@ package com.cajkaisinovi.recipes.service.impl;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.cajkaisinovi.recipes.domain.IngredientCategory;
 import com.cajkaisinovi.recipes.domain.IngredientCategoryRequest;
 import com.cajkaisinovi.recipes.domain.IngredientCategoryRequestStatus;
 import com.cajkaisinovi.recipes.domain.User;
 import com.cajkaisinovi.recipes.dto.CreateIngredientCategoryRequestDto;
 import com.cajkaisinovi.recipes.dto.IngredientCategoryRequestDto;
+import com.cajkaisinovi.recipes.exception.CategoryRequestConflictException;
+import com.cajkaisinovi.recipes.repository.IngredientCategoryRepository;
 import com.cajkaisinovi.recipes.repository.IngredientCategoryRequestRepository;
 import com.cajkaisinovi.recipes.service.IIngredientCategoryRequestService;
 
@@ -23,6 +27,9 @@ public class IngredientCategoryRequestServiceImpl
 	
 	@Autowired
     private IngredientCategoryRequestRepository requestRepository;
+	
+	@Autowired
+	private IngredientCategoryRepository ingredientCategoryRepository;
 
     @Override
     @Transactional
@@ -78,5 +85,58 @@ public class IngredientCategoryRequestServiceImpl
     public Optional<IngredientCategoryRequestDto> findRequestForAdministration(Long requestId) {
 
         return requestRepository.findById(requestId).map(IngredientCategoryRequestDto::new);
+    }
+    
+    @Override
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
+    public Optional<IngredientCategoryRequestDto> approveRequest(Long requestId, User administrator) {
+
+        Optional<IngredientCategoryRequest> result = requestRepository.findByIdForUpdate(requestId);
+
+        if (result.isEmpty()) {
+            return Optional.empty();
+        }
+
+        IngredientCategoryRequest request = result.get();
+
+        if (request.getStatus() != IngredientCategoryRequestStatus.PENDING) {
+            throw new CategoryRequestConflictException("This category request has already been processed.");
+        }
+
+        String categoryName = request.getSuggestedCategoryName().strip();
+
+        if (ingredientCategoryRepository.existsByNameIgnoreCase(categoryName)) {
+            throw new CategoryRequestConflictException("An ingredient category with this name already exists.");
+        }
+
+        IngredientCategory category = new IngredientCategory(categoryName);
+
+        try {
+            category = ingredientCategoryRepository.saveAndFlush(category);
+        } catch (DataIntegrityViolationException exception) {
+            throw new CategoryRequestConflictException(
+                    "The category could not be created because it conflicts " + "with existing data."
+            );
+        }
+
+        request.approve(category, administrator);
+        requestRepository.saveAndFlush(request);
+
+        return Optional.of(new IngredientCategoryRequestDto(request));
+    }
+    
+    @Override
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
+    public Optional<IngredientCategoryRequestDto> rejectRequest(Long requestId, User administrator) {
+
+        return requestRepository.findByIdForUpdate(requestId)
+                .map(request -> { 
+                	request.reject(administrator);
+                    requestRepository.saveAndFlush(request);
+
+                    return new IngredientCategoryRequestDto(request);
+                });
     }
 }

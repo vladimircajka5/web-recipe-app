@@ -1,13 +1,17 @@
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component,ElementRef,computed,inject,signal,viewChild, } from '@angular/core';
+import { Component,ElementRef,computed,inject,signal,viewChild, DestroyRef, } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize } from 'rxjs';
 
 import type { IngredientCategoryRequestStatus,
 } from '../../ingredient-category-requests/ingredient-category-request-model';
 import type { AdminIngredientCategoryRequestQuery,
 } from './admin-ingredient-category-request.model';
 import { AdminIngredientCategoryRequestService } from './admin-ingredient-category-request.service';
+
+type DecisionAction = 'approve' | 'reject';
 
 @Component({
   selector: 'app-admin-category-requests',
@@ -16,11 +20,17 @@ import { AdminIngredientCategoryRequestService } from './admin-ingredient-catego
   styleUrl: './admin-category-requests.css',
 })
 export class AdminCategoryRequests {
-  private readonly requestService =
-    inject(AdminIngredientCategoryRequestService);
 
-  private readonly requestDialog =
-    viewChild.required<ElementRef<HTMLDialogElement>>('requestDialog');
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly pending = signal(false);
+  protected readonly confirmation = signal<DecisionAction | null>(null);
+  protected readonly decisionError = signal<string | null>(null);
+  protected readonly decisionMessage = signal<string | null>(null);
+
+  private readonly requestService = inject(AdminIngredientCategoryRequestService);
+
+  private readonly requestDialog = viewChild.required<ElementRef<HTMLDialogElement>>('requestDialog');
 
   private readonly selectedRequestId = signal<number | null>(null);
 
@@ -32,6 +42,8 @@ export class AdminCategoryRequests {
     label: string;
   }[] = [
     { value: 'PENDING', label: 'Pending' },
+    { value: 'APPROVED', label: 'Approved' },
+    { value: 'REJECTED', label: 'Rejected' },
   ];
 
   protected readonly columns: {
@@ -145,12 +157,132 @@ export class AdminCategoryRequests {
   }
 
   protected openDetails(id: number): void {
+    if (this.pending()) {
+      return;
+    }
+
+    this.confirmation.set(null);
+    this.decisionError.set(null);
+    this.decisionMessage.set(null);
     this.selectedRequestId.set(id);
     this.requestDialog().nativeElement.showModal();
   }
 
   protected closeDetails(): void {
+    if (this.pending()) {
+      return;
+    }
+
     this.requestDialog().nativeElement.close();
     this.selectedRequestId.set(null);
+    this.confirmation.set(null);
+    this.decisionError.set(null);
+    this.decisionMessage.set(null);
+  }
+
+  protected requestDecision(action: DecisionAction): void {
+  if (
+    this.pending() ||
+    this.detailsRequest.isLoading() ||
+    !this.detailsRequest.hasValue()
+  ) {
+    return;
+  }
+
+  if (this.detailsRequest.value().status !== 'PENDING') {
+    return;
+  }
+
+    this.decisionError.set(null);
+    this.decisionMessage.set(null);
+    this.confirmation.set(action);
+  }
+
+  protected cancelDecision(): void {
+    if (this.pending()) {
+      return;
+    }
+
+    this.confirmation.set(null);
+  }
+
+  protected confirmDecision(): void {
+    const action = this.confirmation();
+    const id = this.selectedRequestId();
+
+    if (
+      !action ||
+      id === null ||
+      this.pending() ||
+      this.detailsRequest.isLoading() ||
+      !this.detailsRequest.hasValue()
+    ) {
+      return;
+    }
+
+    const details = this.detailsRequest.value();
+
+    if (details.id !== id || details.status !== 'PENDING') {
+      return;
+    }
+
+    this.pending.set(true);
+    this.decisionError.set(null);
+    this.decisionMessage.set(null);
+
+    const operation = action === 'approve'
+      ? this.requestService.approveRequest(id)
+      : this.requestService.rejectRequest(id);
+
+    operation
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.pending.set(false)),
+      )
+      .subscribe({
+        next: (saved) => {
+          this.confirmation.set(null);
+
+          this.decisionMessage.set(
+            saved.status === 'APPROVED'
+              ? `Request #${saved.id} was accepted. Category "${saved.createdCategoryName}" was created.`
+              : `Request #${saved.id} was rejected.`,
+          );
+
+          this.detailsRequest.reload();
+          this.refreshList();
+        },
+        error: (error: HttpErrorResponse) => {
+          this.confirmation.set(null);
+
+          if (error.status === 401) {
+            this.decisionError.set('Sign in again to process this request.');
+          } else if (error.status === 403) {
+            this.decisionError.set(
+              'You do not have permission to process this request.',
+            );
+          } else if (
+            [404, 409].includes(error.status) &&
+            typeof error.error?.message === 'string'
+          ) {
+            this.decisionError.set(error.error.message);
+          } else {
+            this.decisionError.set(
+              'Could not save the decision. Reload the request before trying again.',
+            );
+          }
+
+          this.detailsRequest.reload();
+          this.refreshList();
+        },
+      });
+  }
+
+  private refreshList(): void {
+    if (this.query().page === 0) {
+      this.request.reload();
+    } else {
+      this.query.update((query) => ({ ...query, page: 0 }));
+    }
   }
 }

@@ -22,4 +22,8 @@ public interface IIngredientCategoryRequestService {
 	        Pageable pageable);
 
 	Optional<IngredientCategoryRequestDto> findRequestForAdministration(Long requestId);
+
+	Optional<IngredientCategoryRequestDto> approveRequest(Long requestId, User administrator);
+
+	Optional<IngredientCategoryRequestDto> rejectRequest(Long requestId, User administrator);
 }

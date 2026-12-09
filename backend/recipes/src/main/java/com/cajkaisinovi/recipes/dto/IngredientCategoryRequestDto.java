@@ -2,8 +2,10 @@ package com.cajkaisinovi.recipes.dto;
 
 import java.time.LocalDateTime;
 
+import com.cajkaisinovi.recipes.domain.IngredientCategory;
 import com.cajkaisinovi.recipes.domain.IngredientCategoryRequest;
 import com.cajkaisinovi.recipes.domain.IngredientCategoryRequestStatus;
+import com.cajkaisinovi.recipes.domain.User;
 
 public class IngredientCategoryRequestDto {
 
@@ -15,6 +17,11 @@ public class IngredientCategoryRequestDto {
     private final String explanation;
     private final IngredientCategoryRequestStatus status;
     private final LocalDateTime createdAt;
+    private final Long createdCategoryId;
+    private final String createdCategoryName;
+    private final Long decidedById;
+    private final String decidedByUsername;
+    private final LocalDateTime decidedAt;
 
     public IngredientCategoryRequestDto(IngredientCategoryRequest request) {
         this.id = request.getId();
@@ -25,6 +32,16 @@ public class IngredientCategoryRequestDto {
         this.explanation = request.getExplanation();
         this.status = request.getStatus();
         this.createdAt = request.getCreatedAt();
+        
+        IngredientCategory category = request.getCreatedCategory();
+        User administrator = request.getDecidedBy();
+
+        this.createdCategoryId = category == null ? null : category.getId();
+        this.createdCategoryName = category == null ? null : category.getName();
+        this.decidedById = administrator == null ? null : administrator.getId();
+        this.decidedByUsername =
+                administrator == null ? null : administrator.getUsername();
+        this.decidedAt = request.getDecidedAt();
     }
 
     public Long getId() {
@@ -57,5 +74,25 @@ public class IngredientCategoryRequestDto {
 
     public LocalDateTime getCreatedAt() {
         return createdAt;
+    }
+    
+    public Long getCreatedCategoryId() {
+        return createdCategoryId;
+    }
+
+    public String getCreatedCategoryName() {
+        return createdCategoryName;
+    }
+
+    public Long getDecidedById() {
+        return decidedById;
+    }
+
+    public String getDecidedByUsername() {
+        return decidedByUsername;
+    }
+
+    public LocalDateTime getDecidedAt() {
+        return decidedAt;
     }
 }

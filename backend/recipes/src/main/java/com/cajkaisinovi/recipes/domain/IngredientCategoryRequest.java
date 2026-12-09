@@ -2,6 +2,8 @@ package com.cajkaisinovi.recipes.domain;
 
 import java.time.LocalDateTime;
 
+import com.cajkaisinovi.recipes.exception.CategoryRequestConflictException;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -50,6 +52,16 @@ public class IngredientCategoryRequest {
 	@Column(name = "created_at", nullable = false, updatable=false)
 	private LocalDateTime createdAt;
 	
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "created_category_id")
+	private IngredientCategory createdCategory;
+	
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "decided_by_id")
+	private User decidedBy;
+
+	@Column(name = "decided_at")
+	private LocalDateTime decidedAt;
 	
 	protected IngredientCategoryRequest() {}
 	
@@ -94,5 +106,47 @@ public class IngredientCategoryRequest {
 		return createdAt;
 	}
 	
+	public IngredientCategory getCreatedCategory() {
+	    return createdCategory;
+	}
+
+	public User getDecidedBy() {
+	    return decidedBy;
+	}
+
+	public LocalDateTime getDecidedAt() {
+	    return decidedAt;
+	}
 	
+	public void approve(IngredientCategory category, User administrator) {
+		ensurePending();
+		
+		if (category == null || administrator == null) {
+			throw new IllegalArgumentException("Category and administrator are required.");
+		}
+		
+		this.createdCategory = category;
+		this.decidedBy = administrator;
+		this.decidedAt = LocalDateTime.now();
+		this.status = IngredientCategoryRequestStatus.APPROVED;
+	}
+	
+	public void reject(User administrator) {
+		ensurePending();
+		
+		if (administrator == null) {
+			throw new IllegalArgumentException("Administrator is required.");
+		}
+		
+		this.createdCategory = null;
+		this.decidedBy = administrator;
+		this.decidedAt = LocalDateTime.now();
+		this.status = IngredientCategoryRequestStatus.REJECTED;
+	}
+	
+	private void ensurePending() {
+		if(this.status != IngredientCategoryRequestStatus.PENDING) {
+			 throw new CategoryRequestConflictException("This category request has already been processed.");
+		}
+	}
 }

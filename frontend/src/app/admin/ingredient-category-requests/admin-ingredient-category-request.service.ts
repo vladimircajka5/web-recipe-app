@@ -1,5 +1,6 @@
-import { httpResource } from '@angular/common/http';
-import { Injectable, type Signal } from '@angular/core';
+import { HttpClient, httpResource } from '@angular/common/http';
+import { Injectable, inject, type Signal } from '@angular/core';
+import type { Observable } from 'rxjs';
 
 import { environment } from '../../../env/environment';
 import type {
@@ -10,35 +11,52 @@ import type { AdminIngredientCategoryRequestQuery, } from './admin-ingredient-ca
 
 @Injectable({ providedIn: 'root' })
 export class AdminIngredientCategoryRequestService {
-  loadPage(query: Signal<AdminIngredientCategoryRequestQuery>) {
-    return httpResource<PageResponse<IngredientCategoryRequestDto>>(() => {
-      const parameters = query();
+  
+    private readonly http = inject(HttpClient);
 
-      return {
-        url: `${environment.apiHost}/api/admin/ingredient-category-requests`,
-        params: {
-          search: parameters.search,
-          status: parameters.status,
-          page: parameters.page,
-          size: parameters.size,
-          sortBy: parameters.sortBy,
-          sortDirection: parameters.sortDirection,
-        },
-      };
-    });
-  }
+    loadPage(query: Signal<AdminIngredientCategoryRequestQuery>) {
+        return httpResource<PageResponse<IngredientCategoryRequestDto>>(() => {
+        const parameters = query();
 
-  loadRequest(requestId: Signal<number | null>) {
-    return httpResource<IngredientCategoryRequestDto>(() => {
-      const id = requestId();
+        return {
+            url: `${environment.apiHost}/api/admin/ingredient-category-requests`,
+            params: {
+            search: parameters.search,
+            status: parameters.status,
+            page: parameters.page,
+            size: parameters.size,
+            sortBy: parameters.sortBy,
+            sortDirection: parameters.sortDirection,
+            },
+        };
+        });
+    }
 
-      if (id === null) {
-        return undefined;
-      }
+    loadRequest(requestId: Signal<number | null>) {
+        return httpResource<IngredientCategoryRequestDto>(() => {
+        const id = requestId();
 
-      return {
-        url: `${environment.apiHost}/api/admin/ingredient-category-requests/${id}`,
-      };
-    });
-  }
+        if (id === null) {
+            return undefined;
+        }
+
+        return {
+            url: `${environment.apiHost}/api/admin/ingredient-category-requests/${id}`,
+        };
+        });
+    }
+
+    approveRequest(id: number): Observable<IngredientCategoryRequestDto> {
+        return this.http.patch<IngredientCategoryRequestDto>(
+            `${environment.apiHost}/api/admin/ingredient-category-requests/${id}/approve`,
+            null,
+        );
+    }
+
+    rejectRequest(id: number): Observable<IngredientCategoryRequestDto> {
+        return this.http.patch<IngredientCategoryRequestDto>(
+            `${environment.apiHost}/api/admin/ingredient-category-requests/${id}/reject`,
+            null,
+        );
+    }
 }

@@ -11,6 +11,7 @@ export interface AdminReportDetailDto {
   contentAuthorUsername: string | null;
   contentText: string | null;
   photoUrl: string | null;
+  recipeVisible: boolean;
 }
 
 export interface AdminReportQuery {

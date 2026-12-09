@@ -8,18 +8,21 @@ public final class MyReportDto extends ReportDto {
     private final String targetName;
     private final String commentAuthorUsername;
     private final String commentText;
+    private final boolean recipeVisible;
 
     public MyReportDto(
             Report report,
             Long recipeId,
             String targetName,
             String commentAuthorUsername,
-            String commentText) {
+            String commentText,
+            boolean recipeVisible) {
         super(report);
         this.recipeId = recipeId;
         this.targetName = targetName;
         this.commentAuthorUsername = commentAuthorUsername;
         this.commentText = commentText;
+        this.recipeVisible = recipeVisible;
     }
 
     public Long getRecipeId() {
@@ -36,5 +39,9 @@ public final class MyReportDto extends ReportDto {
 
     public String getCommentText() {
         return commentText;
+    }
+
+    public boolean isRecipeVisible() {
+        return recipeVisible;
     }
 }

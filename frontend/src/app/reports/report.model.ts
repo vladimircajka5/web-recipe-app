@@ -20,4 +20,5 @@ export interface MyReportDto extends ReportDto {
   targetName: string | null;
   commentAuthorUsername: string | null;
   commentText: string | null;
+  recipeVisible: boolean;
 }

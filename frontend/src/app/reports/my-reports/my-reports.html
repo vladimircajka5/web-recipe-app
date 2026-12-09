@@ -19,8 +19,12 @@
     @for (report of result.content; track report.id) {
       <article class="report-card">
         <h2>
-          @if (report.recipeId && report.targetName) {
-            <a [routerLink]="['/recipes', report.recipeId]">{{ report.targetName }}</a>
+          @if (report.targetName; as name) {
+            @if (report.recipeVisible && report.recipeId !== null) {
+              <a [routerLink]="['/recipes', report.recipeId]">{{ name }}</a>
+            } @else {
+              {{ name }} <span>(removed)</span>
+            }
           } @else {
             Recipe unavailable
           }

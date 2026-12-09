@@ -6,6 +6,7 @@ public record AdminReportDetailDto(
         String recipeName,
         String contentAuthorUsername,
         String contentText,
-        String photoUrl
+        String photoUrl,
+        boolean recipeVisible
 ) {
 }

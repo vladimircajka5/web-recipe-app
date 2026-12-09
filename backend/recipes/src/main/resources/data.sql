@@ -438,4 +438,67 @@ WHERE r.author_id = author.id
   AND r.main_photo_url IS NULL
   AND r.main_photo_removed_at IS NULL;
 
+-- Demo content reports. Seed once so moderation changes survive restarts.
+WITH first_run AS (
+INSERT INTO app_seed_history (seed_key)
+VALUES ('content-reports-demo-v1')
+ON CONFLICT (seed_key) DO NOTHING
+    RETURNING seed_key
+    ),
+    demo_comment AS (
+INSERT INTO comments (recipe_id, author_id, text, created_at, updated_at)
+SELECT recipe.id, comment_author.id,
+    'Sample comment for the content moderation demo.',
+    CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+FROM first_run
+    JOIN app_users AS comment_author ON comment_author.username = 'Hornet'
+    JOIN app_users AS recipe_author ON recipe_author.username = 'HollowKnight'
+    JOIN recipes AS recipe
+    ON recipe.author_id = recipe_author.id AND recipe.name = 'Chicken and Rice'
+WHERE recipe.removed_at IS NULL
+    RETURNING id
+    ),
+    demo_reports AS (
+SELECT reporter.id AS reporter_id,
+    sample.target_type,
+    recipe.id AS target_id,
+    sample.reason,
+    sample.status,
+    sample.rejection_reason
+FROM first_run
+    CROSS JOIN (VALUES
+    ('Hornet', 'Vegetable Pasta', 'RECIPE', 'NEW',
+    'Demo: Please review this recipe.', NULL),
+    ('Shakra', 'Tomato Rice', 'PHOTO', 'NEW',
+    'Demo: The main photo may be unrelated to the recipe.', NULL),
+    ('Shakra', 'Chicken Pasta', 'RECIPE', 'ACCEPTED',
+    'Demo: The report was accepted and the recipe was kept online.', NULL),
+    ('Hornet', 'Banana Pancakes', 'RECIPE', 'REJECTED',
+    'Demo: The preparation time appears to be inaccurate.',
+    'The stated preparation time is consistent with the recipe.'),
+    ('Hornet', 'Apple Pancakes', 'RECIPE', 'WITHDRAWN',
+    'Demo: This report was withdrawn by the reporter.', NULL)
+    ) AS sample(recipe_author, recipe_name, target_type, status, reason, rejection_reason)
+    JOIN app_users AS reporter ON reporter.username = 'HollowKnight'
+    JOIN app_users AS author ON author.username = sample.recipe_author
+    JOIN recipes AS recipe
+    ON recipe.name = sample.recipe_name AND recipe.author_id = author.id
+WHERE recipe.removed_at IS NULL
+  AND (
+    sample.target_type <> 'PHOTO'
+   OR NULLIF(BTRIM(recipe.main_photo_url), '') IS NOT NULL
+    )
+
+UNION ALL
+
+SELECT reporter.id, 'COMMENT', demo_comment.id,
+    'Demo: Please review this comment.', 'NEW', NULL
+FROM demo_comment
+    JOIN app_users AS reporter ON reporter.username = 'HollowKnight'
+    )
+INSERT INTO reports (reporter_id, target_type, target_id, reason, status, rejection_reason, created_at)
+SELECT reporter_id, target_type, target_id, reason, status, rejection_reason, CURRENT_TIMESTAMP
+FROM demo_reports
+    ON CONFLICT (reporter_id, target_type, target_id) DO NOTHING;
+
 COMMIT;

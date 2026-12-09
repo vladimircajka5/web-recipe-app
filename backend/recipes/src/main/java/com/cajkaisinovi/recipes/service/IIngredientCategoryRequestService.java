@@ -9,6 +9,7 @@ import com.cajkaisinovi.recipes.domain.IngredientCategoryRequestStatus;
 import com.cajkaisinovi.recipes.domain.User;
 import com.cajkaisinovi.recipes.dto.CreateIngredientCategoryRequestDto;
 import com.cajkaisinovi.recipes.dto.IngredientCategoryRequestDto;
+import com.cajkaisinovi.recipes.dto.SuggestAlternativeCategoryDto;
 
 public interface IIngredientCategoryRequestService {
 	
@@ -26,4 +27,6 @@ public interface IIngredientCategoryRequestService {
 	Optional<IngredientCategoryRequestDto> approveRequest(Long requestId, User administrator);
 
 	Optional<IngredientCategoryRequestDto> rejectRequest(Long requestId, User administrator);
+
+	Optional<IngredientCategoryRequestDto> suggestAlternative(Long requestId, SuggestAlternativeCategoryDto dto, User administrator);
 }

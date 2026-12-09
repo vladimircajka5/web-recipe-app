@@ -139,4 +139,35 @@ public class IngredientCategoryRequestServiceImpl
                     return new IngredientCategoryRequestDto(request);
                 });
     }
+    
+    @Override
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
+    public Optional<IngredientCategoryRequestDto> suggestAlternative(Long requestId, SuggestAlternativeCategoryDto dto,User administrator) {
+
+        Optional<IngredientCategoryRequest> result = requestRepository.findByIdForUpdate(requestId);
+
+        if (result.isEmpty()) {
+            return Optional.empty();
+        }
+
+        IngredientCategoryRequest request = result.get();
+
+        if (request.getStatus() != IngredientCategoryRequestStatus.PENDING) {
+            throw new CategoryRequestConflictException("This category request has already been processed.");
+        }
+
+        IngredientCategory category = ingredientCategoryRepository
+                .findById(dto.getCategoryId())
+                .orElseThrow(() -> new CategoryRequestConflictException(
+                        "The selected ingredient category is no longer available. "
+                                + "Reload the categories and try again."
+                ));
+
+        request.suggestAlternative(category, dto.getComment(), administrator);
+
+        requestRepository.saveAndFlush(request);
+
+        return Optional.of(new IngredientCategoryRequestDto(request));
+    }
 }

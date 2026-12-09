@@ -22,3 +22,8 @@ export interface MyReportDto extends ReportDto {
   commentText: string | null;
   recipeVisible: boolean;
 }
+
+export interface MyReportsQuery {
+  page: number;
+  status: ReportStatus | null;
+}

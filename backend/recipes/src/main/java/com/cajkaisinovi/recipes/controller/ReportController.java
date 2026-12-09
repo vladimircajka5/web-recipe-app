@@ -1,5 +1,6 @@
 package com.cajkaisinovi.recipes.controller;
 
+import com.cajkaisinovi.recipes.domain.ReportStatus;
 import com.cajkaisinovi.recipes.domain.User;
 import com.cajkaisinovi.recipes.dto.CreateReportDto;
 import com.cajkaisinovi.recipes.dto.MyReportDto;
@@ -91,6 +92,7 @@ public class ReportController {
     public ResponseEntity<PageResponseDto<MyReportDto>> getMyReports(
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "10") int size,
+            @RequestParam(name = "status", required = false) ReportStatus status,
             @AuthenticationPrincipal User reporter) {
 
         if (page < 0 || size < 1 || size > 50 || (long) page * size > Integer.MAX_VALUE) {
@@ -98,7 +100,7 @@ public class ReportController {
         }
 
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
-        Page<MyReportDto> reports = reportService.findMyReports(reporter.getId(), pageable);
+        Page<MyReportDto> reports = reportService.findMyReports(reporter.getId(), status, pageable);
 
         return new ResponseEntity<>(new PageResponseDto<>(reports), HttpStatus.OK);
     }

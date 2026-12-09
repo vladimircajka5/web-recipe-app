@@ -11,7 +11,7 @@ import { ReportService } from '../report.service';
   selector: 'app-my-reports',
   imports: [DatePipe, TitleCasePipe, RouterLink],
   templateUrl: './my-reports.html',
-  styleUrl: './my-reports.css',
+  styleUrl: '../report-list.css',
 })
 export class MyReports {
   readonly id = input.required<string>();

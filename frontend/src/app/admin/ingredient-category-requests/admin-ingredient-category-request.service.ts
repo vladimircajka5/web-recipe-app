@@ -3,11 +3,11 @@ import { Injectable, inject, type Signal } from '@angular/core';
 import type { Observable } from 'rxjs';
 
 import { environment } from '../../../env/environment';
-import type {
-  IngredientCategoryRequestDto,
+import type { IngredientCategoryRequestDto, SuggestAlternativeCategoryData,
 } from '../../ingredient-category-requests/ingredient-category-request-model';
 import type { PageResponse } from '../../shared/page-response';
 import type { AdminIngredientCategoryRequestQuery, } from './admin-ingredient-category-request.model';
+import type { ClassificationData } from '../classification.model';
 
 @Injectable({ providedIn: 'root' })
 export class AdminIngredientCategoryRequestService {
@@ -57,6 +57,22 @@ export class AdminIngredientCategoryRequestService {
         return this.http.patch<IngredientCategoryRequestDto>(
             `${environment.apiHost}/api/admin/ingredient-category-requests/${id}/reject`,
             null,
+        );
+    }
+
+    loadCategories() {
+        return httpResource<ClassificationData[]>(
+            () => `${environment.apiHost}/api/ingredient-categories`,
+        );
+    }
+
+    suggestAlternative(
+        id: number,
+        data: SuggestAlternativeCategoryData,
+    ): Observable<IngredientCategoryRequestDto> {
+        return this.http.patch<IngredientCategoryRequestDto>(
+            `${environment.apiHost}/api/admin/ingredient-category-requests/${id}/alternative`,
+            data,
         );
     }
 }

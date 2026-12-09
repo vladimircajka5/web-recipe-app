@@ -1,12 +1,18 @@
 export type IngredientCategoryRequestStatus = 
 | 'PENDING'
 | 'APPROVED'
-| 'REJECTED';
+| 'REJECTED'
+| 'ALTERNATIVE_SUGGESTED';
 
 export interface CreateIngredientCategoryRequestData {
     elementName: string;
     suggestedCategoryName: string;
     explanation: string | null;
+}
+
+export interface SuggestAlternativeCategoryData {
+    categoryId: number;
+    comment: string | null;
 }
 
 export interface IngredientCategoryRequestDto {
@@ -23,4 +29,7 @@ export interface IngredientCategoryRequestDto {
     decidedById: number | null;
     decidedByUsername: string | null;
     decidedAt: string | null;
-    }
+    alternativeCategoryId: number | null;
+    alternativeCategoryName: string | null;
+    alternativeComment: string | null;
+}

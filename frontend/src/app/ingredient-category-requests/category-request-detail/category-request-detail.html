@@ -63,7 +63,7 @@
 
         <div class="detail-row">
           <dt>Status</dt>
-          <dd>{{ details.status | titlecase }}</dd>
+          <dd>{{ details.status.replaceAll('_', ' ') | titlecase }}</dd>
         </div>
       </dl>
     </div>

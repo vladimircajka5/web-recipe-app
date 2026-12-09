@@ -44,6 +44,7 @@ export class AdminCategoryRequests {
     { value: 'PENDING', label: 'Pending' },
     { value: 'APPROVED', label: 'Approved' },
     { value: 'REJECTED', label: 'Rejected' },
+    { value: 'ALTERNATIVE_SUGGESTED', label: 'Alternative suggested' },
   ];
 
   protected readonly columns: {

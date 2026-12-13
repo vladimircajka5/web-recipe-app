@@ -23,3 +23,8 @@ export type NotificationConnectionState =
   | 'connected'
   | 'reconnecting'
   | 'error';
+
+export interface NotificationQuery {
+  page: number;
+  size: number;
+}

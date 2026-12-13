@@ -50,12 +50,34 @@
           }
         </h2>
 
+        <dl class="report-detail-meta">
+          <div>
+            <dt>Report</dt>
+            <dd>#{{ report.id }}</dd>
+          </div>
+          <div>
+            <dt>Status</dt>
+            <dd>{{ report.status | titlecase }}</dd>
+          </div>
+          <div>
+            <dt>Submitted</dt>
+            <dd>{{ report.createdAt | date: 'medium' }}</dd>
+          </div>
+        </dl>
+
+        <p class="reported-comment-text">
+          <strong>Reason for reporting</strong><br />
+          {{ report.reason }}
+        </p>
+
         @if (report.targetType === 'COMMENT' && report.commentText) {
-          <p>Comment by <strong>{{ report.commentAuthorUsername }}</strong></p>
-          <p class="reported-comment-text">{{ report.commentText }}</p>
+          <p><strong>Comment author</strong> {{ report.commentAuthorUsername }}</p>
+          <p class="reported-comment-text">
+            <strong>Comment text</strong><br />
+            {{ report.commentText }}
+          </p>
         }
-        <p><strong>{{ report.status | titlecase }}</strong> · {{ report.createdAt | date: 'medium' }}</p>
-        <p>{{ report.reason }}</p>
+        
         @if (report.status === 'NEW') {
           <button
             class="withdraw-button"

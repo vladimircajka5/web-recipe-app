@@ -121,6 +121,11 @@ public class WebSecurityConfig {
                     "/api/admin/allergens"
             ).permitAll();
 
+            request.requestMatchers(
+                    HttpMethod.GET,
+                    "/ws/notifications"
+            ).permitAll();
+
             request.anyRequest().authenticated();
         });
 

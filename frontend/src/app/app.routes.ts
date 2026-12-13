@@ -29,6 +29,12 @@ export const routes: Routes = [
         ).then((module) => module.IngredientCategoryRequestsModule),
   },
   {
+    path: 'notifications',
+    loadChildren: () =>
+      import('./notifications/notifications-module')
+        .then((module) => module.NotificationsModule),
+  },
+  {
     path: 'admin',
     loadChildren: () => import('./admin/admin-module').then((module) => module.AdminModule),
   },

@@ -10,4 +10,6 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     Optional<Notification> findByIdAndRecipient_Id(Long id, Long recipientId);
 
     boolean existsByRecipient_IdAndEventKey(Long recipientId, String eventKey);
+
+    Optional<Notification> findByRecipient_IdAndEventKey(Long recipientId, String eventKey);
 }

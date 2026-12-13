@@ -39,7 +39,6 @@ export class CommentService {
       `${environment.apiHost}/api/recipes/${recipeId}/comments/${commentId}`,
     );
   }
-
 }
 
   

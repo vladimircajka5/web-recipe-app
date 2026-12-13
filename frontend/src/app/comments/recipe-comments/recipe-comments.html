@@ -12,7 +12,10 @@
         <p role="alert">{{ message }}</p>
       }
 
-      <button type="submit" [disabled]="!commentForm().valid() || pending()">
+      <button
+        type="submit"
+        [disabled]="!commentForm().valid() || pending() || commentActionPending() || commentsRequest.isLoading()"
+      >
         {{ pending() ? 'Posting…' : 'Post comment' }}
       </button>
     </form>
@@ -98,7 +101,7 @@
             </label>
 
             <div class="comment-actions">
-              <button type="submit" [disabled]="!editForm().valid() || commentActionPending()">
+              <button type="submit" [disabled]="!editForm().valid() || pending() || commentActionPending()">
                 Save changes
               </button>
 

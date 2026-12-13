@@ -4,10 +4,12 @@ import com.cajkaisinovi.recipes.domain.Notification;
 import com.cajkaisinovi.recipes.domain.NotificationType;
 import com.cajkaisinovi.recipes.domain.User;
 import com.cajkaisinovi.recipes.dto.NotificationDto;
+import com.cajkaisinovi.recipes.event.NotificationCreatedEvent;
 import com.cajkaisinovi.recipes.repository.NotificationRepository;
 import com.cajkaisinovi.recipes.repository.UserRepository;
 import com.cajkaisinovi.recipes.service.INotificationService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +25,9 @@ public class NotificationServiceImpl implements INotificationService {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -63,7 +68,11 @@ public class NotificationServiceImpl implements INotificationService {
 
         Notification saved = notificationRepository.saveAndFlush(notification);
 
-        return toDto(saved);
+        NotificationDto response = toDto(saved);
+
+        eventPublisher.publishEvent(new NotificationCreatedEvent(recipient.getUsername(), response));
+
+        return response;
     }
 
     private NotificationDto toDto(Notification notification) {

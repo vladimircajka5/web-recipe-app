@@ -1,0 +1,127 @@
+<section
+  class="notifications-page"
+  [attr.aria-busy]="request.isLoading()"
+>
+  <a class="back-link" routerLink="/">← Back to recipes</a>
+
+  <h1>
+    {{ administration() ? 'Administrator notifications' : 'My notifications' }}
+  </h1>
+
+  <p>Your notifications, newest first.</p>
+
+  <div class="controls">
+    <label class="size-control">
+      Items per page
+
+      <select
+        #sizeSelect
+        [value]="query().size"
+        [disabled]="request.isLoading() || updatingId() !== null"
+        (change)="changeSize(sizeSelect.value)"
+      >
+        @for (size of pageSizes; track size) {
+          <option [value]="size">{{ size }}</option>
+        }
+      </select>
+    </label>
+
+    <button
+      type="button"
+      [disabled]="request.isLoading() || updatingId() !== null"
+      (click)="refresh()"
+    >
+      Refresh
+    </button>
+  </div>
+
+  @if (actionError(); as message) {
+    <p class="notice notice-error" role="alert">{{ message }}</p>
+  }
+
+  @if (request.isLoading()) {
+    <p role="status">Loading notifications…</p>
+  } @else if (request.error()) {
+    @if (unauthorized()) {
+      <p class="notice notice-error" role="alert">
+        Your session has expired. Sign in again to view notifications.
+      </p>
+
+      <a class="back-link" routerLink="/login">Sign in</a>
+    } @else {
+      <p class="notice notice-error" role="alert">
+        Could not load your notifications.
+      </p>
+
+      <button type="button" (click)="refresh()">Try again</button>
+    }
+  } @else if (request.hasValue()) {
+    @let result = request.value();
+
+    @for (item of result.content; track item.id) {
+      <article
+        class="notification-card"
+        [class.notification-card--unread]="!item.read"
+      >
+        <div class="notification-meta">
+          <span class="read-status" [class.read-status--unread]="!item.read">
+            {{ item.read ? 'Read' : 'Unread' }}
+          </span>
+
+          <time [attr.datetime]="item.createdAt">
+            {{ item.createdAt | date: 'medium' }}
+          </time>
+        </div>
+
+        <h2>
+          <a [routerLink]="item.targetUrl">{{ item.title }}</a>
+        </h2>
+
+        <p class="notification-message">{{ item.message }}</p>
+
+        <button
+          type="button"
+          [disabled]="updatingId() !== null"
+          (click)="toggleRead(item)"
+        >
+          {{
+            updatingId() === item.id
+              ? 'Saving…'
+              : item.read
+                ? 'Mark as unread'
+                : 'Mark as read'
+          }}
+        </button>
+      </article>
+    } @empty {
+      <p class="notice" role="status">You have no notifications yet.</p>
+    }
+
+    @if (result.totalElements > 0) {
+      <nav class="pagination" aria-label="Notification pages">
+        <button
+          type="button"
+          [disabled]="result.page === 0 || updatingId() !== null"
+          (click)="goToPage(result.page - 1)"
+        >
+          Previous
+        </button>
+
+        <span aria-live="polite">
+          Page {{ result.page + 1 }} of {{ result.totalPages }}
+        </span>
+
+        <button
+          type="button"
+          [disabled]="
+            result.page + 1 >= result.totalPages ||
+            updatingId() !== null
+          "
+          (click)="goToPage(result.page + 1)"
+        >
+          Next
+        </button>
+      </nav>
+    }
+  }
+</section>

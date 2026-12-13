@@ -36,6 +36,25 @@
         </a>
       </li>
 
+      <li>
+        <a
+          class="site-link"
+          [routerLink]="
+            user.roles.includes('ROLE_ADMIN')
+              ? '/admin/notifications'
+              : '/notifications'
+          "
+        >
+          <span
+            class="material-symbols-outlined site-icon"
+            aria-hidden="true"
+          >
+            notifications
+          </span>
+          Notifications
+        </a>
+      </li>
+
     }
     </ul>
  <div class="site-account">

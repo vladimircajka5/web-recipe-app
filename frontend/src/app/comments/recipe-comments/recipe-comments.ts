@@ -67,7 +67,12 @@ export class RecipeComments {
   protected submit(event: Event): void {
     event.preventDefault();
 
-    if (!this.commentForm().valid() || this.pending()) {
+    if (
+      !this.commentForm().valid() ||
+      this.pending() ||
+      this.commentActionPending() ||
+      this.commentsRequest.isLoading()
+    ) {
       return;
     }
 
@@ -104,7 +109,12 @@ protected saveEdit(event: Event): void {
   event.preventDefault();
 
   const commentId = this.editingCommentId();
-  if (commentId === null || this.commentActionPending() || !this.editForm().valid()) {
+  if (
+    commentId === null ||
+    this.pending() ||
+    this.commentActionPending() ||
+    !this.editForm().valid()
+  ) {
     return;
   }
 

@@ -4,12 +4,10 @@ import com.cajkaisinovi.recipes.domain.Report;
 import com.cajkaisinovi.recipes.domain.ReportStatus;
 import com.cajkaisinovi.recipes.domain.ReportTargetType;
 
-import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -23,15 +21,36 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
 	Page<Report> findByReporter_IdAndStatus(Long reporterId, ReportStatus status, Pageable pageable);
 
 	@Override
-	@EntityGraph(attributePaths = "reporter")
+	@Query(value = """
+        SELECT r
+        FROM Report r
+        JOIN FETCH r.reporter
+        """, countQuery = """
+        SELECT COUNT(r)
+        FROM Report r
+        """)
 	Page<Report> findAll(Pageable pageable);
 
-	@EntityGraph(attributePaths = "reporter")
-	Page<Report> findByStatus(ReportStatus status, Pageable pageable);
+	@Query(value = """
+        SELECT r
+        FROM Report r
+        JOIN FETCH r.reporter
+        WHERE r.status = :status
+        """, countQuery = """
+        SELECT COUNT(r)
+        FROM Report r
+        WHERE r.status = :status
+        """)
+	Page<Report> findByStatus(@Param("status") ReportStatus status, Pageable pageable);
 
 	@Override
-	@EntityGraph(attributePaths = "reporter")
-    Optional<Report> findById(Long id);
+	@Query("""
+        SELECT r
+        FROM Report r
+        JOIN FETCH r.reporter
+        WHERE r.id = :id
+        """)
+	Optional<Report> findById(@Param("id") Long id);
 	
 	boolean existsByIdAndReporter_Id(Long id, Long reporterId);
 	

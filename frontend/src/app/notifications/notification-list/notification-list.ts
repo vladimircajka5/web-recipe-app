@@ -1,12 +1,13 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, computed, inject, input, signal, } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, signal, untracked,} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import type {NotificationData, NotificationQuery,} from '../notification.model';
 import { NotificationService } from '../notification.service';
+import { NotificationSocketService } from '../notification-socket.service';
 
 @Component({
   selector: 'app-notification-list',
@@ -19,6 +20,8 @@ export class NotificationList {
 
   private readonly notificationService = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly socketService = inject(NotificationSocketService);
+  private readonly refreshQueued = signal(false);
 
   protected readonly pageSizes = [5, 10, 20, 50];
 
@@ -38,6 +41,34 @@ export class NotificationList {
 
     return error instanceof HttpErrorResponse && error.status === 401;
   });
+
+  constructor() {
+    effect(() => {
+      const connectionState = this.socketService.connectionState();
+
+      // Track new notifications as well as connection changes.
+      this.socketService.latestNotification();
+
+      if (connectionState === 'connected') {
+        this.refreshQueued.set(true);
+      }
+    });
+
+    effect(() => {
+      const queued = this.refreshQueued();
+      const loading = this.request.isLoading();
+      const updatingId = this.updatingId();
+
+      if (!queued || loading || updatingId !== null) {
+        return;
+      }
+
+      untracked(() => {
+        this.refreshQueued.set(false);
+        this.request.reload();
+      });
+    });
+  }
 
   protected changeSize(value: string): void {
     const size = Number(value);
@@ -78,15 +109,8 @@ export class NotificationList {
   }
 
   protected refresh(): void {
-    if (
-      this.updatingId() !== null ||
-      this.request.isLoading()
-    ) {
-      return;
-    }
-
     this.actionError.set(null);
-    this.request.reload();
+    this.refreshQueued.set(true);
   }
 
   protected toggleRead(notification: NotificationData): void {
@@ -108,7 +132,7 @@ export class NotificationList {
       )
       .subscribe({
         next: () => {
-          this.request.reload();
+          this.refreshQueued.set(true);
         },
         error: (error: HttpErrorResponse) => {
           if (error.status === 401) {
@@ -119,7 +143,7 @@ export class NotificationList {
             this.actionError.set(
               'This notification is no longer available.',
             );
-            this.request.reload();
+            this.refreshQueued.set(true);
           } else {
             this.actionError.set(
               'Could not update the notification. Try again.',

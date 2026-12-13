@@ -9,3 +9,5 @@ export interface CommentDto {
 export interface CreateCommentData {
   text: string;
 }
+
+export type CommentSortDirection = 'ASC' | 'DESC';

@@ -18,6 +18,23 @@
     </form>
   }
 
+  <label class="comment-sort">
+    Sort comments
+    <select
+      #sortSelect
+      [value]="sortDirection()"
+      [disabled]="pending() || commentActionPending()"
+      (change)="changeSort(sortSelect.value)"
+    >
+      <option value="DESC">Newest first</option>
+      <option value="ASC">Oldest first</option>
+    </select>
+  </label>
+
+  @if (commentActionError(); as message) {
+    <p role="alert">{{ message }}</p>
+  }
+
   @if (commentsRequest.isLoading()) {
     <p role="status">Loading comments…</p>
   } @else if (commentsRequest.error()) {
@@ -32,28 +49,81 @@
             · {{ comment.createdAt | date: 'medium' }}
           </p>
 
-          @if (currentUser()) {
-            <button
-              class="comment-report-button"
-              type="button"
-              aria-label="Report comment"
-              aria-haspopup="dialog"
-              title="Report comment"
-              (click)="openCommentReport(comment.id, commentReportDialog)"
-            >
-              <span class="material-symbols-outlined" aria-hidden="true">flag</span>
-            </button>
+          @if (currentUser(); as user) {
+            <div class="comment-actions">
+              @if (user.id === comment.authorId) {
+                <button
+                  class="comment-action-button comment-action-button--edit"
+                  type="button"
+                  [disabled]="commentActionPending() || editingCommentId() === comment.id"
+                  (click)="startEdit(comment)"
+                >
+                  Edit
+                </button>
+
+                <button
+                  class="comment-action-button comment-action-button--delete"
+                  type="button"
+                  aria-haspopup="dialog"
+                  [disabled]="pending() || commentActionPending()"
+                  (click)="openDeleteCommentDialog(comment.id, commentDeleteDialog)"
+                >
+                  Delete
+                </button>
+              }
+
+              <button
+                class="comment-report-button"
+                type="button"
+                aria-label="Report comment"
+                aria-haspopup="dialog"
+                title="Report comment"
+                (click)="openCommentReport(comment.id, commentReportDialog)"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">flag</span>
+              </button>
+            </div>
           }
         </div>
-        <p class="comment-text">{{ comment.text }}</p>
+
+        @if (currentUser()?.id === comment.authorId && editingCommentId() === comment.id) {
+          <form (submit)="saveEdit($event)">
+            <label>
+              Edit comment
+              <textarea
+                rows="3"
+                [formField]="editForm.text"
+                [readOnly]="commentActionPending()"
+              ></textarea>
+            </label>
+
+            <div class="comment-actions">
+              <button type="submit" [disabled]="!editForm().valid() || commentActionPending()">
+                Save changes
+              </button>
+
+              <button
+                class="comment-action-button"
+                type="button"
+                [disabled]="commentActionPending()"
+                (click)="cancelEdit()"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        } @else {
+          <p class="comment-text">{{ comment.text }}</p>
+        }
       </article>
     } @empty {
       <p>No comments yet.</p>
     }
   }
+
   <dialog
     #commentReportDialog
-    class="comment-report-dialog"
+    class="comment-dialog"
     aria-labelledby="comment-report-title"
     (close)="selectedCommentId.set(null)"
   >
@@ -65,5 +135,42 @@
     @if (selectedCommentId(); as commentId) {
       <app-report-recipe [targetId]="commentId" targetType="COMMENT" />
     }
+  </dialog>
+
+  <dialog
+    #commentDeleteDialog
+    class="comment-dialog"
+    aria-labelledby="comment-delete-title"
+    aria-describedby="comment-delete-description"
+    (close)="commentToDeleteId.set(null)"
+    (cancel)="commentActionPending() && $event.preventDefault()"
+  >
+    <h2 id="comment-delete-title">Delete comment?</h2>
+    <p id="comment-delete-description">This will permanently delete your comment.</p>
+
+    @if (deleteError(); as message) {
+      <p role="alert">{{ message }}</p>
+    }
+
+    <div class="comment-actions">
+      <button
+        class="comment-action-button"
+        type="button"
+        autofocus
+        [disabled]="commentActionPending()"
+        (click)="commentDeleteDialog.close()"
+      >
+        Cancel
+      </button>
+
+      <button
+        class="comment-action-button comment-action-button--delete"
+        type="button"
+        [disabled]="commentActionPending()"
+        (click)="confirmDeleteComment(commentDeleteDialog)"
+      >
+        {{ commentActionPending() ? 'Deleting…' : 'Delete comment' }}
+      </button>
+    </div>
   </dialog>
 </section>

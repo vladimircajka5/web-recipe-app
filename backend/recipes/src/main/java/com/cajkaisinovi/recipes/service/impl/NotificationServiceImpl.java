@@ -10,6 +10,8 @@ import com.cajkaisinovi.recipes.repository.UserRepository;
 import com.cajkaisinovi.recipes.service.INotificationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -73,6 +75,13 @@ public class NotificationServiceImpl implements INotificationService {
         eventPublisher.publishEvent(new NotificationCreatedEvent(recipient.getUsername(), response));
 
         return response;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<NotificationDto> findMyNotifications(Long recipientId, Pageable pageable) {
+
+        return notificationRepository.findByRecipient_Id(recipientId, pageable).map(this::toDto);
     }
 
     private NotificationDto toDto(Notification notification) {

@@ -2,14 +2,19 @@ package com.cajkaisinovi.recipes.repository;
 
 import com.cajkaisinovi.recipes.domain.Comment;
 import com.cajkaisinovi.recipes.dto.ReportedCommentDetails;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface CommentRepository extends JpaRepository<Comment, Long> {
+
+	Optional<Comment> findByIdAndRecipe_IdAndRecipe_RemovedAtIsNull(
+			Long commentId, Long recipeId);
 
 	boolean existsByIdAndRecipe_RemovedAtIsNull(Long id);
 
@@ -18,9 +23,8 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
         FROM Comment c
         JOIN FETCH c.author
         WHERE c.recipe.id = :recipeId
-        ORDER BY c.createdAt DESC, c.id DESC
         """)
-    List<Comment> findByRecipe_IdOrderByCreatedAtDescIdDesc(@Param("recipeId") Long recipeId);
+	List<Comment> findByRecipeId(@Param("recipeId") Long recipeId, Sort sort);
 
 	@Query(value = """
         SELECT c.id,

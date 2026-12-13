@@ -2,13 +2,18 @@ package com.cajkaisinovi.recipes.service;
 
 import com.cajkaisinovi.recipes.domain.User;
 import com.cajkaisinovi.recipes.dto.CommentDto;
+import org.springframework.data.domain.Sort;
 
 import java.util.List;
 import java.util.Optional;
 
 public interface ICommentService {
 
-    Optional<List<CommentDto>> findRecipeComments(long recipeId);
+    boolean deleteComment(Long recipeId, Long commentId, User currentUser);
 
-    Optional<CommentDto> createComment(long recipeId, User author, String text);
+    Optional<CommentDto> updateComment(Long recipeId, Long commentId, User currentUser, String text);
+
+    Optional<List<CommentDto>> findRecipeComments(Long recipeId, Sort.Direction direction);
+
+    Optional<CommentDto> createComment(Long recipeId, User author, String text);
 }

@@ -7,6 +7,7 @@ import { finalize } from 'rxjs';
 
 import type {ClassificationData,ClassificationGroup,ClassificationQuery,CreateClassificationData,} from '../classification.model';
 import { ClassificationService } from '../classification.service';
+import { Paginator } from '../../shared/paginator/paginator';
 
 type ConfirmationAction = {
   kind: 'update' | 'delete';
@@ -16,7 +17,7 @@ type ConfirmationAction = {
 
 @Component({
   selector: 'app-classification-management',
-  imports: [RouterLink, FormField],
+  imports: [RouterLink, FormField, Paginator],
   templateUrl: './classification-management.html',
   styleUrl: './classification-management.css',
 })

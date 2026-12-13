@@ -23,17 +23,7 @@
   font-size: 1.125rem;
 }
 
-.pagination {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-  margin-top: 1.5rem;
-}
-
 .withdraw-button,
-.pagination button,
 .retry-button,
 .report-action-button {
   padding: 0.7rem 0.9rem;
@@ -45,14 +35,12 @@
   cursor: pointer;
 }
 
-.withdraw-button:disabled,
-.pagination button:disabled {
+.withdraw-button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
 .withdraw-button:focus-visible,
-.pagination button:focus-visible,
 .retry-button:focus-visible,
 .report-action-button:focus-visible {
   outline: 2px solid var(--color-accent);

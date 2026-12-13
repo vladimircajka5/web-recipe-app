@@ -48,25 +48,13 @@
       <p>No reports match the selected status.</p>
     }
 
-    @if (result.totalPages > 1) {
-      <nav class="pagination" aria-label="Report pages">
-        <button
-          type="button"
-          [disabled]="result.page === 0"
-          (click)="goToPage(result.page - 1)"
-        >
-          Previous
-        </button>
-        <span aria-live="polite">Page {{ result.page + 1 }} of {{ result.totalPages }}</span>
-        <button
-          type="button"
-          [disabled]="result.page + 1 >= result.totalPages"
-          (click)="goToPage(result.page + 1)"
-        >
-          Next
-        </button>
-      </nav>
-    }
+  
+    <app-paginator
+      [page]="result.page"
+      [totalPages]="result.totalPages"
+      label="Report pages"
+      (pageChange)="goToPage($event)"
+    />
   }
 </section>
 

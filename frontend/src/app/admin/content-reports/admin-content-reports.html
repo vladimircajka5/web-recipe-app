@@ -28,12 +28,30 @@
     @for (report of result.content; track report.id) {
       <article class="report-card">
         <h2>Report #{{ report.id }} · {{ report.targetType | titlecase }}</h2>
-        <p>Reported by <strong>{{ report.reporterUsername }}</strong></p>
-        <p>
-          <strong>{{ report.status | titlecase }}</strong>
-          · {{ report.createdAt | date: 'medium' }}
+
+        <dl class="report-detail-meta">
+          <div>
+            <dt>Report</dt>
+            <dd>#{{ report.id }}</dd>
+          </div>
+          <div>
+            <dt>Reported by</dt>
+            <dd>{{ report.reporterUsername }}</dd>
+          </div>
+          <div>
+            <dt>Status</dt>
+            <dd>{{ report.status | titlecase }}</dd>
+          </div>
+          <div>
+            <dt>Submitted</dt>
+            <dd>{{ report.createdAt | date: 'medium' }}</dd>
+          </div>
+        </dl>
+
+        <p class="reported-comment-text">
+          <strong>Reason for reporting</strong><br />
+          {{ report.reason }}
         </p>
-        <p>{{ report.reason }}</p>
 
         <button
           class="report-action-button"
@@ -84,50 +102,85 @@
     @let detail = detailRequest.value();
     @let report = detail.report;
 
-    <p><strong>Report #{{ report.id }}</strong> · {{ report.targetType | titlecase }}</p>
-    <p><strong>Reported by:</strong> {{ report.reporterUsername }}</p>
-    <p>
-      <strong>{{ report.status | titlecase }}</strong>
-      · {{ report.createdAt | date: 'medium' }}
-    </p>
-    <p class="reported-comment-text"><strong>Reason:</strong> {{ report.reason }}</p>
+    <section class="report-detail-section">
+      <h3>Report information</h3>
 
-    <h3>Reported content</h3>
+      <dl class="report-detail-meta">
+        <div>
+          <dt>Report</dt>
+          <dd>#{{ report.id }}</dd>
+        </div>
+        <div>
+          <dt>Reported by</dt>
+          <dd>{{ report.reporterUsername }}</dd>
+        </div>
+        <div>
+          <dt>Status</dt>
+          <dd>{{ report.status | titlecase }}</dd>
+        </div>
+        <div>
+          <dt>Submitted</dt>
+          <dd>{{ report.createdAt | date: 'medium' }}</dd>
+        </div>
+      </dl>
 
-    @if (detail.recipeId !== null) {
-      <p>
-        @if (detail.recipeVisible) {
-          <a class="back-link" [routerLink]="['/recipes', detail.recipeId]">
-            {{ detail.recipeName }}
-          </a>
-        } @else {
-          <strong>{{ detail.recipeName }}</strong> <span> (removed)</span>
-        }
+      <p class="reported-comment-text">
+        <strong>Reason for reporting</strong><br />
+        {{ report.reason }}
       </p>
+    </section>
 
-      @if (detail.contentAuthorUsername; as author) {
-        <p>By <strong>{{ author }}</strong></p>
-      }
+    <section class="report-detail-section">
+      <h3>Reported content</h3>
 
-      @if (detail.contentText; as text) {
-        <p class="reported-comment-text">{{ text }}</p>
-      }
+      @if (detail.recipeId !== null) {
+        <p>
+          @if (detail.recipeVisible) {
+            <a class="back-link" [routerLink]="['/recipes', detail.recipeId]">
+              {{ detail.recipeName }}
+            </a>
+          } @else {
+            {{ detail.recipeName }} <span>(removed)</span>
+          }
 
-      @if (detail.photoUrl; as photoUrl) {
-        <img
-          class="reported-photo"
-          [src]="photoUrl"
-          [alt]="detail.recipeName ?? 'Reported photo'"
-        />
+          @if (report.targetType === 'PHOTO') {
+            <span> – Main Photo</span>
+          } @else if (report.targetType === 'COMMENT') {
+            <span> – Comment #{{ report.targetId }}</span>
+          }
+        </p>
+
+        @if (detail.contentAuthorUsername; as author) {
+          <p>
+            <strong>{{ report.targetType === 'COMMENT' ? 'Comment author: ' : 'Recipe author: ' }}</strong>
+            {{ author }}
+          </p>
+        }
+
+        @if (detail.contentText; as text) {
+          <p class="reported-comment-text">
+            <strong>{{ report.targetType === 'COMMENT' ? 'Comment text' : 'Recipe description' }}</strong><br />
+            {{ text }}
+          </p>
+        }
+
+        @if (detail.photoUrl; as photoUrl) {
+          <img
+            class="reported-photo"
+            [src]="photoUrl"
+            [alt]="detail.recipeName ?? 'Reported photo'"
+          />
+        }
+      } @else {
+        <p>The reported content is unavailable.</p>
       }
-    } @else {
-      <p>The reported content is unavailable.</p>
-    }
+    </section>
 
     @if (report.rejectionReason; as reason) {
-      <p class="reported-comment-text">
-        <strong>Rejection reason:</strong> {{ reason }}
-      </p>
+      <section class="report-detail-section">
+        <h3>Decision</h3>
+        <p class="reported-comment-text"><strong>Rejection reason</strong><br />{{ reason }}</p>
+      </section>
     }
 
     @if (report.status === 'NEW') {

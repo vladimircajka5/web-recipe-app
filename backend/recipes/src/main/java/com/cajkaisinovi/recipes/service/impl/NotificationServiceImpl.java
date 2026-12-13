@@ -84,6 +84,22 @@ public class NotificationServiceImpl implements INotificationService {
         return notificationRepository.findByRecipient_Id(recipientId, pageable).map(this::toDto);
     }
 
+
+    @Override
+    @Transactional
+    public Optional<NotificationDto> updateReadStatus(Long notificationId, Long recipientId, boolean read) {
+        int updated = notificationRepository.updateReadForRecipient(notificationId, recipientId, read);
+
+        if (updated == 0) {
+            return Optional.empty();
+        }
+
+        return notificationRepository
+                .findByIdAndRecipient_Id(notificationId, recipientId)
+                .map(this::toDto);
+    }
+
+
     private NotificationDto toDto(Notification notification) {
         return new NotificationDto(
                 notification.getId(),

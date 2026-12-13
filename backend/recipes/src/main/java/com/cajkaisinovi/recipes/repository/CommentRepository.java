@@ -1,27 +1,18 @@
 package com.cajkaisinovi.recipes.repository;
 
 import com.cajkaisinovi.recipes.domain.Comment;
-
-import org.springframework.data.jpa.repository.EntityGraph;
+import com.cajkaisinovi.recipes.dto.ReportedCommentDetails;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
-import java.util.Optional;
 
 public interface CommentRepository extends JpaRepository<Comment, Long> {
 
 	boolean existsByIdAndRecipe_RemovedAtIsNull(Long id);
 
-	
-	@EntityGraph(attributePaths = {"recipe", "author"})
-	List<Comment> findAllByIdIn(List<Long> ids);
-
-	@Override
-	@EntityGraph(attributePaths = {"recipe", "author"})
-    Optional<Comment> findById(Long id);
 	@Query("""
         SELECT c
         FROM Comment c
@@ -31,10 +22,24 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
         """)
     List<Comment> findByRecipe_IdOrderByCreatedAtDescIdDesc(@Param("recipeId") Long recipeId);
 
+	@Query(value = """
+        SELECT c.id,
+               r.id AS "recipeId",
+               r.name AS "recipeName",
+               u.username AS "authorUsername",
+               c.text,
+               (r.removed_at IS NULL) AS "recipeVisible"
+        FROM comments c
+        JOIN recipes r ON r.id = c.recipe_id
+        JOIN app_users u ON u.id = c.author_id
+        WHERE c.id IN (:ids)
+        """, nativeQuery = true)
+	List<ReportedCommentDetails> findReportDetailsByIds(@Param("ids") List<Long> ids);
+
 	@Modifying
 	@Query("""
         DELETE FROM Comment reportedComment
         WHERE reportedComment.id = :id
         """)
-	int deleteReportedComment(@Param("id") Long id);
+	void deleteReportedComment(@Param("id") Long id);
 }

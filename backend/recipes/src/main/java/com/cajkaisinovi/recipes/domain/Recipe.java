@@ -3,8 +3,18 @@ package com.cajkaisinovi.recipes.domain;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
+import org.hibernate.jdbc.Expectation;
+
 @Entity
 @Table(name = "recipes")
+@SQLDelete(sql = """
+        UPDATE recipes
+        SET removed_at = LOCALTIMESTAMP
+        WHERE id = ? AND removed_at IS NULL
+        """, verify = Expectation.None.class)
+@SQLRestriction("removed_at IS NULL")
 public class Recipe {
 
     @Id

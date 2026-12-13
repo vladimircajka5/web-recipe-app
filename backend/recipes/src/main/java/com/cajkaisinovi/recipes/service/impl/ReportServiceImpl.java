@@ -1,14 +1,11 @@
 package com.cajkaisinovi.recipes.service.impl;
 
-import com.cajkaisinovi.recipes.domain.Comment;
 import com.cajkaisinovi.recipes.domain.Recipe;
 import com.cajkaisinovi.recipes.domain.Report;
 import com.cajkaisinovi.recipes.domain.ReportStatus;
 import com.cajkaisinovi.recipes.domain.ReportTargetType;
 import com.cajkaisinovi.recipes.domain.User;
-import com.cajkaisinovi.recipes.dto.AdminReportDetailDto;
-import com.cajkaisinovi.recipes.dto.AdminReportDto;
-import com.cajkaisinovi.recipes.dto.MyReportDto;
+import com.cajkaisinovi.recipes.dto.*;
 import com.cajkaisinovi.recipes.exception.DuplicateReportException;
 import com.cajkaisinovi.recipes.exception.ReportDecisionConflictException;
 import com.cajkaisinovi.recipes.repository.CommentRepository;
@@ -84,9 +81,9 @@ public class ReportServiceImpl implements IReportService {
                 .distinct()
                 .toList();
 
-        Map<Long, Recipe> recipesById = new HashMap<>();
+        Map<Long, ReportedRecipeDetails> recipesById = new HashMap<>();
         if (!recipeIds.isEmpty()) {
-            for (Recipe recipe : recipeRepository.findAllById(recipeIds)) {
+            for (ReportedRecipeDetails recipe : recipeRepository.findReportDetailsByIds(recipeIds)) {
                 recipesById.put(recipe.getId(), recipe);
             }
         }
@@ -97,9 +94,9 @@ public class ReportServiceImpl implements IReportService {
                 .distinct()
                 .toList();
 
-        Map<Long, Comment> commentsById = new HashMap<>();
+        Map<Long, ReportedCommentDetails> commentsById = new HashMap<>();
         if (!commentIds.isEmpty()) {
-            for (Comment comment : commentRepository.findAllByIdIn(commentIds)) {
+            for (ReportedCommentDetails comment : commentRepository.findReportDetailsByIds(commentIds)) {
                 commentsById.put(comment.getId(), comment);
             }
         }
@@ -108,7 +105,7 @@ public class ReportServiceImpl implements IReportService {
             Long targetId = report.getTargetId();
 
             if (usesRecipeId(report)) {
-                Recipe recipe = recipesById.get(targetId);
+                ReportedRecipeDetails recipe = recipesById.get(targetId);
                 return new MyReportDto(
                         report,
                         targetId,
@@ -119,19 +116,18 @@ public class ReportServiceImpl implements IReportService {
                 );
             }
 
-            Comment comment = commentsById.get(targetId);
+            ReportedCommentDetails comment = commentsById.get(targetId);
             if (comment == null) {
                 return new MyReportDto(report, null, null, null, null, false);
             }
 
-            Recipe recipe = comment.getRecipe();
             return new MyReportDto(
                     report,
-                    recipe.getId(),
-                    recipe.getName(),
-                    comment.getAuthor().getUsername(),
+                    comment.getRecipeId(),
+                    comment.getRecipeName(),
+                    comment.getAuthorUsername(),
                     comment.getText(),
-                    recipe.isPubliclyVisible()
+                    comment.isRecipeVisible()
             );
         });
     }
@@ -202,11 +198,11 @@ public class ReportServiceImpl implements IReportService {
 
     private void removeReportedContent(Report report) {
         Long targetId = report.getTargetId();
-        LocalDateTime removedAt = LocalDateTime.now();
 
         switch (report.getTargetType()) {
-            case RECIPE -> recipeRepository.removeFromPublication(targetId, removedAt);
-            case PHOTO -> recipeRepository.removeMainPhoto(targetId, removedAt);
+            case RECIPE -> recipeRepository.findById(targetId)
+                    .ifPresent(recipeRepository::delete);
+            case PHOTO -> recipeRepository.removeMainPhoto(targetId, LocalDateTime.now());
             case COMMENT -> commentRepository.deleteReportedComment(targetId);
         }
     }
@@ -215,42 +211,37 @@ public class ReportServiceImpl implements IReportService {
         AdminReportDto reportDto = new AdminReportDto(report);
         Long targetId = report.getTargetId();
 
+        ReportTargetType targetType = report.getTargetType();
         Optional<AdminReportDetailDto> detail =
-                switch (report.getTargetType()) {
-                case RECIPE -> recipeRepository.findById(targetId)
-                        .map(recipe -> new AdminReportDetailDto(
-                                reportDto,
-                                recipe.getId(),
-                                recipe.getName(),
-                                recipe.getAuthor().getUsername(),
-                                recipe.getDescription(),
-                                recipe.getMainPhotoUrl(),
-                                recipe.isPubliclyVisible()
-                        ));
+                switch (targetType) {
+                    case RECIPE, PHOTO -> recipeRepository.findReportDetailsByIds(List.of(targetId))
+                            .stream()
+                            .findFirst()
+                            .filter(recipe -> targetType == ReportTargetType.RECIPE
+                                    || StringUtils.hasText(recipe.getMainPhotoUrl()))
+                            .map(recipe -> new AdminReportDetailDto(
+                                    reportDto,
+                                    recipe.getId(),
+                                    recipe.getName(),
+                                    recipe.getAuthorUsername(),
+                                    targetType == ReportTargetType.RECIPE ? recipe.getDescription() : null,
+                                    recipe.getMainPhotoUrl(),
+                                    recipe.isPubliclyVisible()
+                            ));
 
-                case PHOTO -> recipeRepository.findById(targetId)
-                        .filter(recipe -> StringUtils.hasText(recipe.getMainPhotoUrl()))
-                        .map(recipe -> new AdminReportDetailDto(
-                                reportDto,
-                                recipe.getId(),
-                                recipe.getName(),
-                                recipe.getAuthor().getUsername(),
-                                null,
-                                recipe.getMainPhotoUrl(),
-                                recipe.isPubliclyVisible()
-                        ));
-
-                case COMMENT -> commentRepository.findById(targetId)
-                        .map(comment -> new AdminReportDetailDto(
-                                reportDto,
-                                comment.getRecipe().getId(),
-                                comment.getRecipe().getName(),
-                                comment.getAuthor().getUsername(),
-                                comment.getText(),
-                                null,
-                                comment.getRecipe().isPubliclyVisible()
-                        ));
-        };
+                    case COMMENT -> commentRepository.findReportDetailsByIds(List.of(targetId))
+                            .stream()
+                            .findFirst()
+                            .map(comment -> new AdminReportDetailDto(
+                                    reportDto,
+                                    comment.getRecipeId(),
+                                    comment.getRecipeName(),
+                                    comment.getAuthorUsername(),
+                                    comment.getText(),
+                                    null,
+                                    comment.isRecipeVisible()
+                            ));
+                };
 
         return detail.orElseGet(() ->
                 new AdminReportDetailDto(reportDto, null, null, null, null, null, false)
@@ -267,8 +258,8 @@ public class ReportServiceImpl implements IReportService {
 
     private boolean targetExists(ReportTargetType targetType, long targetId) {
         return switch (targetType) {
-            case RECIPE -> recipeRepository.existsByIdAndRemovedAtIsNull(targetId);
-            case PHOTO -> recipeRepository.findByIdAndRemovedAtIsNull(targetId)
+            case RECIPE -> recipeRepository.existsById(targetId);
+            case PHOTO -> recipeRepository.findById(targetId)
                     .map(Recipe::getMainPhotoUrl)
                     .filter(StringUtils::hasText)
                     .isPresent();

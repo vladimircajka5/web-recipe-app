@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 
 import { AuthService } from './auth/auth.service';
+import { NotificationSocketService } from './notifications/notification-socket.service';
 
 @Component({
   imports: [RouterLink, RouterOutlet],
@@ -13,7 +14,8 @@ export class App {
 
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
-
+  private readonly notificationSocketService = inject(NotificationSocketService);
+  
   protected readonly currentUser = this.authService.currentUser;
 
   protected logout(): void {

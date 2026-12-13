@@ -294,3 +294,55 @@ The uniqueness endpoints return `true` for an unavailable identifier and `false`
 Run the existing backend tests using the Maven Wrapper as described in section 4. PostgreSQL must be running and `DB_PASSWORD` must be available to the test process.
 
 To manually verify authentication, open `http://localhost:4200/login` and sign in with any of the demo accounts. Verify sign-in by username and email, rejection of invalid credentials and inactive accounts, token transmission, access to protected routes, correct recipe authorship and profile ownership. Use the browser's Network tab or an HTTP client to inspect API responses.
+
+
+## 11. Notification Infrastructure
+
+Notifications are persisted in the `notifications` table and delivered
+through STOMP over WebSocket after the persistence transaction commits.
+
+### Backend integration
+
+Backend features create notifications through
+`INotificationService.createNotification`, providing the recipient ID,
+notification type, title, message, internal target URL and event key.
+
+An event key identifies one business event. The combination of recipient
+and event key is unique. Repeated calls return the existing notification
+without changing it or sending another real-time message.
+
+Notification creation uses a separate transaction. Business features
+should invoke it after their own successful transaction commits, following
+the existing category request event pattern.
+
+### WebSocket connection
+
+- Endpoint: `ws://localhost:8080/ws/notifications`
+- Authentication: `Authorization: Bearer <token>` in the STOMP CONNECT frame.
+- Client subscription: `/user/queue/notifications`
+- Clients can subscribe only to their own notification destination.
+- Client SEND operations are rejected.
+
+The allowed development origin is `http://localhost:4200`.
+
+### Frontend integration
+
+`NotificationSocketService` follows the current authentication state,
+connects after sign-in, disconnects on sign-out and retries interrupted
+connections. It exposes connection state, connection errors and the latest
+received notification.
+
+New notifications appear briefly in `NotificationToast`, with a link to
+the related content.
+
+### Scope
+
+Real-time delivery is best effort. Notifications remain stored when the
+recipient is offline.
+
+Notification history and read/unread management are implemented separately
+in S3.14.1. Category request submission and decision notifications are
+connected separately in S3.3.3.5 and S3.3.3.6.
+
+No additional Spring profile is required for the shared notification
+infrastructure.

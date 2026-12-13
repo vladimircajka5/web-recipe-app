@@ -21,7 +21,6 @@ h1 {
 .controls,
 .search-form,
 .pagination,
-.pagination-actions,
 .dialog-actions {
   display: flex;
   flex-wrap: wrap;
@@ -262,4 +261,8 @@ tbody tr:last-child td {
 .form-error {
   color: var(--color-accent);
   font-size: 0.9rem;
+}
+
+.pagination app-paginator {
+  --paginator-margin-top: 0;
 }

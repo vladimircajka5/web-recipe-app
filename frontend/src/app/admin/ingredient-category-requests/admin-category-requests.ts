@@ -10,12 +10,13 @@ import type { IngredientCategoryRequestDto, IngredientCategoryRequestStatus,
 } from '../../ingredient-category-requests/ingredient-category-request-model';
 import type { AdminIngredientCategoryRequestQuery, } from './admin-ingredient-category-request.model';
 import { AdminIngredientCategoryRequestService } from './admin-ingredient-category-request.service';
+import { Paginator } from '../../shared/paginator/paginator';
 
 type DecisionAction = 'approve' | 'reject' | 'alternative';
 
 @Component({
   selector: 'app-admin-category-requests',
-  imports: [RouterLink, DatePipe, TitleCasePipe, FormField],
+  imports: [RouterLink, DatePipe, TitleCasePipe, FormField, Paginator],
   templateUrl: './admin-category-requests.html',
   styleUrl: './admin-category-requests.css',
 })

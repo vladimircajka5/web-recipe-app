@@ -335,14 +335,44 @@ received notification.
 New notifications appear briefly in `NotificationToast`, with a link to
 the related content.
 
+### Notification history and read status
+
+Authenticated users can access their notifications through the
+Notifications navigation link.
+
+- `/notifications` provides the user overview.
+- `/admin/notifications` provides the administrator overview and requires
+  the administrator role.
+- Both views display only notifications addressed to the signed-in user.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/notifications?page=0&size=10` | Get the recipient's notification history |
+| PATCH | `/api/notifications/{id}/read` | Update notification read status |
+
+History is ordered by creation date descending, then ID descending.
+Page numbering starts at zero; page size must be between 1 and 50.
+
+The PATCH body contains a required boolean:
+`{"read": true}` or `{"read": false}`.
+
+Missing or invalid read status returns HTTP 400. Updating a nonexistent
+notification or another recipient's notification returns HTTP 404.
+
+The interface supports pagination, read/unread controls, links to related
+content and loading, empty and error states. The open list refreshes after
+new WebSocket notifications and successful reconnections.
+
 ### Scope
 
 Real-time delivery is best effort. Notifications remain stored when the
 recipient is offline.
 
-Notification history and read/unread management are implemented separately
-in S3.14.1. Category request submission and decision notifications are
-connected separately in S3.3.3.5 and S3.3.3.6.
+Notification history and read/unread management are available through
+the REST API and user and administrator views.
+
+Category request submission and decision notifications are connected
+separately in S3.3.3.5 and S3.3.3.6.
 
 No additional Spring profile is required for the shared notification
 infrastructure.

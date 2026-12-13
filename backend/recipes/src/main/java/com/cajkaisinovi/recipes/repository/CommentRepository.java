@@ -15,8 +15,6 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
 
 	boolean existsByIdAndRecipe_RemovedAtIsNull(Long id);
 
-	@EntityGraph(attributePaths = "author")
-    List<Comment> findByRecipe_IdOrderByCreatedAtDescIdDesc(Long recipeId);
 	
 	@EntityGraph(attributePaths = {"recipe", "author"})
 	List<Comment> findAllByIdIn(List<Long> ids);
@@ -24,6 +22,14 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
 	@Override
 	@EntityGraph(attributePaths = {"recipe", "author"})
     Optional<Comment> findById(Long id);
+	@Query("""
+        SELECT c
+        FROM Comment c
+        JOIN FETCH c.author
+        WHERE c.recipe.id = :recipeId
+        ORDER BY c.createdAt DESC, c.id DESC
+        """)
+    List<Comment> findByRecipe_IdOrderByCreatedAtDescIdDesc(@Param("recipeId") Long recipeId);
 
 	@Modifying
 	@Query("""

@@ -236,28 +236,13 @@
     <footer class="pagination">
       <p>{{ data.totalElements }} items</p>
 
-      <div class="pagination-actions" aria-label="Pagination">
-        <button
-          type="button"
-          [disabled]="pending() || data.page === 0"
-          (click)="changePage(data.page - 1)"
-        >
-          Previous
-        </button>
-
-        <span aria-live="polite">
-          Page {{ data.totalPages === 0 ? 0 : data.page + 1 }}
-          of {{ data.totalPages }}
-        </span>
-
-        <button
-          type="button"
-          [disabled]="pending() || data.page + 1 >= data.totalPages"
-          (click)="changePage(data.page + 1)"
-        >
-          Next
-        </button>
-      </div>
+      <app-paginator
+        [page]="data.page"
+        [totalPages]="data.totalPages"
+        [disabled]="pending()"
+        label="Classification pages"
+        (pageChange)="changePage($event)"
+      />
     </footer>
   }
 </section>

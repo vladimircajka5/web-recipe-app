@@ -7,10 +7,11 @@ import { finalize } from 'rxjs';
 
 import { ReportService } from '../report.service';
 import type { MyReportsQuery, ReportStatus } from '../report.model';
+import { Paginator } from '../../shared/paginator/paginator';
 
 @Component({
   selector: 'app-my-reports',
-  imports: [DatePipe, TitleCasePipe, RouterLink],
+  imports: [DatePipe, TitleCasePipe, RouterLink, Paginator],
   templateUrl: './my-reports.html',
   styleUrl: '../report-list.css',
 })

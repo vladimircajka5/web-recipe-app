@@ -8,10 +8,11 @@ import { finalize } from 'rxjs';
 import type { ReportStatus } from '../../reports/report.model';
 import type { AdminReportQuery } from './admin-report.model';
 import { AdminReportService } from './admin-report.service';
+import { Paginator } from '../../shared/paginator/paginator';
 
 @Component({
   selector: 'app-admin-content-reports',
-  imports: [DatePipe, TitleCasePipe, RouterLink],
+  imports: [DatePipe, TitleCasePipe, RouterLink, Paginator],
   templateUrl: './admin-content-reports.html',
   styleUrls: ['../../reports/report-list.css', './admin-content-reports.css'],
 })

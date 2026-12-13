@@ -1,0 +1,23 @@
+<nav class="pagination" [attr.aria-label]="label()">
+    <button type="button" [disabled]="disabled() || page() === 0" (click)="pageChange.emit(page() - 1)">
+      Previous
+    </button>
+
+    <span aria-live="polite">
+      @if (totalPages() === 0) {
+        Page 0 of 0
+      } @else if (page() < totalPages()) {
+        Page {{ page() + 1 }} of {{ totalPages() }}
+      } @else {
+        Page unavailable
+      }
+    </span>
+
+    <button
+      type="button"
+      [disabled]="disabled() || page() + 1 >= totalPages()"
+      (click)="pageChange.emit(page() + 1)"
+    >
+      Next
+    </button>
+  </nav>

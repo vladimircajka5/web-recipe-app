@@ -4,6 +4,7 @@ export interface CommentDto {
   authorUsername: string;
   text: string;
   createdAt: string;
+  parentId: number | null;
 }
 
 export interface CreateCommentData {

@@ -1,5 +1,5 @@
-import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, inject, input, signal } from '@angular/core';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { Component, DestroyRef, inject, input, signal, computed } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormField, form, validate } from '@angular/forms/signals';
 import { finalize } from 'rxjs';
@@ -11,7 +11,7 @@ import type { CommentDto, CommentSortDirection } from '../comment.model';
 
 @Component({
   selector: 'app-recipe-comments',
-  imports: [DatePipe, FormField, ReportRecipe],
+  imports: [DatePipe, NgTemplateOutlet, FormField, ReportRecipe],
   templateUrl: './recipe-comments.html',
   styleUrl: './recipe-comments.css',
 })
@@ -22,6 +22,7 @@ export class RecipeComments {
   private readonly destroyRef = inject(DestroyRef);
   private readonly model = signal({ text: '' });
   private readonly editModel = signal({ text: '' });
+  private readonly replyModel = signal({ text: '' });
 
   protected readonly currentUser = inject(AuthService).currentUser;
   protected readonly sortDirection = signal<CommentSortDirection>('DESC');
@@ -29,6 +30,24 @@ export class RecipeComments {
     this.recipeId,
     this.sortDirection,
   );
+  protected readonly commentsByParent = computed(() => {
+    const groups = new Map<number | null, CommentDto[]>();
+
+    if (this.commentsRequest.hasValue()) {
+      for (const comment of this.commentsRequest.value()) {
+        const parentId = comment.parentId ?? null;
+        const siblings = groups.get(parentId);
+
+        if (siblings) {
+          siblings.push(comment);
+        } else {
+          groups.set(parentId, [comment]);
+        }
+      }
+    }
+
+    return groups;
+  });
   protected readonly commentToDeleteId = signal<number | null>(null);
   protected readonly deleteError = signal<string | null>(null);
 
@@ -54,6 +73,15 @@ export class RecipeComments {
     );
   });
 
+  protected readonly replyingToId = signal<number | null>(null);
+  protected readonly collapsedReplyIds = signal<ReadonlySet<number>>(new Set());
+  protected readonly replyError = signal<string | null>(null);
+
+  protected readonly replyForm = form(this.replyModel, (path) => {
+    validate(path.text, ({ value }) =>
+      value().trim() ? null : { kind: 'blank', message: 'Enter a reply.' },
+    );
+  });
   protected readonly pending = signal(false);
   protected readonly saveError = signal<string | null>(null);
 
@@ -94,84 +122,144 @@ export class RecipeComments {
       });
   }
 
+  protected setRepliesExpanded(commentId: number, expanded: boolean): void {
+    const collapsed = new Set(this.collapsedReplyIds());
+
+    if (expanded) {
+      collapsed.delete(commentId);
+    } else {
+      collapsed.add(commentId);
+    }
+
+    this.collapsedReplyIds.set(collapsed);
+  }
+
+  protected startReply(commentId: number): void {
+    this.replyForm().reset({ text: '' });
+    this.replyError.set(null);
+    this.replyingToId.set(commentId);
+  }
+
+  protected cancelReply(): void {
+    this.replyingToId.set(null);
+    this.replyError.set(null);
+  }
+
+  protected submitReply(event: Event): void {
+    event.preventDefault();
+
+    const parentId = this.replyingToId();
+    if (
+      parentId === null ||
+      !this.currentUser() ||
+      !this.replyForm().valid() ||
+      this.pending() ||
+      this.commentActionPending() ||
+      this.commentsRequest.isLoading()
+    ) {
+      return;
+    }
+
+    this.replyError.set(null);
+    this.commentActionPending.set(true);
+
+    this.commentService
+      .createReply(this.recipeId(), parentId, { text: this.replyModel().text.trim() })
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.commentActionPending.set(false)),
+      )
+      .subscribe({
+        next: () => {
+          this.setRepliesExpanded(parentId, true);
+          this.cancelReply();
+          this.commentsRequest.reload();
+        },
+        error: () => this.replyError.set('Could not post your reply. Try again.'),
+      });
+  }
+
   protected startEdit(comment: CommentDto): void {
-  this.commentActionError.set(null);
-  this.editForm().reset({ text: comment.text });
-  this.editingCommentId.set(comment.id);
-}
-
-protected cancelEdit(): void {
-  this.editingCommentId.set(null);
-  this.commentActionError.set(null);
-}
-
-protected saveEdit(event: Event): void {
-  event.preventDefault();
-
-  const commentId = this.editingCommentId();
-  if (
-    commentId === null ||
-    this.pending() ||
-    this.commentActionPending() ||
-    !this.editForm().valid()
-  ) {
-    return;
+    this.commentActionError.set(null);
+    this.editForm().reset({ text: comment.text });
+    this.editingCommentId.set(comment.id);
   }
 
-  this.commentActionPending.set(true);
-  this.commentActionError.set(null);
-
-  this.commentService
-    .updateComment(this.recipeId(), commentId, { text: this.editModel().text.trim() })
-    .pipe(
-      takeUntilDestroyed(this.destroyRef),
-      finalize(() => this.commentActionPending.set(false)),
-    )
-    .subscribe({
-      next: () => {
-        this.editingCommentId.set(null);
-        this.commentsRequest.reload();
-      },
-      error: () => this.commentActionError.set('Could not save your changes. Try again.'),
-    });
-}
-
-protected openDeleteCommentDialog(commentId: number, dialog: HTMLDialogElement): void {
-  if (this.pending() || this.commentActionPending()) {
-    return;
+  protected cancelEdit(): void {
+    this.editingCommentId.set(null);
+    this.commentActionError.set(null);
   }
 
-  this.commentToDeleteId.set(commentId);
-  this.deleteError.set(null);
-  dialog.showModal();
-}
+  protected saveEdit(event: Event): void {
+    event.preventDefault();
 
-protected confirmDeleteComment(dialog: HTMLDialogElement): void {
-  const commentId = this.commentToDeleteId();
+    const commentId = this.editingCommentId();
+    if (
+      commentId === null ||
+      this.pending() ||
+      this.commentActionPending() ||
+      !this.editForm().valid()
+    ) {
+      return;
+    }
 
-  if (commentId === null || this.commentActionPending()) {
-    return;
-  }
+    this.commentActionPending.set(true);
+    this.commentActionError.set(null);
 
-  this.commentActionPending.set(true);
-  this.deleteError.set(null);
-
-  this.commentService
-    .deleteComment(this.recipeId(), commentId)
-    .pipe(
-      takeUntilDestroyed(this.destroyRef),
-      finalize(() => this.commentActionPending.set(false)),
-    )
-    .subscribe({
-      next: () => {
-        if (this.editingCommentId() === commentId) {
+    this.commentService
+      .updateComment(this.recipeId(), commentId, { text: this.editModel().text.trim() })
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.commentActionPending.set(false)),
+      )
+      .subscribe({
+        next: () => {
           this.editingCommentId.set(null);
-        }
-
-        dialog.close();
-        this.commentsRequest.reload();
-      },
-      error: () => this.deleteError.set('Could not delete the comment. Try again.'),
-    });
+          this.commentsRequest.reload();
+        },
+        error: () => this.commentActionError.set('Could not save your changes. Try again.'),
+      });
   }
-}
+
+  protected openDeleteCommentDialog(commentId: number, dialog: HTMLDialogElement): void {
+    if (this.pending() || this.commentActionPending()) {
+      return;
+    }
+
+    this.commentToDeleteId.set(commentId);
+    this.deleteError.set(null);
+    dialog.showModal();
+  }
+
+  protected confirmDeleteComment(dialog: HTMLDialogElement): void {
+    const commentId = this.commentToDeleteId();
+
+    if (commentId === null || this.commentActionPending()) {
+      return;
+    }
+
+    this.commentActionPending.set(true);
+    this.deleteError.set(null);
+
+    this.commentService
+      .deleteComment(this.recipeId(), commentId)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.commentActionPending.set(false)),
+      )
+      .subscribe({
+        next: () => {
+          if (this.editingCommentId() === commentId) {
+            this.editingCommentId.set(null);
+          }
+          
+          if (this.replyingToId() === commentId) {
+            this.cancelReply();
+          }
+          dialog.close();
+          this.commentsRequest.reload();
+        },
+        error: () => this.deleteError.set('Could not delete the comment. Try again.'),
+      });
+    }
+  }

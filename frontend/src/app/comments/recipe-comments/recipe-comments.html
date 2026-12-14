@@ -38,18 +38,24 @@
     <p role="alert">{{ message }}</p>
   }
 
-  @if (commentsRequest.isLoading()) {
+  @if (commentsRequest.isLoading() && !commentsRequest.hasValue()) {
     <p role="status">Loading comments…</p>
   } @else if (commentsRequest.error()) {
     <p role="alert">Could not load comments.</p>
     <button type="button" (click)="commentsRequest.reload()">Try again</button>
   } @else if (commentsRequest.hasValue()) {
-    @for (comment of commentsRequest.value(); track comment.id) {
+    <ng-container *ngTemplateOutlet="commentList; context: { $implicit: null }" />
+  }
+
+  <ng-template #commentList let-parentId>
+    @for (comment of commentsByParent().get(parentId) ?? []; track comment.id) {
       <article class="comment">
         <div class="comment-heading">
-          <p>
+          <p class="comment-byline">
             <strong>{{ comment.authorUsername }}</strong>
-            · {{ comment.createdAt | date: 'medium' }}
+            <time [attr.datetime]="comment.createdAt">
+              {{ comment.createdAt | date: 'MMM d, y · h:mm a' }}
+            </time>
           </p>
 
           @if (currentUser(); as user) {
@@ -118,11 +124,81 @@
         } @else {
           <p class="comment-text">{{ comment.text }}</p>
         }
+
+        @if (currentUser()) {
+          <button
+            class="comment-action-button comment-action-button--reply"
+            type="button"
+            [disabled]="pending() || commentActionPending() || replyingToId() === comment.id"
+            [attr.aria-expanded]="replyingToId() === comment.id"
+            (click)="startReply(comment.id)"
+          >
+            Reply
+          </button>
+        }
+
+        @if (currentUser() && replyingToId() === comment.id) {
+          <form class="comment-reply-form" (submit)="submitReply($event)">
+            <label>
+              Reply to {{ comment.authorUsername }}
+              <textarea
+                rows="3"
+                [formField]="replyForm.text"
+                [readOnly]="commentActionPending()"
+              ></textarea>
+            </label>
+
+            @if (replyError(); as message) {
+              <p role="alert">{{ message }}</p>
+            }
+
+            <div class="comment-actions">
+              <button
+                type="submit"
+                [disabled]="!replyForm().valid() || pending() || commentActionPending() || commentsRequest.isLoading()"
+              >
+                Post reply
+              </button>
+              <button
+                class="comment-action-button"
+                type="button"
+                [disabled]="commentActionPending()"
+                (click)="cancelReply()"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        }
+
+        @if (commentsByParent().get(comment.id); as replies) {
+          @let expanded = !collapsedReplyIds().has(comment.id);
+
+          <button
+            class="comment-action-button comment-replies-toggle"
+            type="button"
+            [attr.aria-expanded]="expanded"
+            [attr.aria-controls]="'comment-replies-' + comment.id"
+            (click)="setRepliesExpanded(comment.id, !expanded)"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">
+              {{ expanded ? 'expand_more' : 'chevron_right' }}
+            </span>
+            {{ expanded ? 'Hide' : 'Show' }}
+            {{ replies.length }} {{ replies.length === 1 ? 'reply' : 'replies' }}
+          </button>
+
+          <div class="comment-replies" [id]="'comment-replies-' + comment.id" [hidden]="!expanded">
+            @if (expanded) {
+              <ng-container *ngTemplateOutlet="commentList; context: { $implicit: comment.id }" />
+            }
+          </div>
+        }
       </article>
     } @empty {
       <p>No comments yet.</p>
     }
-  }
+  </ng-template>
 
   <dialog
     #commentReportDialog

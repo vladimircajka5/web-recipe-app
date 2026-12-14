@@ -1,11 +1,8 @@
 package com.cajkaisinovi.recipes.controller;
 
 import com.cajkaisinovi.recipes.domain.User;
-import com.cajkaisinovi.recipes.dto.CreateRecipeDto;
-import com.cajkaisinovi.recipes.dto.RecipeCardDto;
-import com.cajkaisinovi.recipes.dto.RecipeDetailDto;
+import com.cajkaisinovi.recipes.dto.*;
 import com.cajkaisinovi.recipes.service.IRecipeService;
-import com.cajkaisinovi.recipes.dto.PageResponseDto;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -15,12 +12,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
-@CrossOrigin(origins = "http://localhost:4200", methods = {RequestMethod.GET, RequestMethod.POST})
+@CrossOrigin(origins = "http://localhost:4200", methods = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT})
 @RequestMapping("/api/recipes")
 public class RecipeController {
 
@@ -94,6 +92,16 @@ public class RecipeController {
         }
 
         return new ResponseEntity<>(created, HttpStatus.CREATED);
+    }
+
+    @PutMapping(value = "/{id}/rating", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Void> rateRecipe(
+            @PathVariable("id") Long id,
+            @Valid @RequestBody RateRecipeDto request,
+            @AuthenticationPrincipal User user) {
+        boolean saved = recipeService.rateRecipe(id, user.getId(), request.value().intValueExact());
+
+        return new ResponseEntity<>(saved ? HttpStatus.NO_CONTENT : HttpStatus.NOT_FOUND);
     }
 
 }

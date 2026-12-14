@@ -23,4 +23,6 @@ public interface IRecipeService {
     RecipeDetailDto createRecipe(CreateRecipeDto dto, Long authorId);
     
     Page<RecipeCardDto> getRecipesICanPrepare(List<Long> ingredientIds, Pageable pageable);
+
+    boolean rateRecipe(Long recipeId, Long userId, int value);
 }

@@ -16,4 +16,6 @@ public interface ICommentService {
     Optional<List<CommentDto>> findRecipeComments(Long recipeId, Sort.Direction direction);
 
     Optional<CommentDto> createComment(Long recipeId, User author, String text);
+
+    Optional<CommentDto> createReply(Long recipeId, Long parentCommentId, User author, String text);
 }

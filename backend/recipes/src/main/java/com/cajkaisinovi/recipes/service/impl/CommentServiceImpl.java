@@ -85,4 +85,15 @@ public class CommentServiceImpl implements ICommentService {
                     return comment;
                 });
     }
+
+    @Override
+    @Transactional
+    public Optional<CommentDto> createReply(Long recipeId, Long parentCommentId, User author, String text) {
+        return commentRepository
+                .findByIdAndRecipe_IdAndRecipe_RemovedAtIsNull(parentCommentId, recipeId)
+                .map(parent -> {
+                    Comment reply = new Comment(parent, author, text.strip());
+                    return new CommentDto(commentRepository.save(reply));
+                });
+    }
 }

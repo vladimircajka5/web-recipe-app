@@ -35,9 +35,24 @@
       </div>
     }
 
-    <h1>{{ item.name }}</h1>
+    <h1 class="recipe-title">{{ item.name }}</h1>
     <p>By {{ item.authorName }}</p>
-    <p>{{ item.mealType }} · {{ item.dishType }} · {{ item.dietaryType }}</p>
+
+    <hr class="recipe-detail-divider" />
+    <dl class="recipe-types">
+      <div>
+        <dt>Meal type</dt>
+        <dd>{{ item.mealType }}</dd>
+      </div>
+      <div>
+        <dt>Dish type</dt>
+        <dd>{{ item.dishType }}</dd>
+      </div>
+      <div>
+        <dt>Dietary type</dt>
+        <dd>{{ item.dietaryType }}</dd>
+      </div>
+    </dl>
     <p>{{ item.preparationTimeMinutes }} min · {{ item.servings }} servings</p>
     <p>
       <strong>Rating</strong>
@@ -89,6 +104,8 @@
         }
       }
     }
+    <hr class="recipe-detail-divider" />
+    <h2>Description</h2>
     <p>{{ item.description }}</p>
     @if (item.origin) { <p><strong>Origin:</strong> {{ item.origin }}</p> }
     @if (item.originStory) {
@@ -100,6 +117,7 @@
       {{ item.allergens === null ? 'Information unavailable' : (item.allergens.join(', ') || 'None listed') }}
     </p>
 
+    <hr class="recipe-detail-divider" />
     <h2>Ingredients</h2>
     <ul>
       @for (ingredient of item.ingredients; track $index) {
@@ -109,6 +127,7 @@
       }
     </ul>
 
+    <hr class="recipe-detail-divider" />
     <h2>Preparation steps</h2>
     <ol>
       @for (step of item.steps; track $index) {

@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import java.util.Optional;
 
 import java.time.LocalDateTime;
 
@@ -35,4 +36,6 @@ public interface RatingRepository extends JpaRepository<Rating, Long> {
                    @Param("userId") Long userId,
                    @Param("value") int value,
                    @Param("ratedAt") LocalDateTime ratedAt);
+
+    Optional<Rating> findByRecipe_IdAndUser_Id(Long recipeId, Long userId);
 }

@@ -9,12 +9,14 @@ public final class RecipeDetailDto extends RecipeCardDto {
     private final String description;
     private final String origin;
     private final String originStory;
+    private final long ratingCount;
 
-    public RecipeDetailDto(Recipe recipe, Double averageRating, List<String> allergens) {
-        super(recipe, averageRating, allergens);
+    public RecipeDetailDto(Recipe recipe, RatingSummaryDto ratingSummary, List<String> allergens) {
+        super(recipe, ratingSummary.averageRating(), allergens);
         this.description = recipe.getDescription();
         this.origin = recipe.getOrigin();
         this.originStory = recipe.getOriginStory();
+        this.ratingCount = ratingSummary.ratingCount();
     }
 
     public String getDescription() {
@@ -28,4 +30,6 @@ public final class RecipeDetailDto extends RecipeCardDto {
     public String getOriginStory() {
         return originStory;
     }
+
+    public long getRatingCount() { return ratingCount; }
 }

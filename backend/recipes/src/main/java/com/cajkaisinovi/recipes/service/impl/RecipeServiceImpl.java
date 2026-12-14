@@ -2,6 +2,7 @@ package com.cajkaisinovi.recipes.service.impl;
 
 import com.cajkaisinovi.recipes.domain.*;
 import com.cajkaisinovi.recipes.dto.CreateRecipeDto;
+import com.cajkaisinovi.recipes.dto.RatingSummaryDto;
 import com.cajkaisinovi.recipes.dto.RecipeCardDto;
 import com.cajkaisinovi.recipes.dto.RecipeDetailDto;
 import com.cajkaisinovi.recipes.repository.*;
@@ -36,6 +37,9 @@ public class RecipeServiceImpl implements IRecipeService {
 
     @Autowired
     private DietaryTypeRepository dietaryTypeRepository;
+
+    @Autowired
+    private RatingRepository ratingRepository;
 
     @Override
     public Page<RecipeCardDto> getAll(Pageable pageable) {
@@ -125,14 +129,14 @@ public class RecipeServiceImpl implements IRecipeService {
     }
 
     private RecipeCardDto toCardDto(Recipe recipe) {
-        Double averageRating = recipeRepository.findAverageRatingByRecipeId(recipe.getId());
-        List<String> allergens = this.recipeRepository.findAllergenNamesByRecipeId(recipe.getId());
-        return new RecipeCardDto(recipe, averageRating, allergens);
+        RatingSummaryDto summary = ratingRepository.findSummaryByRecipeId(recipe.getId());
+        List<String> allergens = recipeRepository.findAllergenNamesByRecipeId(recipe.getId());
+        return new RecipeCardDto(recipe, summary.averageRating(), allergens);
     }
 
     private RecipeDetailDto toDetailDto(Recipe recipe) {
-        Double averageRating = recipeRepository.findAverageRatingByRecipeId(recipe.getId());
-        List<String> allergens = this.recipeRepository.findAllergenNamesByRecipeId(recipe.getId());
-        return new RecipeDetailDto(recipe, averageRating, allergens);
+        RatingSummaryDto summary = ratingRepository.findSummaryByRecipeId(recipe.getId());
+        List<String> allergens = recipeRepository.findAllergenNamesByRecipeId(recipe.getId());
+        return new RecipeDetailDto(recipe, summary, allergens);
     }
 }

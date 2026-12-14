@@ -18,14 +18,6 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
 
     long countByAuthorId(Long userId);
 
-    @Query("""
-            SELECT AVG(rating.value)
-            FROM Rating rating
-            WHERE rating.recipe.id = :recipeId
-            """)
-    Double findAverageRatingByRecipeId(@Param("recipeId") Long recipeId);
-    
-
     @Query(value = """
         SELECT recipe
         FROM Rating rating

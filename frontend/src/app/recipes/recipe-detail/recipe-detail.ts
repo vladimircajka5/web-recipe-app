@@ -2,7 +2,7 @@ import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { environment } from '../../../env/environment';
-import type { RecipeDetailDto } from '../recipe.model';
+import type { MyRecipeRatingDto, RecipeDetailDto } from '../recipe.model';
 import { RecipeService } from '../recipe.service';
 import { AuthService } from '../../auth/auth.service';
 import { ReportRecipe } from '../../reports/report-recipe/report-recipe';
@@ -25,6 +25,16 @@ export class RecipeDetail {
   protected readonly recipeRequest = httpResource<RecipeDetailDto>(() =>
     this.validId() ? environment.apiHost + '/api/recipes/' + this.id() : undefined,
   );
+
+  protected readonly myRatingRequest = httpResource<MyRecipeRatingDto>(() => {
+    if (!this.validId() || !this.currentUser()) {
+      return undefined;
+    }
+
+    return {
+      url: `${environment.apiHost}/api/recipes/${this.id()}/rating`,
+    };
+  });
 
   protected readonly notFound = computed(() => {
     const error = this.recipeRequest.error();

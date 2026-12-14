@@ -40,6 +40,22 @@
     <p>By {{ item.authorName }}</p>
     <p>{{ item.mealType }} · {{ item.dishType }} · {{ item.dietaryType }}</p>
     <p>{{ item.preparationTimeMinutes }} min · {{ item.servings }} servings</p>
+    @if (currentUser()) {
+      @if (myRatingRequest.isLoading()) {
+        <p role="status">Loading your rating…</p>
+      } @else if (myRatingRequest.error()) {
+        <p role="alert">Couldn’t load your rating.</p>
+        <button type="button" (click)="myRatingRequest.reload()">Try again</button>
+      } @else if (myRatingRequest.hasValue()) {
+        @let myRating = myRatingRequest.value().value;
+
+        @if (myRating === null) {
+          <p>You haven’t rated this recipe yet.</p>
+        } @else {
+          <p><strong>Your rating:</strong> {{ myRating }} / 5</p>
+        }
+      }
+    }
     <p>{{ item.description }}</p>
     @if (item.origin) { <p><strong>Origin:</strong> {{ item.origin }}</p> }
     @if (item.originStory) {

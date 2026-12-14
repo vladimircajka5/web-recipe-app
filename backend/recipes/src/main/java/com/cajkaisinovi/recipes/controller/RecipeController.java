@@ -94,6 +94,13 @@ public class RecipeController {
         return new ResponseEntity<>(created, HttpStatus.CREATED);
     }
 
+    @GetMapping(value = "/{id}/rating", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<MyRecipeRatingDto> getMyRating(
+            @PathVariable("id") Long id,
+            @AuthenticationPrincipal User user) {
+        return ResponseEntity.of(recipeService.findMyRating(id, user.getId()));
+    }
+
     @PutMapping(value = "/{id}/rating", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<Void> rateRecipe(
             @PathVariable("id") Long id,

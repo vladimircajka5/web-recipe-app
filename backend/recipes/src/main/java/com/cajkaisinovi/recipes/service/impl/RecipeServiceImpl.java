@@ -1,10 +1,7 @@
 package com.cajkaisinovi.recipes.service.impl;
 
 import com.cajkaisinovi.recipes.domain.*;
-import com.cajkaisinovi.recipes.dto.CreateRecipeDto;
-import com.cajkaisinovi.recipes.dto.RatingSummaryDto;
-import com.cajkaisinovi.recipes.dto.RecipeCardDto;
-import com.cajkaisinovi.recipes.dto.RecipeDetailDto;
+import com.cajkaisinovi.recipes.dto.*;
 import com.cajkaisinovi.recipes.repository.*;
 import com.cajkaisinovi.recipes.service.IRecipeService;
 
@@ -84,6 +81,19 @@ public class RecipeServiceImpl implements IRecipeService {
         LocalDateTime now = LocalDateTime.now();
 
         return recipeRepository.findPopularRecipes(now.minusMonths(1), now, pageable).map(this::toCardDto);
+    }
+
+    @Override
+    public Optional<MyRecipeRatingDto> findMyRating(Long recipeId, Long userId) {
+        if (!recipeRepository.existsById(recipeId)) {
+            return Optional.empty();
+        }
+
+        Integer value = ratingRepository.findByRecipe_IdAndUser_Id(recipeId, userId)
+                .map(Rating::getValue)
+                .orElse(null);
+
+        return Optional.of(new MyRecipeRatingDto(value));
     }
 
     @Override

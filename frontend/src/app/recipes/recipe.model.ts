@@ -71,3 +71,7 @@ export interface CreateRecipeData {
   origin: string | null;
   originStory: string | null;
 }
+
+export interface MyRecipeRatingDto {
+  value: number | null;
+}

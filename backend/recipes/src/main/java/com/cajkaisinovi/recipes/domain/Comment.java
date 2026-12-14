@@ -35,7 +35,7 @@ public class Comment {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "parent_comment_id", foreignKey = @ForeignKey(name = "fk_comments_parent_comment"))
-    @OnDelete(action = OnDeleteAction.SET_NULL)
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private Comment parent;
 
     protected Comment() {

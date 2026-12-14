@@ -225,7 +225,9 @@
     (cancel)="commentActionPending() && $event.preventDefault()"
   >
     <h2 id="comment-delete-title">Delete comment?</h2>
-    <p id="comment-delete-description">This will permanently delete your comment.</p>
+    <p id="comment-delete-description">
+      This will permanently delete your comment and any replies beneath it.
+    </p>
 
     @if (deleteError(); as message) {
       <p role="alert">{{ message }}</p>

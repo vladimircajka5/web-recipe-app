@@ -23,6 +23,17 @@ export class CommentService {
       );
   }
 
+  createReply(
+    recipeId: number,
+    commentId: number,
+    data: CreateCommentData,
+  ): Observable<CommentDto> {
+    return this.http.post<CommentDto>(
+      `${environment.apiHost}/api/recipes/${recipeId}/comments/${commentId}/replies`,
+      data,
+    );
+  }
+
   updateComment(
     recipeId: number,
     commentId: number,

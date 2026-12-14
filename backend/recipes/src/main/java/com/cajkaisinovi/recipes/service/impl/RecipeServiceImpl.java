@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -83,6 +84,12 @@ public class RecipeServiceImpl implements IRecipeService {
         LocalDateTime now = LocalDateTime.now();
 
         return recipeRepository.findPopularRecipes(now.minusMonths(1), now, pageable).map(this::toCardDto);
+    }
+
+    @Override
+    @Transactional
+    public boolean rateRecipe(Long recipeId, Long userId, int value) {
+        return ratingRepository.saveRating(recipeId, userId, value, LocalDateTime.now()) == 1;
     }
 
     @Override

@@ -9,7 +9,8 @@ public record CommentDto(
         Long authorId,
         String authorUsername,
         String text,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        Long parentId
 ) {
     public CommentDto(Comment comment) {
         this(
@@ -17,7 +18,8 @@ public record CommentDto(
                 comment.getAuthor().getId(),
                 comment.getAuthor().getUsername(),
                 comment.getText(),
-                comment.getCreatedAt()
+                comment.getCreatedAt(),
+                comment.getParent() == null ? null : comment.getParent().getId()
         );
     }
 }

@@ -46,6 +46,21 @@ public class CommentController {
                 .orElseGet(() -> new ResponseEntity<CommentDto>(HttpStatus.NOT_FOUND));
     }
 
+    @PostMapping(
+            value = "/{commentId}/replies",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    public ResponseEntity<CommentDto> createReply(
+            @PathVariable("recipeId") Long recipeId,
+            @PathVariable("commentId") Long commentId,
+            @Valid @RequestBody CreateCommentDto dto,
+            @AuthenticationPrincipal User author) {
+        return commentService.createReply(recipeId, commentId, author, dto.text())
+                .map(reply -> new ResponseEntity<>(reply, HttpStatus.CREATED))
+                .orElseGet(() -> new ResponseEntity<>(HttpStatus.NOT_FOUND));
+    }
+
     @PutMapping(
             value = "/{commentId}",
             consumes = MediaType.APPLICATION_JSON_VALUE,

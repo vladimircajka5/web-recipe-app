@@ -2,6 +2,8 @@ package com.cajkaisinovi.recipes.domain;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 
 import java.time.LocalDateTime;
 
@@ -31,6 +33,11 @@ public class Comment {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "parent_comment_id", foreignKey = @ForeignKey(name = "fk_comments_parent_comment"))
+    @OnDelete(action = OnDeleteAction.SET_NULL)
+    private Comment parent;
+
     protected Comment() {
     }
 
@@ -38,6 +45,11 @@ public class Comment {
         this.recipe = recipe;
         this.author = author;
         this.text = text;
+    }
+
+    public Comment(Comment parent, User author, String text) {
+        this(parent.getRecipe(), author, text);
+        this.parent = parent;
     }
 
     @PrePersist
@@ -77,5 +89,9 @@ public class Comment {
 
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
+    }
+
+    public Comment getParent() {
+        return parent;
     }
 }

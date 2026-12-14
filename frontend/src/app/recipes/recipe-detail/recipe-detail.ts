@@ -1,5 +1,8 @@
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
-import { Component, computed, inject, input } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { Component, DestroyRef, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize } from 'rxjs';
 import { RouterLink } from '@angular/router';
 import { environment } from '../../../env/environment';
 import type { MyRecipeRatingDto, RecipeDetailDto } from '../recipe.model';
@@ -10,7 +13,7 @@ import { RecipeComments } from '../../comments/recipe-comments/recipe-comments';
 
 @Component({
   selector: 'app-recipe-detail',
-  imports: [RouterLink, ReportRecipe, RecipeComments],
+  imports: [DecimalPipe, RouterLink, ReportRecipe, RecipeComments],
   templateUrl: './recipe-detail.html',
   styleUrl: './recipe-detail.css',
 })
@@ -19,6 +22,14 @@ export class RecipeDetail {
   protected readonly currentUser = inject(AuthService).currentUser;
 
   readonly id = input.required<string>();
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly ratingStars = [1, 2, 3, 4, 5] as const;
+  protected readonly savingRating = signal(false);
+  protected readonly ratingSaveFailed = linkedSignal({
+    source: () => ({ recipeId: this.id(), userId: this.currentUser()?.id }),
+    computation: () => false,
+  });
 
   private readonly validId = computed(() => /^[1-9]\d*$/.test(this.id()));
 
@@ -46,4 +57,42 @@ export class RecipeDetail {
       ? this.recipeService.toRecipeDetail(this.recipeRequest.value())
       : undefined,
   );
+
+  protected saveRating(value: number): void {
+    const user = this.currentUser();
+
+    if (
+      !user ||
+      this.savingRating() ||
+      !this.myRatingRequest.hasValue() ||
+      this.myRatingRequest.value().value === value
+    ) {
+      return;
+    }
+
+    const recipeId = this.id();
+    const isCurrentRecipe = () => this.id() === recipeId && this.currentUser()?.id === user.id;
+
+    this.ratingSaveFailed.set(false);
+    this.savingRating.set(true);
+
+    this.recipeService.rateRecipe(recipeId, value)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.savingRating.set(false)),
+      )
+      .subscribe({
+        next: () => {
+          if (isCurrentRecipe()) {
+            this.myRatingRequest.set({ value });
+            this.recipeRequest.reload();
+          }
+        },
+        error: () => {
+          if (isCurrentRecipe()) {
+            this.ratingSaveFailed.set(true);
+          }
+        },
+      });
+  }
 }

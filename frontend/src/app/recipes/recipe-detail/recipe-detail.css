@@ -78,3 +78,43 @@
 .photo-report-heading h2 {
   margin: 0;
 }
+
+.rating-stars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.rating-star {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--color-accent);
+  font: inherit;
+  font-size: 1.65rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.rating-star--filled,
+.rating-star:hover:not([aria-disabled='true']) {
+  background: var(--color-page);
+}
+
+.rating-star:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.rating-star[aria-disabled='true'] {
+  cursor: wait;
+}
+
+.rating-status {
+  margin-block-start: 0.5rem;
+}

@@ -30,6 +30,7 @@ export interface RecipeDetailDto extends RecipeCardDto {
   description: string;
   origin: string | null;
   originStory: string | null;
+  ratingCount: number;
 }
 
 export interface RecipeCardData {
@@ -53,6 +54,7 @@ export interface RecipeDetailData extends RecipeCardData {
   originStory: string | null;
   ingredients: readonly string[];
   steps: readonly string[];
+  ratingCount: number;
 }
 
 export interface RecipeTypeOption {

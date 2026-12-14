@@ -63,6 +63,7 @@ export class RecipeService {
       originStory: dto.originStory,
       ingredients: [],
       steps: [],
+      ratingCount: dto.ratingCount,
     };
   }
 
@@ -82,6 +83,13 @@ export class RecipeService {
   loadDietaryTypes() {
     return httpResource<RecipeTypeOption[]>(
       () => `${environment.apiHost}/api/dietary-types`
+    );
+  }
+
+  rateRecipe(recipeId: string, value: number): Observable<void> {
+    return this.http.put<void>(
+      `${environment.apiHost}/api/recipes/${recipeId}/rating`,
+      { value },
     );
   }
 

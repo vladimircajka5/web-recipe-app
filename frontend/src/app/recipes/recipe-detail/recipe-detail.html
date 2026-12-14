@@ -1,6 +1,6 @@
 <a class="back-link" routerLink="/">← Back to recipes</a>
 
-@if (recipeRequest.isLoading()) {
+@if (recipeRequest.isLoading() && !recipeRequest.hasValue()) {
   <p role="status">Loading recipe…</p>
 } @else if (notFound()) {
   <h1>Recipe not found</h1>
@@ -12,7 +12,6 @@
     @if (item.mainPhotoUrl; as photo) {
       <div class="detail-photo-frame">
         <img class="detail-photo" [src]="photo" alt="" />
-
         @if (currentUser()) {
           <button
             class="photo-report-button"
@@ -40,6 +39,16 @@
     <p>By {{ item.authorName }}</p>
     <p>{{ item.mealType }} · {{ item.dishType }} · {{ item.dietaryType }}</p>
     <p>{{ item.preparationTimeMinutes }} min · {{ item.servings }} servings</p>
+    <p>
+      <strong>Rating</strong>
+      @if (item.averageRating !== null) {
+        {{ item.averageRating | number: '1.0-2' }} / 5 ·
+        {{ item.ratingCount }} {{ item.ratingCount === 1 ? 'rating' : 'ratings' }}
+      } @else {
+        No ratings yet
+      }
+    </p>
+
     @if (currentUser()) {
       @if (myRatingRequest.isLoading()) {
         <p role="status">Loading your rating…</p>
@@ -49,10 +58,34 @@
       } @else if (myRatingRequest.hasValue()) {
         @let myRating = myRatingRequest.value().value;
 
-        @if (myRating === null) {
-          <p>You haven’t rated this recipe yet.</p>
-        } @else {
-          <p><strong>Your rating:</strong> {{ myRating }} / 5</p>
+        <div class="rating-stars" role="group" aria-label="Your rating">
+          @for (star of ratingStars; track star) {
+            <button
+              type="button"
+              class="rating-star"
+              [class.rating-star--filled]="star <= (myRating ?? 0)"
+              [attr.aria-label]="star === 1 ? '1 star' : star + ' stars'"
+              [attr.aria-pressed]="star === myRating"
+              [attr.aria-disabled]="savingRating()"
+              (click)="saveRating(star)"
+            >
+              <span aria-hidden="true">{{ star <= (myRating ?? 0) ? '★' : '☆' }}</span>
+            </button>
+          }
+        </div>
+
+        <p class="rating-status" role="status">
+          @if (savingRating()) {
+            Saving your rating…
+          } @else if (myRating === null) {
+            Select a star to rate this recipe.
+          } @else {
+            Your rating is {{ myRating }} / 5.
+          }
+        </p>
+
+        @if (ratingSaveFailed()) {
+          <p role="alert">Couldn’t save your rating. Select a star to try again.</p>
         }
       }
     }

@@ -9,8 +9,11 @@ import com.cajkaisinovi.recipes.dto.UserDto;
 import com.cajkaisinovi.recipes.repository.RecipeRepository;
 import com.cajkaisinovi.recipes.repository.RoleRepository;
 import com.cajkaisinovi.recipes.repository.UserRepository;
+import com.cajkaisinovi.recipes.service.IEmailService;
 import com.cajkaisinovi.recipes.service.IUserService;
+import com.cajkaisinovi.recipes.util.AccountTokenUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -20,6 +23,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -38,6 +44,12 @@ public class UserServiceImpl implements IUserService {
 
     @Autowired
     private RoleRepository roleRepository;
+
+    @Autowired
+    private IEmailService emailService;
+
+    @Value("${app.frontend-url}")
+    private String frontendUrl;
 
     @Override
     public UserDto findById(Long userId) {
@@ -90,6 +102,7 @@ public class UserServiceImpl implements IUserService {
     }
 
     @Override
+    @Transactional
     public UserDto register(RegisterUserDto dto) {
 
         String username = dto.getUsername().trim();
@@ -130,7 +143,26 @@ public class UserServiceImpl implements IUserService {
         user.setPassword(this.passwordEncoder.encode(dto.getPassword()));
         user.setEnabled(false);
 
-        User saved = this.userRepository.save(user);
+        String activationToken = AccountTokenUtils.generateToken();
+
+        user.setActivationTokenHash(AccountTokenUtils.hashToken(activationToken));
+
+        user.setActivationExpiresAt(Timestamp.from(Instant.now().plus(24, ChronoUnit.HOURS)));
+
+        User saved = this.userRepository.saveAndFlush(user);
+
+        String activationLink = frontendUrl
+                + "/activate-account?token="
+                + activationToken;
+
+        this.emailService.sendEmail(
+                email,
+                "Activate your Web Recipe App account",
+                "Welcome to Web Recipe App!\n\n"
+                        + "Activate your account using the following link:\n\n"
+                        + activationLink
+                        + "\n\nThis link expires in 24 hours."
+        );
 
         return new UserDto(saved, 0);
     }
@@ -240,4 +272,55 @@ public class UserServiceImpl implements IUserService {
 
         return adminRole;
     }
+
+
+    @Override
+    @Transactional
+    public void activateAccount(String token) {
+
+        String tokenHash = AccountTokenUtils.hashToken(token);
+
+        Optional<User> found =
+                this.userRepository.findByActivationTokenHash(tokenHash);
+
+        if (found.isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid or expired activation link."
+            );
+        }
+
+        User user = found.get();
+
+        Timestamp now = new Timestamp(System.currentTimeMillis());
+
+        if (user.isEnabled()
+                || user.getActivationExpiresAt() == null
+                || !user.getActivationExpiresAt().after(now)) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid or expired activation link."
+            );
+        }
+
+        List<Role> roles = this.roleRepository.findByName("ROLE_USER");
+
+        if (roles.isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.INTERNAL_SERVER_ERROR,
+                    "User role is not configured."
+            );
+        }
+
+        user.setEnabled(true);
+        user.setRoles(roles);
+        user.setActivationTokenHash(null);
+        user.setActivationExpiresAt(null);
+
+        this.userRepository.save(user);
+    }
+
+
 }
+

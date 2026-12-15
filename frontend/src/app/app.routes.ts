@@ -10,11 +10,13 @@ import { Login } from './auth/login/login';
 import { authGuard, roleGuard } from './auth/auth.guard';
 import { profileOwnerGuard } from './auth/profile-owner.guard';
 import { MyReports } from './reports/my-reports/my-reports';
+import { ActivateAccount } from './auth/activate-account/activate-account';
 
 export const routes: Routes = [
   { path: '', component: Home },
   { path: 'register', component: Register },
   { path: 'login', component: Login },
+  { path: 'activate-account', component: ActivateAccount },
   { path: 'recipes/new',  component: CreateRecipe,  canActivate: [authGuard],},
   { path: 'recipes/:id', component: RecipeDetail },
   { path: 'users/:id/edit', component: EditProfile, canActivate: [profileOwnerGuard],},

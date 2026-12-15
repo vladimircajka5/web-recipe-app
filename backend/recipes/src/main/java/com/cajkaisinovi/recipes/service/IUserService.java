@@ -35,4 +35,6 @@ public interface IUserService {
             Long userId,
             Long administratorId
     );
+
+    void activateAccount(String token);
 }

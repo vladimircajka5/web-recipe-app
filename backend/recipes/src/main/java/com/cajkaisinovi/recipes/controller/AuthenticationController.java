@@ -131,6 +131,16 @@ public class AuthenticationController {
         return new ResponseEntity<>(exists, HttpStatus.OK);
     }
 
+    @PostMapping(value = "/activate",
+            consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Void> activateAccount(
+            @Valid @RequestBody ActivationTokenDto dto) {
+
+        this.userService.activateAccount(dto.getToken());
+
+        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+    }
+
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<Map<String, String>> handleRegistrationError(ResponseStatusException exception) {
 

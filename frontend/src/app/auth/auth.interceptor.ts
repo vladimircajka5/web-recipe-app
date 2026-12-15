@@ -26,6 +26,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     `${apiUrl}auth/logout`,
     `${apiUrl}auth/check-username`,
     `${apiUrl}auth/check-email`,
+    `${apiUrl}auth/activate`,
   ];
 
   if (publicAuthEndpoints.includes(req.url)) {

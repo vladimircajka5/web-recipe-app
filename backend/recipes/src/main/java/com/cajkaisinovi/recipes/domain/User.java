@@ -35,6 +35,15 @@ public class User implements UserDetails {
     @Column(name = "last_password_reset_date")
     private Timestamp lastPasswordResetDate;
 
+
+    @JsonIgnore
+    @Column(unique = true, length = 64)
+    private String activationTokenHash;
+
+    @JsonIgnore
+    private Timestamp activationExpiresAt;
+
+
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(name = "user_role",
             joinColumns = @JoinColumn(
@@ -171,5 +180,22 @@ public class User implements UserDetails {
     @Override
     public boolean isCredentialsNonExpired() {
         return true;
+    }
+
+
+    public String getActivationTokenHash() {
+        return activationTokenHash;
+    }
+
+    public void setActivationTokenHash(String activationTokenHash) {
+        this.activationTokenHash = activationTokenHash;
+    }
+
+    public Timestamp getActivationExpiresAt() {
+        return activationExpiresAt;
+    }
+
+    public void setActivationExpiresAt(Timestamp activationExpiresAt) {
+        this.activationExpiresAt = activationExpiresAt;
     }
 }

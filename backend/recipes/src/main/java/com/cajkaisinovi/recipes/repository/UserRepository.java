@@ -6,9 +6,11 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.sql.Timestamp;
 import java.util.List;
 import java.util.Optional;
 
@@ -39,4 +41,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             Long id,
             String roleName
     );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<User> findByActivationTokenHash(String activationTokenHash);
 }

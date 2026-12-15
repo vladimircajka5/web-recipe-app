@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 
+import { UserManagement } from './user-management/user-management';
 import { ClassificationManagement } from './classification-management/classification-management';
 import { IngredientAllergens } from './ingredient-allergens/ingredient-allergens';
 import { AdminCategoryRequests } from './ingredient-category-requests/admin-category-requests';
@@ -34,6 +35,10 @@ const routes: Routes = [
     component: NotificationList,
     data: { administration: true }
   },
+  {
+  path: 'users',
+  component: UserManagement
+},
 ];
 
 @NgModule({

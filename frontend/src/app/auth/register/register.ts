@@ -178,6 +178,10 @@ export class Register {
           this.saveError.set(
             error.error?.message || 'Invalid registration data.'
           );
+        } else if (error.status === 503) {
+          this.saveError.set(
+            'Could not send activation email. Please try again.'
+          );
         } else {
           this.saveError.set('Could not register account.');
         }

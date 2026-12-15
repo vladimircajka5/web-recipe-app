@@ -267,6 +267,13 @@ export class AuthService {
     );
   }
 
+  activateAccount(token: string): Observable<void> {
+    return this.http.post<void>(
+      `${environment.apiHost}/api/auth/activate`,
+      { token }
+    );
+  }
+
   checkUsername(username: string): Observable<boolean> {
     return this.http.get<boolean>(
       `${environment.apiHost}/api/auth/check-username`,

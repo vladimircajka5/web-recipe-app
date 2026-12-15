@@ -2,6 +2,8 @@ package com.cajkaisinovi.recipes.repository;
 
 import com.cajkaisinovi.recipes.domain.User;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -28,5 +30,13 @@ public interface UserRepository extends JpaRepository<User, Long> {
         """)
     Optional<User> findByIdForNotification(@Param("id") Long id);
 
-    List<User> findAllByEnabledTrueOrderByUsernameAsc();
+    Page<User> findByEnabledTrueAndUsernameContainingIgnoreCase(
+            String username,
+            Pageable pageable
+    );
+
+    boolean existsByIdAndEnabledTrueAndRoles_Name(
+            Long id,
+            String roleName
+    );
 }

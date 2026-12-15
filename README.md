@@ -76,13 +76,9 @@ Exit the session using `\q`.
 
 ### 2.4. Automatic local development database reset
 
-The Hibernate-managed application tables are dropped and recreated on every backend startup using the current JPA entity mappings. Spring Boot then loads the complete sample dataset from `data.sql`. The script also resets its own seed-history table.
+Hibernate recreates the application tables on every backend startup (`spring.jpa.hibernate.ddl-auto=create`). Spring Boot then loads `backend/recipes/src/main/resources/data.sql` automatically. No manual schema alterations or seed script execution are required.
 
-No manual `ALTER TABLE` statements or repeated database creation in pgAdmin are required. Changes to entity mappings, including enum constraints, are applied when Hibernate recreates the tables.
-
-Keep the existing local `recipes_db` database, `recipes_user` login role and `DB_PASSWORD` configuration. For a new installation, create the database and login role as described in section 2.2.
-
-**Warning:** All data in the mapped application tables is lost at every backend startup, including registered users, new recipes, comments, reports and notifications. The demo accounts and sample records are restored from the seed script. Back up any local data you need before starting the updated backend. This configuration is for individual local development databases only, never shared or production databases.
+**Warning:** Every backend restart deletes local application data, including registered accounts and refresh sessions, and restores the sample data. This configuration is for individual local development databases only, never shared or production databases.
 
 ## 3. Frontend Setup (Angular)
 
@@ -201,108 +197,34 @@ After completing the setup, verify that:
 - Angular frontend starts on port `4200`.
 - Angular production build completes successfully.
 
-## 7. Backend Persistence and Sample Data
+## 7. Sample Data and Demo Accounts
 
-The backend uses Spring Boot, Spring Data JPA, Hibernate and PostgreSQL.
+The seed script provides activated demo users, recipes, ratings, ingredients, classifications, allergen associations, a sample comment and content reports.
 
-### Database configuration
+| Username | Email | Password | Roles |
+|---|---|---|---|
+| Hornet | `hornet@example.invalid` | `1234567` | `ROLE_USER`, `ROLE_ADMIN` |
+| HollowKnight | `hollowknight@example.invalid` | `1234567` | `ROLE_USER` |
+| Shakra | `shakra@example.invalid` | `1234567` | `ROLE_USER` |
 
-| Setting | Value |
-|---|---|
-| Database | `recipes_db` |
-| Database user | `recipes_user` |
-| Database port | `5432` |
-| Database password | `DB_PASSWORD` environment variable |
+These credentials are for local development only. In development mode, the login form is prefilled with `Hornet` and `1234567`; both fields remain editable.
 
-Hibernate uses `spring.jpa.hibernate.ddl-auto=create` to drop and recreate mapped application tables on every backend startup. Spring Boot initializes the sample data after the schema is available (`spring.jpa.defer-datasource-initialization=true` and `spring.sql.init.mode=always`).
+## 8. Authentication and Authorization
 
-### Sample data
-
-The development seed script is located at:
-
-`backend/recipes/src/main/resources/data.sql`
-
-It runs automatically when the backend starts. There is no need to execute it manually in pgAdmin. It provides three activated demo accounts, user roles, 13 recipes, ratings, recipe ingredients, measurement units, ingredient classifications, allergen associations, a sample comment and six content reports covering all four report statuses and all three target types.
-
-All sample data, including demo account credentials, is restored on every backend startup. User-created data is not retained between backend restarts. See section 2.4 for the local development reset policy.
-
-### Demo accounts
-
-| Username | Email | Password | Roles | Seed recipes |
-|---|---|---|---|---:|
-| Hornet | `hornet@example.invalid` | `1234567` | `ROLE_USER`, `ROLE_ADMIN` | 6 |
-| HollowKnight | `hollowknight@example.invalid` | `1234567` | `ROLE_USER` | 2 |
-| Shakra | `shakra@example.invalid` | `1234567` | `ROLE_USER` | 5 |
-
-These are test credentials for local development only. All three demo accounts are already activated. Newly registered accounts remain inactive until the account activation feature is implemented.
-
-## 8. Authentication
-
-The application uses Spring Security, BCrypt password hashing and signed JSON Web Tokens (JWTs).
-
-- Registration validates required fields, password confirmation, email format and identifier uniqueness. Passwords are stored as BCrypt hashes.
-- Activated users can sign in with their username or email and password.
-- The backend issues a JWT valid for 30 minutes (1,800,000 milliseconds) and a refresh token associated with a server-side session.
-- The Angular authentication service stores both tokens in `localStorage` and restores the session on application startup.
-- Access tokens are renewed automatically before expiration and, when appropriate, after an HTTP 401 response. Concurrent renewal requests share the same refresh operation.
-- Logging out clears both local tokens and the current user state, redirects to the homepage and requests revocation of the refresh session on the server.
-- The Angular authentication service holds the current user's identity, and the HTTP interceptor attaches the JWT to backend API requests using the `Authorization: Bearer <token>` header.
-- The backend identifies the author of a newly created recipe from the authenticated principal. Profile updates are restricted to the profile owner.
-- Angular route guards restrict access to recipe creation and profile editing. Public profiles and recipe pages remain accessible to guests.
+Spring Security uses BCrypt and JWT access tokens (30 minutes). Angular stores access and refresh tokens in `localStorage` and restores authentication on startup. The HTTP interceptor adds `Authorization: Bearer <token>` to protected API requests. Logout revokes the refresh session; issued access tokens remain valid until expiration. Refresh sessions have no fixed expiration or rotation in the current development implementation.
 
 ### JWT configuration
 
-A shared development-only signing key is provided as the default value in `application.properties`. No additional environment configuration is needed to run the application locally. An optional `JWT_SECRET` environment variable can override the default; use a securely generated Base64-encoded key of at least 64 random bytes for HS512.
+`application.properties` provides a development-only signing key. No additional configuration is needed locally. To override it, set `JWT_SECRET` to a Base64-encoded key of at least 64 random bytes (HS512). Never use the default key or demo credentials in production.
 
-The default key and demo credentials are public development fixtures and must never be used in a deployed or production environment.
+### Authorization integration guidelines
 
-### Current scope
+- Use `authGuard` for authenticated routes, `profileOwnerGuard` for owner-only profile routes, and `canActivate: [authGuard, roleGuard]` with `data: { roles: ['ROLE_ADMIN'] }` for role-restricted routes. The `/admin` route is already protected.
+- Use `AuthService.currentUser()` to display actions according to permissions. Frontend guards and hidden links do not replace backend authorization.
+- Enforce permissions in `WebSecurityConfig` or with `@PreAuthorize("hasRole('ADMIN')")`. Administrative API operations require `ROLE_ADMIN`; public classification reads remain accessible. Keep specific request matchers before broader ones.
+- Obtain user identity from the authenticated principal and verify ownership of private resources. Do not trust client-supplied user IDs as proof of identity. Return HTTP 401 for unauthenticated requests to protected resources and 403 for insufficient permissions.
 
-The current implementation provides registration, login, logout, persistent JWT authentication and ownership checks for recipe creation and profile editing. Authentication persists across page refreshes and browser restarts while the server-side refresh session remains valid. Refresh tokens are stored as SHA-256 hashes on the server; sessions can be revoked and are invalidated by account deactivation or a subsequent password change.
-
-For local development, refresh sessions have no fixed expiration or token rotation. An already issued access token remains valid until expiration after logout, subject to existing token validation checks. Restarting the backend recreates the development database and removes all refresh sessions. Storing tokens in `localStorage` follows the project specification; this development approach is not a production session security design.
-
-Email activation, password management and complete role-based access control are separate tasks. Administrator roles exist in the database, but administrator-only endpoint authorization is not yet fully enforced.
-
-## 9. REST API
-
-The backend runs at `http://localhost:8080` by default.
-
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/api/auth/signup` | Register an inactive account |
-| GET | `/api/auth/check-username?username=...` | Check whether a username is unavailable |
-| GET | `/api/auth/check-email?email=...` | Check whether an email is unavailable |
-| POST | `/api/auth/login` | Authenticate and obtain access and refresh tokens |
-| POST | `/api/auth/refresh` | Renew an access token using a valid refresh token |
-| POST | `/api/auth/logout` | Revoke a refresh session (HTTP 204) |
-| GET | `/api/auth/me` | Get the authenticated user's identity and roles |
-| GET | `/api/users/{id}` | Get a public user profile and published recipe count |
-| GET | `/api/users/{id}/recipes` | Get recipes published by a user |
-| PUT | `/api/users/{id}` | Update the authenticated user's own profile |
-| GET | `/api/recipes` | Get recipes |
-| GET | `/api/recipes/{id}` | Get a recipe by ID |
-| POST | `/api/recipes` | Create a recipe as the authenticated user |
-| GET | `/api/meal-types` | Get meal types |
-| GET | `/api/dish-types` | Get dish types |
-| GET | `/api/dietary-types` | Get dietary types |
-| GET | `/api/ingredient-categories` | Get ingredient categories |
-| GET | `/api/allergens` | Get allergens |
-
-The refresh and logout endpoints accept a JSON body containing `refreshToken`. A successful refresh returns an access token, its lifetime in milliseconds (`expiresIn`) and the refresh token. Invalid refresh sessions return HTTP 401.
-
-The uniqueness endpoints return `true` for an unavailable identifier and `false` for an available identifier. Successful API responses use JSON. Protected requests without valid authentication return HTTP 401; attempts to update another user's profile return HTTP 403. Requests for nonexistent profiles or recipes return HTTP 404.
-
-## 10. Testing
-
-Run the existing backend tests using the Maven Wrapper as described in section 4. PostgreSQL must be running and `DB_PASSWORD` must be available to the test process.
-
-To manually verify authentication, open `http://localhost:4200/login` and sign in with any of the demo accounts. Verify sign-in by username and email, rejection of invalid credentials and inactive accounts, token transmission, access to protected routes, correct recipe authorship and profile ownership. Use the browser's Network tab or an HTTP client to inspect API responses.
-
-To verify persistent authentication, refresh a protected page, close and reopen the browser, check automatic token renewal and verify that logout clears local storage and revokes the server-side session. Confirm that invalid refresh tokens are rejected and that notifications reconnect after access token renewal. Temporarily reduce `jwt.expiration` for renewal testing and restore the default value afterwards. A backend restart invalidates existing refresh sessions under the development database reset policy.
-
-
-## 11. Notification Infrastructure
+## 9. Notification Infrastructure
 
 Notifications are persisted in the `notifications` table and delivered
 through STOMP over WebSocket after the persistence transaction commits.

@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, isDevMode } from '@angular/core';
 import { FormField, form, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 
@@ -18,8 +18,8 @@ export class Login {
   private readonly router = inject(Router);
 
   private readonly model = signal<LoginData>({
-    username: '',
-    password: '',
+    username: isDevMode() ? 'Hornet' : '',
+    password: isDevMode() ? '1234567' : '',
   });
 
   protected readonly loginForm = form(this.model, (path) => {

@@ -11,6 +11,8 @@ import com.cajkaisinovi.recipes.repository.RoleRepository;
 import com.cajkaisinovi.recipes.repository.UserRepository;
 import com.cajkaisinovi.recipes.service.IUserService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -134,24 +136,24 @@ public class UserServiceImpl implements IUserService {
     }
 
     @Override
-    public List<AdminUserDto> findAllForAdministration() {
+    @Transactional(readOnly = true)
+    public Page<AdminUserDto> findAllForAdministration(
+            String search,
+            Pageable pageable) {
 
-        List<User> users =
-                this.userRepository
-                        .findAllByEnabledTrueOrderByUsernameAsc();
-
-        List<AdminUserDto> result = new ArrayList<>();
-
-        for (User user : users) {
-            result.add(new AdminUserDto(user));
-        }
-
-        return result;
+        return this.userRepository
+                .findByEnabledTrueAndUsernameContainingIgnoreCase(
+                        search.trim(), pageable)
+                .map(AdminUserDto::new);
     }
 
     @Override
     @Transactional
-    public AdminUserDto assignAdminRole(Long userId) {
+    public AdminUserDto assignAdminRole(
+            Long userId,
+            Long administratorId) {
+
+        Role adminRole = lockAdminRole(administratorId);
 
         Optional<User> found = this.userRepository.findById(userId);
 
@@ -169,26 +171,73 @@ public class UserServiceImpl implements IUserService {
         }
 
         for (Role role : user.getRoles()) {
-
             if (role.getName().equals("ROLE_ADMIN")) {
                 return new AdminUserDto(user);
             }
         }
 
-        List<Role> adminRoles =
-                this.roleRepository.findByName("ROLE_ADMIN");
-
-        if (adminRoles.isEmpty()) {
-            throw new ResponseStatusException(
-                    HttpStatus.INTERNAL_SERVER_ERROR,
-                    "Administrator role is not configured."
-            );
-        }
-
-        user.getRoles().add(adminRoles.get(0));
+        user.getRoles().add(adminRole);
 
         User saved = this.userRepository.save(user);
 
         return new AdminUserDto(saved);
+    }
+
+    @Override
+    @Transactional
+    public AdminUserDto removeAdminRole(
+            Long userId,
+            Long administratorId) {
+
+        lockAdminRole(administratorId);
+
+        if (userId.equals(administratorId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "You cannot remove your own administrator role."
+            );
+        }
+
+        Optional<User> found = this.userRepository.findById(userId);
+
+        if (found.isEmpty()) {
+            return null;
+        }
+
+        User user = found.get();
+
+        for (int i = user.getRoles().size() - 1; i >= 0; i--) {
+
+            Role role = user.getRoles().get(i);
+
+            if (role.getName().equals("ROLE_ADMIN")) {
+                user.getRoles().remove(i);
+            }
+        }
+
+        User saved = this.userRepository.save(user);
+
+        return new AdminUserDto(saved);
+    }
+
+    private Role lockAdminRole(Long administratorId) {
+
+        Role adminRole = this.roleRepository
+                .findOneByName("ROLE_ADMIN")
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.INTERNAL_SERVER_ERROR,
+                        "Administrator role is not configured."
+                ));
+
+        if (!this.userRepository.existsByIdAndEnabledTrueAndRoles_Name(
+                administratorId, "ROLE_ADMIN")) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Administrator privileges are required."
+            );
+        }
+
+        return adminRole;
     }
 }

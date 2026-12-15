@@ -4,6 +4,8 @@ import com.cajkaisinovi.recipes.dto.AdminUserDto;
 import com.cajkaisinovi.recipes.dto.RegisterUserDto;
 import com.cajkaisinovi.recipes.dto.UpdateUserProfileDto;
 import com.cajkaisinovi.recipes.dto.UserDto;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 
@@ -19,7 +21,18 @@ public interface IUserService {
 
     boolean existsByEmail(String email);
 
-    List<AdminUserDto> findAllForAdministration();
+    Page<AdminUserDto> findAllForAdministration(
+            String search,
+            Pageable pageable
+    );
 
-    AdminUserDto assignAdminRole(Long userId);
+    AdminUserDto assignAdminRole(
+            Long userId,
+            Long administratorId
+    );
+
+    AdminUserDto removeAdminRole(
+            Long userId,
+            Long administratorId
+    );
 }

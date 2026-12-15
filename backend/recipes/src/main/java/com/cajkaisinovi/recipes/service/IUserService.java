@@ -1,8 +1,11 @@
 package com.cajkaisinovi.recipes.service;
 
+import com.cajkaisinovi.recipes.dto.AdminUserDto;
 import com.cajkaisinovi.recipes.dto.RegisterUserDto;
 import com.cajkaisinovi.recipes.dto.UpdateUserProfileDto;
 import com.cajkaisinovi.recipes.dto.UserDto;
+
+import java.util.List;
 
 public interface IUserService {
 
@@ -15,4 +18,8 @@ public interface IUserService {
     boolean existsByUsername(String username);
 
     boolean existsByEmail(String email);
+
+    List<AdminUserDto> findAllForAdministration();
+
+    AdminUserDto assignAdminRole(Long userId);
 }

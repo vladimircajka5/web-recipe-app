@@ -1,0 +1,178 @@
+<section class="user-management-page">
+
+  <a class="back-link" routerLink="/admin">
+    Back to administration
+  </a>
+
+  <div class="management-card">
+
+    <h1>Manage user roles</h1>
+
+    <p class="description">
+      Search registered users and manage their administrative privileges.
+    </p>
+
+    <div class="search-box">
+
+      <span class="material-symbols-outlined" aria-hidden="true">
+        search
+      </span>
+
+      <input
+        #searchInput
+        type="search"
+        placeholder="Search by username..."
+        aria-label="Search by username"
+        [value]="query().search"
+        [disabled]="updatingId() !== null"
+        (input)="changeSearch(searchInput.value)"
+      />
+
+    </div>
+
+    @if (actionError(); as message) {
+      <p class="error-message" role="alert">
+        {{ message }}
+      </p>
+    }
+
+    @if (users.isLoading()) {
+
+      <p>Loading users...</p>
+
+    } @else if (users.error()) {
+
+      <p class="error-message">
+        Could not load users.
+      </p>
+
+      <button type="button" (click)="users.reload()">
+        Try again
+      </button>
+
+    } @else if (users.hasValue()) {
+
+      @let result = users.value();
+
+      <p class="result-count">
+        {{ result.totalElements }} users found
+      </p>
+
+      @for (user of result.content; track user.id) {
+
+        <article class="user-row">
+
+          <div class="user-info">
+
+            <h2>{{ user.username }}</h2>
+
+            <p>{{ user.email }}</p>
+
+          </div>
+
+          <div class="user-actions">
+
+            @if (isAdmin(user)) {
+
+              @if (confirmingId() === user.id) {
+
+                <span class="confirmation-label">
+                  Are you sure?
+                </span>
+
+                <button type="button"
+                        class="cancel-button"
+                        (click)="confirmingId.set(null)">
+                  Cancel
+                </button>
+
+              } @else {
+
+                <span class="admin-status">
+                  Already admin
+                </span>
+
+              }
+
+
+
+
+              <button
+                class="demote-button"
+                type="button"
+                [disabled]="
+                  updatingId() !== null ||
+                  currentUser()?.id === user.id
+                "
+                [title]="currentUser()?.id === user.id
+                  ? 'You cannot remove your own administrator role'
+                  : 'Remove administrator privileges'"
+                [attr.aria-label]="
+                  'Remove administrator privileges from ' + user.username
+                "
+                (click)="changeRole(user)"
+              >
+                ↓
+              </button>
+
+            } @else {
+
+              <button
+                class="promote-button"
+                type="button"
+                [disabled]="updatingId() !== null"
+                (click)="changeRole(user)"
+              >
+                Make administrator
+              </button>
+
+            }
+
+          </div>
+
+        </article>
+
+      } @empty {
+
+        <p class="empty-message">
+          No users found.
+        </p>
+
+      }
+
+      @if (result.totalPages > 0) {
+
+        <nav class="pagination" aria-label="User pages">
+
+          <button
+            type="button"
+            [disabled]="result.page === 0 || updatingId() !== null"
+            (click)="changePage(result.page - 1)"
+          >
+            Previous
+          </button>
+
+          <span>
+            Page {{ result.page + 1 }} of {{ result.totalPages }}
+          </span>
+
+          <button
+            type="button"
+            [disabled]="
+              result.page + 1 >= result.totalPages ||
+              updatingId() !== null
+            "
+            (click)="changePage(result.page + 1)"
+          >
+            Next
+          </button>
+
+        </nav>
+
+      }
+
+    }
+
+  </div>
+
+</section>

@@ -1,0 +1,179 @@
+.user-management-page {
+  max-width: 52rem;
+  margin-inline: auto;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 1.5rem;
+  color: var(--color-accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.management-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 1.25rem;
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+}
+
+h1 {
+  margin: 0;
+  color: var(--color-accent);
+}
+
+.description {
+  color: #6d6262;
+  line-height: 1.6;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  margin-block: 1.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+}
+
+.search-box:focus-within {
+  border-color: var(--color-accent);
+}
+
+.search-box input {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+}
+
+.result-count {
+  font-size: 0.875rem;
+  color: #6d6262;
+}
+
+.user-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding-block: 1.25rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.user-info {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.user-info h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.user-info p {
+  margin: 0.35rem 0 0;
+  color: #6d6262;
+  font-size: 0.9rem;
+}
+
+.user-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.admin-status {
+  color: #42734e;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+button {
+  padding: 0.65rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.promote-button {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.promote-button:hover:not(:disabled) {
+  background: #f5e5e7;
+}
+
+.demote-button {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid var(--color-accent);
+  border-radius: 50%;
+  color: var(--color-accent);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.demote-button:hover:not(:disabled) {
+  background: var(--color-accent);
+  color: white;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.empty-message {
+  padding-block: 1rem;
+  color: #6d6262;
+  text-align: center;
+}
+
+.error-message {
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: #f5e5e7;
+  color: #7d3440;
+}
+
+.confirmation-label {
+  color: var(--color-accent);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.cancel-button {
+  border: none;
+  padding: 0;
+  color: #6d6262;
+  font-size: 0.85rem;
+}

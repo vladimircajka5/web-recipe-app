@@ -77,6 +77,7 @@ public class WebSecurityConfig {
 
         http.authorizeHttpRequests(request -> {
 
+            // Public authentication endpoints
             request.requestMatchers(HttpMethod.POST,
                     "/api/auth/login",
                     "/api/auth/signup",
@@ -93,6 +94,7 @@ public class WebSecurityConfig {
                     "/error"
             ).permitAll();
 
+            // Public recipe and profile endpoints
             request.requestMatchers(HttpMethod.GET,
                     "/api/recipes",
                     "/api/recipes/*",
@@ -101,8 +103,23 @@ public class WebSecurityConfig {
                     "/api/recipes/*/comments"
             ).permitAll();
 
-            // Existing classification and ingredient features.
-            // Authorization will be configured in S1.1.8.
+            // Administrator-only endpoints
+            request.requestMatchers(
+                    "/api/admin/**"
+            ).hasRole("ADMIN");
+
+            // Public classification and ingredient data
+            request.requestMatchers(HttpMethod.GET,
+                    "/api/meal-types",
+                    "/api/dish-types",
+                    "/api/dietary-types",
+                    "/api/ingredient-categories",
+                    "/api/allergens",
+                    "/api/ingredients",
+                    "/api/ingredients/*/allergens"
+            ).permitAll();
+
+            // Classification and allergen management
             request.requestMatchers(
                     "/api/meal-types",
                     "/api/meal-types/*",
@@ -114,20 +131,15 @@ public class WebSecurityConfig {
                     "/api/ingredient-categories/*",
                     "/api/allergens",
                     "/api/allergens/*",
-                    "/api/ingredients",
-                    "/api/ingredients/*/allergens",
-                    "/api/admin/meal-types",
-                    "/api/admin/dish-types",
-                    "/api/admin/dietary-types",
-                    "/api/admin/ingredient-categories",
-                    "/api/admin/allergens"
-            ).permitAll();
+                    "/api/ingredients/*/allergens"
+            ).hasRole("ADMIN");
 
-            request.requestMatchers(
-                    HttpMethod.GET,
+            // WebSocket handshake
+            request.requestMatchers(HttpMethod.GET,
                     "/ws/notifications"
             ).permitAll();
 
+            // All other endpoints require authentication
             request.anyRequest().authenticated();
         });
 

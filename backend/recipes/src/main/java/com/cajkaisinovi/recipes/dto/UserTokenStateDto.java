@@ -6,14 +6,17 @@ public class UserTokenStateDto {
 
     private Long expiresIn;
 
+    private String refreshToken;
+
     public UserTokenStateDto() {
-        this.accessToken = null;
-        this.expiresIn = null;
     }
 
-    public UserTokenStateDto(String accessToken, long expiresIn) {
+    public UserTokenStateDto(String accessToken,
+                             long expiresIn,
+                             String refreshToken) {
         this.accessToken = accessToken;
         this.expiresIn = expiresIn;
+        this.refreshToken = refreshToken;
     }
 
     public String getAccessToken() {
@@ -30,5 +33,13 @@ public class UserTokenStateDto {
 
     public void setExpiresIn(Long expiresIn) {
         this.expiresIn = expiresIn;
+    }
+
+    public String getRefreshToken() {
+        return refreshToken;
+    }
+
+    public void setRefreshToken(String refreshToken) {
+        this.refreshToken = refreshToken;
     }
 }

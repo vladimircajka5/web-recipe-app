@@ -79,7 +79,9 @@ public class WebSecurityConfig {
 
             request.requestMatchers(HttpMethod.POST,
                     "/api/auth/login",
-                    "/api/auth/signup"
+                    "/api/auth/signup",
+                    "/api/auth/refresh",
+                    "/api/auth/logout"
             ).permitAll();
 
             request.requestMatchers(HttpMethod.GET,

@@ -74,22 +74,15 @@ The expected result is one row containing the value `1`.
 
 Exit the session using `\q`.
 
-### 2.4. Reset an existing local database (one time only)
+### 2.4. Automatic local development database reset
 
-If you are upgrading from the database schema or sample data used before user registration and JWT authentication, recreate your local development database once. The user schema and demo recipe ownership have changed.
+The Hibernate-managed application tables are dropped and recreated on every backend startup using the current JPA entity mappings. Spring Boot then loads the complete sample dataset from `data.sql`. The script also resets its own seed-history table.
 
-**Warning:** This deletes all existing data in `recipes_db`, including locally created users, recipes and other test records. Back up any data you need before proceeding. Never perform this reset on a shared or production database.
+No manual `ALTER TABLE` statements or repeated database creation in pgAdmin are required. Changes to entity mappings, including enum constraints, are applied when Hibernate recreates the tables.
 
-In pgAdmin:
+Keep the existing local `recipes_db` database, `recipes_user` login role and `DB_PASSWORD` configuration. For a new installation, create the database and login role as described in section 2.2.
 
-1. Stop the Spring Boot application and close any Query Tool tabs connected to `recipes_db`.
-2. Under **Servers → your PostgreSQL server → Databases**, right-click `recipes_db` and select **Delete/Drop**. Confirm the operation (disconnect other sessions if necessary).
-3. Right-click **Databases → Create → Database**.
-4. Set **Database** to `recipes_db` and **Owner** to `recipes_user`, then save.
-5. Keep the existing `recipes_user` login role and its password.
-6. Reload Maven dependencies and start Spring Boot with the existing `DB_PASSWORD` configuration. Hibernate creates the tables, and Spring Boot automatically loads `data.sql`.
-
-For subsequent starts, keep the database and use the normal startup procedure. Do not reset it every time.
+**Warning:** All data in the mapped application tables is lost at every backend startup, including registered users, new recipes, comments, reports and notifications. The demo accounts and sample records are restored from the seed script. Back up any local data you need before starting the updated backend. This configuration is for individual local development databases only, never shared or production databases.
 
 ## 3. Frontend Setup (Angular)
 
@@ -221,7 +214,7 @@ The backend uses Spring Boot, Spring Data JPA, Hibernate and PostgreSQL.
 | Database port | `5432` |
 | Database password | `DB_PASSWORD` environment variable |
 
-Hibernate uses `spring.jpa.hibernate.ddl-auto=update` to create and update database tables during local development. Spring Boot initializes the sample data after the schema is available (`spring.jpa.defer-datasource-initialization=true` and `spring.sql.init.mode=always`).
+Hibernate uses `spring.jpa.hibernate.ddl-auto=create` to drop and recreate mapped application tables on every backend startup. Spring Boot initializes the sample data after the schema is available (`spring.jpa.defer-datasource-initialization=true` and `spring.sql.init.mode=always`).
 
 ### Sample data
 
@@ -229,9 +222,9 @@ The development seed script is located at:
 
 `backend/recipes/src/main/resources/data.sql`
 
-It runs automatically when the backend starts. There is no need to execute it manually in pgAdmin. It provides three activated demo accounts, user roles, 13 recipes, ratings, recipe ingredients, measurement units, ingredient classifications and allergen associations. The inserts are designed to avoid duplicates on normal sequential restarts with the same seed distribution, and existing account credentials are not overwritten.
+It runs automatically when the backend starts. There is no need to execute it manually in pgAdmin. It provides three activated demo accounts, user roles, 13 recipes, ratings, recipe ingredients, measurement units, ingredient classifications, allergen associations, a sample comment and six content reports covering all four report statuses and all three target types.
 
-If you already have the previous seed distribution, follow the one-time reset procedure in section 2.4 before starting the updated backend. Simply restarting an old database can create duplicate demo recipes under different authors.
+All sample data, including demo account credentials, is restored on every backend startup. User-created data is not retained between backend restarts. See section 2.4 for the local development reset policy.
 
 ### Demo accounts
 

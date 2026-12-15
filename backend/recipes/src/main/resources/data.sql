@@ -1,8 +1,8 @@
 -- Local development sample data.
--- Run against a fresh development database after the registration schema change.
--- Keep ddl-auto=update; existing account credentials are not overwritten.
+-- Hibernate recreates all mapped application tables on every backend startup.
+-- Spring Boot runs this script after Hibernate creates the schema.
+-- All demo data is restored on every startup; local changes are lost.
 -- Recipe ownership: Hornet (6), Shakra (5), HollowKnight (2).
--- Reset older local databases once before using this seed distribution.
 BEGIN;
 
 -- User roles
@@ -312,7 +312,9 @@ WHERE NOT EXISTS (
 );
 
 
--- Track demo data that should be initialized only once
+-- Reset the seed history, which is managed by SQL rather than Hibernate.
+DROP TABLE IF EXISTS app_seed_history;
+
 CREATE TABLE IF NOT EXISTS app_seed_history (
                                                 seed_key VARCHAR(255) PRIMARY KEY
     );
@@ -438,7 +440,7 @@ WHERE r.author_id = author.id
   AND r.main_photo_url IS NULL
   AND r.main_photo_removed_at IS NULL;
 
--- Demo content reports. Seed once so moderation changes survive restarts.
+-- Demo comments and content reports for the freshly recreated schema.
 WITH first_run AS (
 INSERT INTO app_seed_history (seed_key)
 VALUES ('content-reports-demo-v1')

@@ -4,7 +4,7 @@ Web application for managing recipes, ingredients, and shopping lists.
 
 # Development Environment Setup
 
-This guide explains how to configure and run all three components of the Web Recipe App: the Angular frontend, Spring Boot backend, and PostgreSQL database.
+This guide explains how to configure and run the local development environment: the Angular frontend, Spring Boot backend, PostgreSQL database and Mailpit email server.
 
 ## 1. Prerequisites and Versions
 
@@ -17,6 +17,7 @@ Install the following software before running the project:
 | Java JDK | 21 |
 | PostgreSQL | 18 |
 | Maven | 3.10.1 (provided through Maven Wrapper) |
+| Mailpit | [Install Mailpit](https://mailpit.axllent.org/docs/install/) |
 
 No separate Maven installation is required.
 
@@ -176,6 +177,20 @@ The backend starts on:
 
 http://localhost:8080/
 
+### Local email setup (Mailpit)
+
+Run Mailpit in a separate terminal and leave it running:
+
+```bash
+mailpit
+```
+
+On Windows, if Mailpit is not on PATH, run `.\mailpit.exe` in PowerShell from its installation directory.
+
+The backend uses `localhost:1025` for SMTP. Open http://localhost:8025 to view received emails. No real email account, SMTP credentials or extra environment variables are required for local email testing.
+
+Mailpit must be running when testing email-related functionality, including account activation. The default SMTP host and port can be overridden with `MAIL_HOST` and `MAIL_PORT`.
+
 ## 5. Local Development Ports
 
 | Component | Local URL / Port |
@@ -183,10 +198,21 @@ http://localhost:8080/
 | Angular frontend | http://localhost:4200 |
 | Spring Boot backend | http://localhost:8080 |
 | PostgreSQL database | localhost:5432 |
+| Mailpit SMTP server | localhost:1025 |
+| Mailpit web inbox | http://localhost:8025 |
 
 ## 6. Development Environment Verification
 
-After completing the setup, verify that:
+After the initial setup, start the local services in this order:
+
+1. PostgreSQL.
+2. Mailpit (in a separate terminal, for email-related functionality).
+3. Spring Boot backend (with `DB_PASSWORD` configured).
+4. Angular frontend.
+
+Open http://localhost:4200 to use the application.
+
+Verify that:
 
 - PostgreSQL server is running.
 - Database `recipes_db` exists.
@@ -195,6 +221,7 @@ After completing the setup, verify that:
 - Backend tests pass successfully.
 - Spring Boot backend starts on port `8080`.
 - Angular frontend starts on port `4200`.
+- Mailpit is running on ports `1025` (SMTP) and `8025` (web inbox) when testing email functionality.
 - Angular production build completes successfully.
 
 ## 7. Sample Data and Demo Accounts

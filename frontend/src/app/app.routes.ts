@@ -7,7 +7,7 @@ import { PublishedRecipes } from './users/published-recipes/published-recipes';
 import { CreateRecipe } from './recipes/create-recipe/create-recipe';
 import { Register } from './auth/register/register';
 import { Login } from './auth/login/login';
-import { authGuard } from './auth/auth.guard';
+import { authGuard, roleGuard } from './auth/auth.guard';
 import { profileOwnerGuard } from './auth/profile-owner.guard';
 import { MyReports } from './reports/my-reports/my-reports';
 
@@ -36,6 +36,11 @@ export const routes: Routes = [
   },
   {
     path: 'admin',
-    loadChildren: () => import('./admin/admin-module').then((module) => module.AdminModule),
+    canActivate: [authGuard, roleGuard],
+    data: { roles: ['ROLE_ADMIN'] },
+    runGuardsAndResolvers: 'always',
+    loadChildren: () =>
+      import('./admin/admin-module')
+        .then((module) => module.AdminModule),
   },
 ];

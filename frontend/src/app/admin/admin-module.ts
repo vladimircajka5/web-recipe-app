@@ -1,20 +1,39 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 
-import { adminGuard } from '../auth/admin.guard';
 import { ClassificationManagement } from './classification-management/classification-management';
 import { IngredientAllergens } from './ingredient-allergens/ingredient-allergens';
 import { AdminCategoryRequests } from './ingredient-category-requests/admin-category-requests';
 import { AdminContentReports } from './content-reports/admin-content-reports';
 import { NotificationList } from '../notifications/notification-list/notification-list';
-
+import { Administration } from './administration/administration';
 const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'classifications' },
-  { path: 'classifications', component: ClassificationManagement },
-  { path: 'ingredient-allergens', component: IngredientAllergens },
-  { path: 'category-requests', component: AdminCategoryRequests, canActivate: [adminGuard], },
-  { path: 'reports', component: AdminContentReports, canActivate: [adminGuard] },
-  { path: 'notifications', component: NotificationList, canActivate: [adminGuard], data: { administration: true },},
+  {
+    path: '',
+    pathMatch: 'full',
+    component: Administration
+  },
+  {
+    path: 'classifications',
+    component: ClassificationManagement
+  },
+  {
+    path: 'ingredient-allergens',
+    component: IngredientAllergens
+  },
+  {
+    path: 'category-requests',
+    component: AdminCategoryRequests
+  },
+  {
+    path: 'reports',
+    component: AdminContentReports
+  },
+  {
+    path: 'notifications',
+    component: NotificationList,
+    data: { administration: true }
+  },
 ];
 
 @NgModule({

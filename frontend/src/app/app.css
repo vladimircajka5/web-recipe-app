@@ -174,3 +174,10 @@
   object-fit: cover;
   flex-shrink: 0;
 }
+
+.nav-button {
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}

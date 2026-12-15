@@ -1,19 +1,25 @@
 package com.cajkaisinovi.recipes.service.impl;
 
+import com.cajkaisinovi.recipes.domain.Role;
 import com.cajkaisinovi.recipes.domain.User;
+import com.cajkaisinovi.recipes.dto.AdminUserDto;
 import com.cajkaisinovi.recipes.dto.RegisterUserDto;
 import com.cajkaisinovi.recipes.dto.UpdateUserProfileDto;
 import com.cajkaisinovi.recipes.dto.UserDto;
 import com.cajkaisinovi.recipes.repository.RecipeRepository;
+import com.cajkaisinovi.recipes.repository.RoleRepository;
 import com.cajkaisinovi.recipes.repository.UserRepository;
 import com.cajkaisinovi.recipes.service.IUserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -27,6 +33,9 @@ public class UserServiceImpl implements IUserService {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private RoleRepository roleRepository;
 
     @Override
     public UserDto findById(Long userId) {
@@ -122,5 +131,64 @@ public class UserServiceImpl implements IUserService {
         User saved = this.userRepository.save(user);
 
         return new UserDto(saved, 0);
+    }
+
+    @Override
+    public List<AdminUserDto> findAllForAdministration() {
+
+        List<User> users =
+                this.userRepository
+                        .findAllByEnabledTrueOrderByUsernameAsc();
+
+        List<AdminUserDto> result = new ArrayList<>();
+
+        for (User user : users) {
+            result.add(new AdminUserDto(user));
+        }
+
+        return result;
+    }
+
+    @Override
+    @Transactional
+    public AdminUserDto assignAdminRole(Long userId) {
+
+        Optional<User> found = this.userRepository.findById(userId);
+
+        if (found.isEmpty()) {
+            return null;
+        }
+
+        User user = found.get();
+
+        if (!user.isEnabled()) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "The account is not active."
+            );
+        }
+
+        for (Role role : user.getRoles()) {
+
+            if (role.getName().equals("ROLE_ADMIN")) {
+                return new AdminUserDto(user);
+            }
+        }
+
+        List<Role> adminRoles =
+                this.roleRepository.findByName("ROLE_ADMIN");
+
+        if (adminRoles.isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Administrator role is not configured."
+            );
+        }
+
+        user.getRoles().add(adminRoles.get(0));
+
+        User saved = this.userRepository.save(user);
+
+        return new AdminUserDto(saved);
     }
 }

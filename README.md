@@ -242,7 +242,10 @@ The application uses Spring Security, BCrypt password hashing and signed JSON We
 
 - Registration validates required fields, password confirmation, email format and identifier uniqueness. Passwords are stored as BCrypt hashes.
 - Activated users can sign in with their username or email and password.
-- The backend issues a JWT valid for 30 minutes (1,800,000 milliseconds).
+- The backend issues a JWT valid for 30 minutes (1,800,000 milliseconds) and a refresh token associated with a server-side session.
+- The Angular authentication service stores both tokens in `localStorage` and restores the session on application startup.
+- Access tokens are renewed automatically before expiration and, when appropriate, after an HTTP 401 response. Concurrent renewal requests share the same refresh operation.
+- Logging out clears both local tokens and the current user state, redirects to the homepage and requests revocation of the refresh session on the server.
 - The Angular authentication service holds the current user's identity, and the HTTP interceptor attaches the JWT to backend API requests using the `Authorization: Bearer <token>` header.
 - The backend identifies the author of a newly created recipe from the authenticated principal. Profile updates are restricted to the profile owner.
 - Angular route guards restrict access to recipe creation and profile editing. Public profiles and recipe pages remain accessible to guests.
@@ -255,7 +258,11 @@ The default key and demo credentials are public development fixtures and must ne
 
 ### Current scope
 
-The current implementation provides registration, login, logout, JWT authentication and ownership checks for recipe creation and profile editing. The token is stored in memory, so refreshing the frontend clears the current login. Logging out clears the locally stored JWT and authentication state and redirects the user to the homepage. Persistent authentication, email activation, password management and complete role-based access control are separate tasks. Administrator roles exist in the database, but administrator-only endpoint authorization is not yet fully enforced.
+The current implementation provides registration, login, logout, persistent JWT authentication and ownership checks for recipe creation and profile editing. Authentication persists across page refreshes and browser restarts while the server-side refresh session remains valid. Refresh tokens are stored as SHA-256 hashes on the server; sessions can be revoked and are invalidated by account deactivation or a subsequent password change.
+
+For local development, refresh sessions have no fixed expiration or token rotation. An already issued access token remains valid until expiration after logout, subject to existing token validation checks. Restarting the backend recreates the development database and removes all refresh sessions. Storing tokens in `localStorage` follows the project specification; this development approach is not a production session security design.
+
+Email activation, password management and complete role-based access control are separate tasks. Administrator roles exist in the database, but administrator-only endpoint authorization is not yet fully enforced.
 
 ## 9. REST API
 
@@ -266,7 +273,9 @@ The backend runs at `http://localhost:8080` by default.
 | POST | `/api/auth/signup` | Register an inactive account |
 | GET | `/api/auth/check-username?username=...` | Check whether a username is unavailable |
 | GET | `/api/auth/check-email?email=...` | Check whether an email is unavailable |
-| POST | `/api/auth/login` | Authenticate and obtain a JWT |
+| POST | `/api/auth/login` | Authenticate and obtain access and refresh tokens |
+| POST | `/api/auth/refresh` | Renew an access token using a valid refresh token |
+| POST | `/api/auth/logout` | Revoke a refresh session (HTTP 204) |
 | GET | `/api/auth/me` | Get the authenticated user's identity and roles |
 | GET | `/api/users/{id}` | Get a public user profile and published recipe count |
 | GET | `/api/users/{id}/recipes` | Get recipes published by a user |
@@ -280,6 +289,8 @@ The backend runs at `http://localhost:8080` by default.
 | GET | `/api/ingredient-categories` | Get ingredient categories |
 | GET | `/api/allergens` | Get allergens |
 
+The refresh and logout endpoints accept a JSON body containing `refreshToken`. A successful refresh returns an access token, its lifetime in milliseconds (`expiresIn`) and the refresh token. Invalid refresh sessions return HTTP 401.
+
 The uniqueness endpoints return `true` for an unavailable identifier and `false` for an available identifier. Successful API responses use JSON. Protected requests without valid authentication return HTTP 401; attempts to update another user's profile return HTTP 403. Requests for nonexistent profiles or recipes return HTTP 404.
 
 ## 10. Testing
@@ -287,6 +298,8 @@ The uniqueness endpoints return `true` for an unavailable identifier and `false`
 Run the existing backend tests using the Maven Wrapper as described in section 4. PostgreSQL must be running and `DB_PASSWORD` must be available to the test process.
 
 To manually verify authentication, open `http://localhost:4200/login` and sign in with any of the demo accounts. Verify sign-in by username and email, rejection of invalid credentials and inactive accounts, token transmission, access to protected routes, correct recipe authorship and profile ownership. Use the browser's Network tab or an HTTP client to inspect API responses.
+
+To verify persistent authentication, refresh a protected page, close and reopen the browser, check automatic token renewal and verify that logout clears local storage and revokes the server-side session. Confirm that invalid refresh tokens are rejected and that notifications reconnect after access token renewal. Temporarily reduce `jwt.expiration` for renewal testing and restore the default value afterwards. A backend restart invalidates existing refresh sessions under the development database reset policy.
 
 
 ## 11. Notification Infrastructure

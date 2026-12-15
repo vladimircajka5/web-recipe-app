@@ -1,0 +1,111 @@
+package com.cajkaisinovi.recipes.service.impl;
+
+import com.cajkaisinovi.recipes.domain.RefreshSession;
+import com.cajkaisinovi.recipes.domain.User;
+import com.cajkaisinovi.recipes.dto.UserTokenStateDto;
+import com.cajkaisinovi.recipes.repository.RefreshSessionRepository;
+import com.cajkaisinovi.recipes.service.IRefreshSessionService;
+import com.cajkaisinovi.recipes.util.TokenUtils;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
+import java.util.UUID;
+
+@Service
+public class RefreshSessionServiceImpl implements IRefreshSessionService {
+
+    @Autowired
+    private RefreshSessionRepository refreshSessionRepository;
+
+    @Autowired
+    private TokenUtils tokenUtils;
+
+    @Override
+    @Transactional
+    public UserTokenStateDto createSession(User user) {
+
+        String refreshToken = UUID.randomUUID().toString()
+                + UUID.randomUUID().toString();
+
+        RefreshSession session = new RefreshSession(
+                hashToken(refreshToken), user);
+
+        refreshSessionRepository.save(session);
+
+        return createTokenState(user, refreshToken);
+    }
+
+    @Override
+    @Transactional
+    public UserTokenStateDto refresh(String refreshToken) {
+
+        RefreshSession session = refreshSessionRepository
+                .findByTokenHash(hashToken(refreshToken))
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED,
+                        "Invalid refresh token."));
+
+        User user = session.getUser();
+
+        if (!user.isEnabled()) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Your account is not active.");
+        }
+
+        if (user.getLastPasswordResetDate() != null
+                && session.getCreatedAt().before(
+                user.getLastPasswordResetDate())) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Your session is no longer valid.");
+        }
+
+        return createTokenState(user, refreshToken);
+    }
+
+    @Override
+    @Transactional
+    public void logout(String refreshToken) {
+
+        refreshSessionRepository.deleteByTokenHash(
+                hashToken(refreshToken));
+    }
+
+    private UserTokenStateDto createTokenState(
+            User user, String refreshToken) {
+
+        String jwt = tokenUtils.generateToken(user);
+
+        return new UserTokenStateDto(
+                jwt,
+                tokenUtils.getExpiredIn(),
+                refreshToken);
+    }
+
+    private String hashToken(String token) {
+
+        try {
+            MessageDigest digest =
+                    MessageDigest.getInstance("SHA-256");
+
+            byte[] hash = digest.digest(
+                    token.getBytes(StandardCharsets.UTF_8));
+
+            return HexFormat.of().formatHex(hash);
+
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException(
+                    "SHA-256 is not available.", exception);
+        }
+    }
+}

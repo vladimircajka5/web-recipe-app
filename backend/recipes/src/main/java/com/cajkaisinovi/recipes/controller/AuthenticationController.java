@@ -3,7 +3,7 @@ package com.cajkaisinovi.recipes.controller;
 import com.cajkaisinovi.recipes.domain.User;
 import com.cajkaisinovi.recipes.dto.*;
 import com.cajkaisinovi.recipes.service.IUserService;
-import com.cajkaisinovi.recipes.util.TokenUtils;
+import com.cajkaisinovi.recipes.service.IRefreshSessionService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -32,10 +32,10 @@ public class AuthenticationController {
     private IUserService userService;
 
     @Autowired
-    private TokenUtils tokenUtils;
+    private AuthenticationManager authenticationManager;
 
     @Autowired
-    private AuthenticationManager authenticationManager;
+    private IRefreshSessionService refreshSessionService;
 
     @PostMapping(value = "/login", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<UserTokenStateDto> createAuthenticationToken(@Valid @RequestBody JwtAuthenticationRequestDto authenticationRequest) {
@@ -68,12 +68,30 @@ public class AuthenticationController {
 
         User user = (User) authentication.getPrincipal();
 
-        String jwt = tokenUtils.generateToken(user);
-        int expiresIn = tokenUtils.getExpiredIn();
+        return new ResponseEntity<>(
+                refreshSessionService.createSession(user),
+                HttpStatus.OK);
+    }
+
+    @PostMapping(value = "/refresh",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<UserTokenStateDto> refresh(
+            @Valid @RequestBody RefreshTokenDto dto) {
 
         return new ResponseEntity<>(
-                new UserTokenStateDto(jwt, expiresIn),
+                refreshSessionService.refresh(dto.getRefreshToken()),
                 HttpStatus.OK);
+    }
+
+    @PostMapping(value = "/logout",
+            consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Void> logout(
+            @Valid @RequestBody RefreshTokenDto dto) {
+
+        refreshSessionService.logout(dto.getRefreshToken());
+
+        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
 
     @GetMapping(value = "/me",

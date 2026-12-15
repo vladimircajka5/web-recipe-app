@@ -123,18 +123,6 @@
   font-weight: 600;
 }
 
-.my-reports-link {
-  margin-inline-start: auto;
-  align-self: flex-end;
-}
-
-@media (max-width: 36rem) {
-  .my-reports-link {
-    margin-inline-start: 0;
-    align-self: flex-start;
-  }
-}
-
 .profile-suggestion {
   display: flex;
   align-items: center;

@@ -57,11 +57,6 @@
 
         </div>
 
-        @if (currentUser()?.id === user.id) {
-          <a class="profile-action-link my-reports-link" [routerLink]="['/users', user.id, 'reports']">
-            My Reports
-          </a>
-        }
 
       </div>
 
@@ -95,25 +90,24 @@
           </section>
         }
 
-        @if (currentUser()?.id === user.id && isAdmin()) {
+        @if (currentUser()?.id === user.id) {
+
           <section class="profile-suggestion">
+
             <div class="profile-suggestion-info">
-              <h2>Administration</h2>
-              <p>Review category requests and content reports.</p>
+              <h2>Reported inappropriate content?</h2>
+              <p>View your submitted reports and track their current status.</p>
             </div>
 
-            <a
-              class="profile-action-link category-request-link"
-              routerLink="/admin/category-requests"
-            >
-              Category requests
+            <a class="profile-action-link category-request-link"
+              [routerLink]="['/users', user.id, 'reports']">
+              My Reports
             </a>
 
-            <a class="profile-action-link category-request-link" routerLink="/admin/reports">
-              Content reports
-            </a>
           </section>
+
         }
+
         
     </div>
 

@@ -13,13 +13,7 @@ export interface LoginData {
 export interface UserTokenState {
   accessToken: string;
   expiresIn: number;
-}
-
-export interface CurrentUserData {
-  id: number;
-  username: string;
-  email: string;
-  roles: string[];
+  refreshToken: string;
 }
 
 export interface CurrentUserData {

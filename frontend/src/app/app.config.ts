@@ -1,31 +1,39 @@
 import {
   provideHttpClient,
-  HTTP_INTERCEPTORS,
-  withInterceptorsFromDi,
+  withInterceptors,
 } from '@angular/common/http';
+
 import {
   ApplicationConfig,
   provideBrowserGlobalErrorListeners,
+  provideAppInitializer,
+  inject,
 } from '@angular/core';
+
 import {
   provideRouter,
   withComponentInputBinding,
 } from '@angular/router';
 
 import { routes } from './app.routes';
-import { TokenInterceptor } from './auth/token.interceptor';
+import { authInterceptor } from './auth/auth.interceptor';
+import { AuthService } from './auth/auth.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideRouter(routes, withComponentInputBinding()),
 
-    provideHttpClient(withInterceptorsFromDi()),
+    provideRouter(
+      routes,
+      withComponentInputBinding()
+    ),
 
-    {
-      provide: HTTP_INTERCEPTORS,
-      useClass: TokenInterceptor,
-      multi: true,
-    },
+    provideHttpClient(
+      withInterceptors([authInterceptor])
+    ),
+
+    provideAppInitializer(() =>
+      inject(AuthService).restoreSession()
+    ),
   ],
 };

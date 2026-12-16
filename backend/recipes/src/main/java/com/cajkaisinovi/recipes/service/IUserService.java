@@ -36,4 +36,8 @@ public interface IUserService {
     void activateAccount(String token);
 
     void changePassword(Long userId, ChangePasswordDto dto);
+
+    void forgotPassword(String email);
+
+    void resetPassword(ResetPasswordDto dto);
 }

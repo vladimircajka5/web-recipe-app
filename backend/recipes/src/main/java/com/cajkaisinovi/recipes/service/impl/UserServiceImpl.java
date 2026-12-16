@@ -391,7 +391,98 @@ public class UserServiceImpl implements IUserService {
 
         user.setPassword(this.passwordEncoder.encode(newPassword));
 
+        user.setPasswordResetTokenHash(null);
+        user.setPasswordResetExpiresAt(null);
+
         this.userRepository.save(user);
+    }
+
+    @Override
+    @Transactional
+    public void forgotPassword(String email) {
+
+        Optional<User> found =
+                this.userRepository.findOneByEmail(email.trim());
+
+        if (found.isEmpty()) {
+            return;
+        }
+
+        User user = found.get();
+
+        if (!user.isEnabled()) {
+            return;
+        }
+
+        String token = AccountTokenUtils.generateToken();
+
+        user.setPasswordResetTokenHash(
+                AccountTokenUtils.hashToken(token)
+        );
+
+        user.setPasswordResetExpiresAt(
+                Timestamp.from(
+                        Instant.now().plus(30, ChronoUnit.MINUTES)
+                )
+        );
+
+        this.userRepository.saveAndFlush(user);
+
+        String resetLink =
+                this.frontendUrl + "/reset-password?token=" + token;
+
+        this.emailService.sendEmail(
+                user.getEmail(),
+                "Reset your password",
+                "Hello " + user.getUsername() + ",\n\n"
+                        + "Use the following link to reset your password:\n\n"
+                        + resetLink + "\n\n"
+                        + "This link expires in 30 minutes "
+                        + "and can only be used once.\n\n"
+                        + "If you did not request a password reset, "
+                        + "you can ignore this email."
+        );
+    }
+
+    @Override
+    @Transactional
+    public void resetPassword(ResetPasswordDto dto) {
+
+        String tokenHash =
+                AccountTokenUtils.hashToken(dto.getToken());
+
+        Optional<User> found =
+                this.userRepository.findByPasswordResetTokenHash(
+                        tokenHash
+                );
+
+        if (found.isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid or expired password reset link."
+            );
+        }
+
+        User user = found.get();
+
+        Timestamp now =
+                new Timestamp(System.currentTimeMillis());
+
+        if (!user.isEnabled()
+                || user.getPasswordResetExpiresAt() == null
+                || !user.getPasswordResetExpiresAt().after(now)) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid or expired password reset link."
+            );
+        }
+
+        saveNewPassword(
+                user,
+                dto.getNewPassword(),
+                dto.getConfirmPassword()
+        );
     }
 
 

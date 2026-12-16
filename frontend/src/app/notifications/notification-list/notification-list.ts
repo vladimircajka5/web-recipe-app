@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, effect, inject, input, signal, untracked,} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink, type UrlTree } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import type {NotificationData, NotificationQuery,} from '../notification.model';
@@ -22,9 +22,14 @@ export class NotificationList {
   private readonly destroyRef = inject(DestroyRef);
   private readonly socketService = inject(NotificationSocketService);
   private readonly refreshQueued = signal(false);
+  private readonly router = inject(Router);
 
   protected readonly pageSizes = [5, 10, 20, 50];
 
+  protected notificationLink(targetUrl: string): UrlTree {
+    return this.router.parseUrl(targetUrl);
+  }
+  
   protected readonly query = signal<NotificationQuery>({
     page: 0,
     size: 10,

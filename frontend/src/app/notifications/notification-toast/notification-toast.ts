@@ -1,5 +1,5 @@
 import { Component, effect, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink, type UrlTree } from '@angular/router';
 
 import type { NotificationData } from '../notification.model';
 import { NotificationSocketService } from '../notification-socket.service';
@@ -12,10 +12,14 @@ import { NotificationSocketService } from '../notification-socket.service';
 })
 export class NotificationToast {
   private readonly socketService = inject(NotificationSocketService);
+  private readonly router = inject(Router);
 
   protected readonly notification =
     signal<NotificationData | null>(null);
 
+  protected notificationLink(targetUrl: string): UrlTree {
+    return this.router.parseUrl(targetUrl);
+  }
   private hideTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {

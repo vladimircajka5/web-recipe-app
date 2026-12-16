@@ -22,6 +22,8 @@ import type {
   LoginData,
   UserTokenState,
   CurrentUserData,
+  ForgotPasswordData,
+  ResetPasswordData,
 } from './auth.model';
 
 import type { UserProfileData } from '../users/user.model';
@@ -309,6 +311,26 @@ export class AuthService {
     return this.http.post<void>(
       `${environment.apiHost}/api/auth/change-password`,
       data
+    );
+  }
+  forgotPassword(data: ForgotPasswordData): Observable<void> {
+    return this.http.post<void>(
+      `${environment.apiHost}/api/auth/forgot-password`,
+      data
+    );
+  }
+
+  resetPassword(
+    token: string,
+    data: ResetPasswordData
+  ): Observable<void> {
+    return this.http.post<void>(
+      `${environment.apiHost}/api/auth/reset-password`,
+      {
+        token: token,
+        newPassword: data.newPassword,
+        confirmPassword: data.confirmPassword,
+      }
     );
   }
 }

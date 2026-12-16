@@ -230,9 +230,9 @@ The seed script provides activated demo users, recipes, ratings, ingredients, cl
 
 | Username | Email | Password | Roles |
 |---|---|---|---|
-| Hornet | `hornet@example.invalid` | `1234567` | `ROLE_USER`, `ROLE_ADMIN` |
-| HollowKnight | `hollowknight@example.invalid` | `1234567` | `ROLE_USER` |
-| Shakra | `shakra@example.invalid` | `1234567` | `ROLE_USER` |
+| Hornet | `hornet@silk.com` | `1234567` | `ROLE_USER`, `ROLE_ADMIN` |
+| HollowKnight | `hollowknight@silk.com` | `1234567` | `ROLE_USER` |
+| Shakra | `shakra@silk.com` | `1234567` | `ROLE_USER` |
 
 These credentials are for local development only. In development mode, the login form is prefilled with `Hornet` and `1234567`; both fields remain editable.
 

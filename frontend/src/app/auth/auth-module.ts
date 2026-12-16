@@ -5,6 +5,9 @@ import { Login } from './login/login';
 import { Register } from './register/register';
 import { ActivateAccount } from './activate-account/activate-account';
 import { ChangePassword } from './change-password/change-password';
+import { ForgotPassword } from './forgot-password/forgot-password';
+import { ResetPassword } from './reset-password/reset-password';
+
 import { authGuard } from './auth.guard';
 
 const routes: Routes = [
@@ -24,6 +27,14 @@ const routes: Routes = [
     path: 'change-password',
     component: ChangePassword,
     canActivate: [authGuard]
+  },
+  {
+    path: 'forgot-password',
+    component: ForgotPassword
+  },
+  {
+    path: 'reset-password',
+    component: ResetPassword
   },
 ];
 

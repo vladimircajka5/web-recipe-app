@@ -29,3 +29,12 @@ export interface ChangePasswordData {
   newPassword: string;
   confirmPassword: string;
 }
+
+export interface ForgotPasswordData {
+  email: string;
+}
+
+export interface ResetPasswordData {
+  newPassword: string;
+  confirmPassword: string;
+}

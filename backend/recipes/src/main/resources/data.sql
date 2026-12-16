@@ -17,15 +17,15 @@ INSERT INTO app_users (
     profile_picture_url, region, biography
 )
 VALUES
-    ('Hornet', 'hornet@example.invalid',
+    ('Hornet', 'hornet@silk.com',
      '$2y$10$9Yqj0XoccgFI8UDQgsBms.PWM5GxC99Mqmz8/AEDIBvOJbTlc/YI.',
      TRUE, CURRENT_TIMESTAMP, '/profile_photos/avatar_one.gif',
      'Hallownest', '"You stand before something that refuses to kneel."'),
-    ('HollowKnight', 'hollowknight@example.invalid',
+    ('HollowKnight', 'hollowknight@silk.com',
      '$2y$10$9Yqj0XoccgFI8UDQgsBms.PWM5GxC99Mqmz8/AEDIBvOJbTlc/YI.',
      TRUE, CURRENT_TIMESTAMP, '/profile_photos/hollow_knight.jpg',
      'Hallownest', NULL),
-    ('Shakra', 'shakra@example.invalid',
+    ('Shakra', 'shakra@silk.com',
      '$2y$10$9Yqj0XoccgFI8UDQgsBms.PWM5GxC99Mqmz8/AEDIBvOJbTlc/YI.',
      TRUE, CURRENT_TIMESTAMP, '/profile_photos/shakra.jpg',
      'Pharloom', NULL)

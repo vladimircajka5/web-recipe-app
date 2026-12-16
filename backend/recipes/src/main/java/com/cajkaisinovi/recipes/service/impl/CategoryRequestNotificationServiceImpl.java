@@ -83,12 +83,83 @@ public class CategoryRequestNotificationServiceImpl implements ICategoryRequestN
 
     @Override
     public void notifyRequesterOfDecision(IngredientCategoryRequestDto request) {
-        log.info(
-                "[DEV ONLY - NO DELIVERY] Category request decision: "
-                        + "requestId={}, recipientId={}, status={}",
-                request.getId(),
-                request.getRequesterId(),
-                request.getStatus()
-        );
+        String title;
+        String message;
+
+        String requestDescription = "Your request #"
+                + request.getId()
+                + " for category \""
+                + request.getSuggestedCategoryName()
+                + "\"";
+
+        switch (request.getStatus()) {
+            case APPROVED -> {
+                title = "Category request accepted";
+
+                message = requestDescription
+                        + " was accepted. The category \""
+                        + request.getCreatedCategoryName()
+                        + "\" is now available.";
+            }
+
+            case REJECTED -> {
+                title = "Category request rejected";
+
+                message = requestDescription + " was rejected.";
+            }
+
+            case ALTERNATIVE_SUGGESTED -> {
+                title = "Alternative category suggested";
+
+                message = requestDescription
+                        + " received an alternative suggestion: \""
+                        + request.getAlternativeCategoryName()
+                        + "\".";
+
+                if (request.getAlternativeComment() != null
+                        && !request.getAlternativeComment().isBlank()) {
+
+                    message += " Open request details to read "
+                            + "the administrator's comment.";
+                }
+            }
+
+            default -> {
+                log.warn(
+                        "No decision notification created for category request {} "
+                                + "with status {}.",
+                        request.getId(),
+                        request.getStatus()
+                );
+                return;
+            }
+        }
+
+        String targetUrl = "/ingredient-category-requests/"
+                + request.getId();
+
+        String eventKey = "category-request:"
+                + request.getId()
+                + ":decision";
+
+        try {
+            notificationService.createNotification(
+                    request.getRequesterId(),
+                    NotificationType.CATEGORY_REQUEST_DECIDED,
+                    title,
+                    message,
+                    targetUrl,
+                    eventKey
+            );
+
+        } catch (RuntimeException exception) {
+            log.error(
+                    "Could not create decision notification for category request {} "
+                            + "and requester {}. The decision remains saved.",
+                    request.getId(),
+                    request.getRequesterId(),
+                    exception
+            );
+        }
     }
 }

@@ -334,6 +334,24 @@ is already on the category request page.
 The event key `category-request:{id}:submitted` prevents duplicate
 notifications for the same request and recipient.
 
+### Category request decisions
+
+After an administrative decision is committed, the requester receives
+a persisted notification for acceptance, rejection or alternative
+categorization.
+
+Notifications use the event key `category-request:{id}:decision` to
+prevent duplicates for the same request and recipient.
+
+The notification links to `/ingredient-category-requests/{id}`.
+Offline recipients can access it through notification history after
+signing in.
+
+Open request details refresh automatically when the corresponding
+decision notification arrives and after a successful WebSocket
+reconnection. Details display the decision, administrator and decision
+date, together with the created or alternative category where applicable.
+
 ### Scope
 
 Real-time delivery is best effort. Notifications remain stored when the
@@ -342,8 +360,8 @@ recipient is offline.
 Notification history and read/unread management are available through
 the REST API and user and administrator views.
 
-Administrator notifications for new category requests are integrated.
-Requester notifications about administrative decisions remain in S3.3.3.6.
+Administrator notifications for new category requests and requester
+notifications about administrative decisions are integrated.
 
 No additional Spring profile is required for the shared notification
 infrastructure.

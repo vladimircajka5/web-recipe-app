@@ -22,7 +22,7 @@
       <button
         class="action-button"
         type="button"
-        (click)="request.reload()"
+        (click)="refresh()"
       >
         Try again
       </button>
@@ -37,7 +37,7 @@
         class="action-button request-refresh"
         type="button"
         [disabled]="request.isLoading()"
-        (click)="request.reload()"
+        (click)="refresh()"
       >
         Refresh request
       </button>
@@ -76,29 +76,38 @@
         </div>
 
 
-        @if (details.alternativeCategoryId !== null) {
-          <div class="detail-row">
-            <dt>Alternative category suggested by administrator</dt>
-            <dd>{{ details.alternativeCategoryName }}</dd>
-          </div>
+        @if (details.createdCategoryId !== null) {
+        <div class="detail-row">
+          <dt>Created category</dt>
+          <dd>{{ details.createdCategoryName }}</dd>
+        </div>
+      }
 
-          <div class="detail-row">
-            <dt>Administrator comment</dt>
-            <dd class="explanation">
-              {{ details.alternativeComment || 'No comment provided.' }}
-            </dd>
-          </div>
+      @if (details.alternativeCategoryId !== null) {
+        <div class="detail-row">
+          <dt>Alternative category suggested by administrator</dt>
+          <dd>{{ details.alternativeCategoryName }}</dd>
+        </div>
 
-          <div class="detail-row">
-            <dt>Decided by</dt>
-            <dd>{{ details.decidedByUsername }}</dd>
-          </div>
+        <div class="detail-row">
+          <dt>Administrator comment</dt>
+          <dd class="explanation">
+            {{ details.alternativeComment || 'No comment provided.' }}
+          </dd>
+        </div>
+      }
 
-          <div class="detail-row">
-            <dt>Decision date</dt>
-            <dd>{{ details.decidedAt | date: 'medium' }}</dd>
-          </div>
-        }
+      @if (details.decidedAt) {
+        <div class="detail-row">
+          <dt>Decided by</dt>
+          <dd>{{ details.decidedByUsername }}</dd>
+        </div>
+
+        <div class="detail-row">
+          <dt>Decision date</dt>
+          <dd>{{ details.decidedAt | date: 'medium' }}</dd>
+        </div>
+      }
         
       </dl>
     </div>

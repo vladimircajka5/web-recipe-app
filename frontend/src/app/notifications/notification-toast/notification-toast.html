@@ -19,7 +19,10 @@
 
         <p class="toast-message">{{ item.message }}</p>
 
-        <a [routerLink]="item.targetUrl" (click)="dismiss()">
+        <a
+          [routerLink]="notificationLink(item.targetUrl)"
+          (click)="dismiss()"
+        >
           View details
         </a>
       </div>

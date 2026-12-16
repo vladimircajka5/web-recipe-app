@@ -1,7 +1,7 @@
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component,ElementRef,computed,inject,signal,viewChild, DestroyRef, } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component,ElementRef,computed,inject,signal,viewChild, DestroyRef, afterNextRender } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, type Observable } from 'rxjs';
 import { FormField, disabled, form, maxLength, required, } from '@angular/forms/signals';
@@ -23,6 +23,8 @@ type DecisionAction = 'approve' | 'reject' | 'alternative';
 export class AdminCategoryRequests {
 
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   protected readonly pending = signal(false);
   protected readonly confirmation = signal<DecisionAction | null>(null);
@@ -104,6 +106,35 @@ export class AdminCategoryRequests {
 
     return error instanceof HttpErrorResponse && error.status === 404;
   });
+
+  constructor() {
+    afterNextRender(() => {
+      this.route.queryParamMap
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((params) => {
+          const value = params.get('requestId');
+
+          if (value === null) {
+            if (this.requestDialog().nativeElement.open) {
+              this.closeDetails();
+            }
+            return;
+          }
+
+          if (!/^[1-9]\d*$/.test(value)) {
+            return;
+          }
+
+          const id = Number(value);
+
+          if (!Number.isSafeInteger(id)) {
+            return;
+          }
+
+          this.openDetails(id);
+        });
+    });
+  }
 
   protected applySearch(event: Event): void {
     event.preventDefault();
@@ -190,7 +221,12 @@ export class AdminCategoryRequests {
     this.decisionError.set(null);
     this.decisionMessage.set(null);
     this.selectedRequestId.set(id);
-    this.requestDialog().nativeElement.showModal();
+
+    const dialog = this.requestDialog().nativeElement;
+
+    if (!dialog.open) {
+      dialog.showModal();
+    }
   }
 
   protected closeDetails(): void {
@@ -204,6 +240,15 @@ export class AdminCategoryRequests {
     this.alternativeForm().reset({ categoryId: '', comment: '' });
     this.decisionError.set(null);
     this.decisionMessage.set(null);
+
+    if (this.route.snapshot.queryParamMap.has('requestId')) {
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { requestId: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    }
   }
 
   protected requestDecision(action: DecisionAction): void {

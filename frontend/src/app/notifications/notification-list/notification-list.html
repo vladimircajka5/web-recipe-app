@@ -74,7 +74,9 @@
         </div>
 
         <h2>
-          <a [routerLink]="item.targetUrl">{{ item.title }}</a>
+          <a [routerLink]="notificationLink(item.targetUrl)">
+            {{ item.title }}
+          </a>
         </h2>
 
         <p class="notification-message">{{ item.message }}</p>

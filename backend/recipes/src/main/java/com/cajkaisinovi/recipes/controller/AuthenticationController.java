@@ -154,6 +154,26 @@ public class AuthenticationController {
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
 
+    @PostMapping(value = "/forgot-password",
+            consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Void> forgotPassword(
+            @Valid @RequestBody ForgotPasswordDto dto) {
+
+        this.userService.forgotPassword(dto.getEmail());
+
+        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+    }
+
+    @PostMapping(value = "/reset-password",
+            consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Void> resetPassword(
+            @Valid @RequestBody ResetPasswordDto dto) {
+
+        this.userService.resetPassword(dto);
+
+        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+    }
+
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<Map<String, String>> handleRegistrationError(ResponseStatusException exception) {
 

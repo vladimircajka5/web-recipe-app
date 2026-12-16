@@ -61,6 +61,13 @@ public class User implements UserDetails {
     @Column(length = 2000)
     private String biography;
 
+    @JsonIgnore
+    @Column(unique = true, length = 64)
+    private String passwordResetTokenHash;
+
+    @JsonIgnore
+    private Timestamp passwordResetExpiresAt;
+
     public User() {
     }
 
@@ -197,5 +204,20 @@ public class User implements UserDetails {
 
     public void setActivationExpiresAt(Timestamp activationExpiresAt) {
         this.activationExpiresAt = activationExpiresAt;
+    }
+    public String getPasswordResetTokenHash() {
+        return passwordResetTokenHash;
+    }
+
+    public void setPasswordResetTokenHash(String passwordResetTokenHash) {
+        this.passwordResetTokenHash = passwordResetTokenHash;
+    }
+
+    public Timestamp getPasswordResetExpiresAt() {
+        return passwordResetExpiresAt;
+    }
+
+    public void setPasswordResetExpiresAt(Timestamp passwordResetExpiresAt) {
+        this.passwordResetExpiresAt = passwordResetExpiresAt;
     }
 }

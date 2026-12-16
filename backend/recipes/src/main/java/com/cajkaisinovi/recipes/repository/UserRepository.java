@@ -55,4 +55,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByPasswordResetTokenHash(
             String passwordResetTokenHash
     );
+
+    @Query("""
+        SELECT DISTINCT recipient.id
+        FROM User recipient
+        JOIN recipient.roles userRole
+        WHERE recipient.enabled = true
+          AND userRole.name = :roleName
+        ORDER BY recipient.id
+        """)
+    List<Long> findEnabledUserIdsByRoleName(@Param("roleName") String roleName);
 }

@@ -11,6 +11,7 @@ import { authGuard, roleGuard } from './auth/auth.guard';
 import { profileOwnerGuard } from './auth/profile-owner.guard';
 import { MyReports } from './reports/my-reports/my-reports';
 import { ActivateAccount } from './auth/activate-account/activate-account';
+import { ChangePassword } from './auth/change-password/change-password';
 
 export const routes: Routes = [
   { path: '', component: Home },
@@ -45,4 +46,9 @@ export const routes: Routes = [
       import('./admin/admin-module')
         .then((module) => module.AdminModule),
   },
+  {
+  path: 'change-password',
+  component: ChangePassword,
+  canActivate: [authGuard],
+},
 ];

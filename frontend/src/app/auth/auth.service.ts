@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { ChangePasswordData } from './auth.model';
 import {
   Observable,
   switchMap,
@@ -301,5 +302,13 @@ export class AuthService {
         profilePictureUrl: profilePictureUrl
       });
     }
+  }
+
+
+  changePassword(data: ChangePasswordData): Observable<void> {
+    return this.http.post<void>(
+      `${environment.apiHost}/api/auth/change-password`,
+      data
+    );
   }
 }

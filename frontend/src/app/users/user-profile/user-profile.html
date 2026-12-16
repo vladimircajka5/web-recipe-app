@@ -108,6 +108,28 @@
 
         }
 
+
+        @if (currentUser()?.id === user.id) {
+
+          <section class="profile-suggestion">
+
+            <div class="profile-suggestion-info">
+
+              <h2>Account Security</h2>
+
+              <p>Update your password to keep your account secure.</p>
+
+            </div>
+
+            <a class="profile-action-link category-request-link"
+              routerLink="/change-password">
+              Change Password
+            </a>
+
+          </section>
+
+        }
+
         
     </div>
 

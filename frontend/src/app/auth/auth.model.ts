@@ -23,3 +23,9 @@ export interface CurrentUserData {
   roles: string[];
   profilePictureUrl: string | null;
 }
+
+export interface ChangePasswordData {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}

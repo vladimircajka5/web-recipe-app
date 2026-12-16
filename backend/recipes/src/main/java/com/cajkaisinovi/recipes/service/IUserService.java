@@ -1,9 +1,6 @@
 package com.cajkaisinovi.recipes.service;
 
-import com.cajkaisinovi.recipes.dto.AdminUserDto;
-import com.cajkaisinovi.recipes.dto.RegisterUserDto;
-import com.cajkaisinovi.recipes.dto.UpdateUserProfileDto;
-import com.cajkaisinovi.recipes.dto.UserDto;
+import com.cajkaisinovi.recipes.dto.*;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -37,4 +34,6 @@ public interface IUserService {
     );
 
     void activateAccount(String token);
+
+    void changePassword(Long userId, ChangePasswordDto dto);
 }

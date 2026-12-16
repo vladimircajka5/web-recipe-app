@@ -2,10 +2,7 @@ package com.cajkaisinovi.recipes.service.impl;
 
 import com.cajkaisinovi.recipes.domain.Role;
 import com.cajkaisinovi.recipes.domain.User;
-import com.cajkaisinovi.recipes.dto.AdminUserDto;
-import com.cajkaisinovi.recipes.dto.RegisterUserDto;
-import com.cajkaisinovi.recipes.dto.UpdateUserProfileDto;
-import com.cajkaisinovi.recipes.dto.UserDto;
+import com.cajkaisinovi.recipes.dto.*;
 import com.cajkaisinovi.recipes.repository.RecipeRepository;
 import com.cajkaisinovi.recipes.repository.RoleRepository;
 import com.cajkaisinovi.recipes.repository.UserRepository;
@@ -26,7 +23,6 @@ import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -317,6 +313,83 @@ public class UserServiceImpl implements IUserService {
         user.setRoles(roles);
         user.setActivationTokenHash(null);
         user.setActivationExpiresAt(null);
+
+        this.userRepository.save(user);
+    }
+
+
+    @Override
+    @Transactional
+    public void changePassword(Long userId, ChangePasswordDto dto) {
+
+        Optional<User> found = this.userRepository.findOneById(userId);
+
+        if (found.isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "User not found."
+            );
+        }
+
+        User user = found.get();
+
+        if (dto.getCurrentPassword().getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Incorrect current password."
+            );
+        }
+
+        if (!this.passwordEncoder.matches(
+                dto.getCurrentPassword(), user.getPassword())) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Incorrect current password."
+            );
+        }
+
+        if (dto.getCurrentPassword().equals(dto.getNewPassword())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "The new password must be different."
+            );
+        }
+
+        saveNewPassword(
+                user,
+                dto.getNewPassword(),
+                dto.getConfirmPassword()
+        );
+    }
+
+    private void saveNewPassword(
+            User user,
+            String newPassword,
+            String confirmPassword) {
+
+        if (!newPassword.equals(confirmPassword)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Passwords do not match."
+            );
+        }
+
+        if (newPassword.isBlank() || newPassword.length() < 7) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Password must contain at least 7 characters."
+            );
+        }
+
+        if (newPassword.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Password is too long."
+            );
+        }
+
+        user.setPassword(this.passwordEncoder.encode(newPassword));
 
         this.userRepository.save(user);
     }

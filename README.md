@@ -318,6 +318,22 @@ The interface supports pagination, read/unread controls, links to related
 content and loading, empty and error states. The open list refreshes after
 new WebSocket notifications and successful reconnections.
 
+### Category request submissions
+
+After a category request is successfully committed, each enabled user
+with ROLE_ADMIN receives a separate persisted notification.
+
+Notifications are delivered through the shared WebSocket infrastructure
+and remain available in history when an administrator is offline.
+Each recipient manages their own read/unread state.
+
+Notification links use `/admin/category-requests?requestId={id}` and open
+the corresponding request details dialog, including when the administrator
+is already on the category request page.
+
+The event key `category-request:{id}:submitted` prevents duplicate
+notifications for the same request and recipient.
+
 ### Scope
 
 Real-time delivery is best effort. Notifications remain stored when the
@@ -326,8 +342,8 @@ recipient is offline.
 Notification history and read/unread management are available through
 the REST API and user and administrator views.
 
-Category request submission and decision notifications are connected
-separately in S3.3.3.5 and S3.3.3.6.
+Administrator notifications for new category requests are integrated.
+Requester notifications about administrative decisions remain in S3.3.3.6.
 
 No additional Spring profile is required for the shared notification
 infrastructure.

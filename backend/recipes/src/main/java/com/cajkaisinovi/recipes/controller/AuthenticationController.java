@@ -114,6 +114,19 @@ public class AuthenticationController {
         return new ResponseEntity<>(registered, HttpStatus.CREATED);
     }
 
+    @PostMapping(value = "/change-password",
+            consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Void> changePassword(
+            @Valid @RequestBody ChangePasswordDto dto,
+            Authentication authentication) {
+
+        User user = (User) authentication.getPrincipal();
+
+        this.userService.changePassword(user.getId(), dto);
+
+        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+    }
+
     @GetMapping(value = "/check-username",
             produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<Boolean> checkUsername(@RequestParam("username") String username) {

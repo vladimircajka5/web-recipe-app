@@ -44,4 +44,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<User> findByActivationTokenHash(String activationTokenHash);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<User> findOneById(Long id);
 }

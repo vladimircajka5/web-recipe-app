@@ -2,6 +2,7 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { Injectable, inject, type Signal } from '@angular/core';
 import { environment } from '../../env/environment';
 import { Observable } from 'rxjs';
+
 import type {
   RecipeCardData,
   RecipeCardDto,
@@ -10,7 +11,9 @@ import type {
   RecipeFeedQuery,
   CreateRecipeData,
   RecipeTypeOption,
+  RecipeMediaFiles,
 } from './recipe.model';
+
 import type { PageResponse } from '../shared/page-response';
 
 @Injectable({ providedIn: 'root' })
@@ -20,10 +23,17 @@ export class RecipeService {
 
   loadFeed(query: Signal<RecipeFeedQuery>) {
     return httpResource<PageResponse<RecipeCardDto>>(() => {
+
       const { feed, page, size, ingredientIds } = query();
-      const params: Record<string, string | number> = { sort: feed, page, size };
+
+      const params: Record<string, string | number> = {
+        sort: feed,
+        page,
+        size,
+      };
 
       if (feed === 'can-prepare') {
+
         if (ingredientIds.length === 0) {
           return undefined;
         }
@@ -59,6 +69,9 @@ export class RecipeService {
   toRecipeDetail(dto: RecipeDetailDto): RecipeDetailData {
     return {
       ...this.toRecipeCard(dto),
+      additionalPhotoUrls: dto.additionalPhotoUrls,
+      videoUrl: dto.videoUrl,
+      uploadedVideoUrl: dto.uploadedVideoUrl,
       description: dto.description,
       origin: dto.origin,
       originStory: dto.originStory,
@@ -67,7 +80,6 @@ export class RecipeService {
       ratingCount: dto.ratingCount,
     };
   }
-
 
   loadMealTypes() {
     return httpResource<RecipeTypeOption[]>(
@@ -94,11 +106,42 @@ export class RecipeService {
     );
   }
 
-  createRecipe(data: CreateRecipeData): Observable<RecipeDetailDto> {
+  createRecipe(
+    data: CreateRecipeData,
+    files?: RecipeMediaFiles
+  ): Observable<RecipeDetailDto> {
+
+    if (!files) {
+      return this.http.post<RecipeDetailDto>(
+        `${environment.apiHost}/api/recipes`,
+        data
+      );
+    }
+
+    const body = new FormData();
+
+    body.append(
+      'recipe',
+      new Blob([JSON.stringify(data)], {
+        type: 'application/json',
+      })
+    );
+
+    if (files.mainPhoto) {
+      body.append('mainPhoto', files.mainPhoto);
+    }
+
+    for (const photo of files.additionalPhotos) {
+      body.append('additionalPhotos', photo);
+    }
+
+    if (files.video) {
+      body.append('video', files.video);
+    }
+
     return this.http.post<RecipeDetailDto>(
       `${environment.apiHost}/api/recipes`,
-      data
+      body
     );
   }
-
 }

@@ -1,6 +1,9 @@
 <section class="create-recipe-page">
 
-  <a class="back-link" [routerLink]="['/users', currentUser()?.id, 'recipes']">
+  <a
+    class="back-link"
+    [routerLink]="['/users', currentUser()?.id, 'recipes']"
+  >
     Back to My Recipes
   </a>
 
@@ -34,7 +37,11 @@
     measurementUnits.hasValue()
   ) {
 
-    <form class="recipe-form" (submit)="submit($event)" novalidate>
+    <form
+      class="recipe-form"
+      (submit)="submit($event, mediaEditor)"
+      novalidate
+    >
 
       <div class="form-field">
 
@@ -49,9 +56,13 @@
         />
 
         @if (recipeForm.name().touched()) {
+
           @for (error of recipeForm.name().errors(); track $index) {
+
             <p class="form-error">{{ error.message }}</p>
+
           }
+
         }
 
       </div>
@@ -69,9 +80,13 @@
         ></textarea>
 
         @if (recipeForm.description().touched()) {
+
           @for (error of recipeForm.description().errors(); track $index) {
+
             <p class="form-error">{{ error.message }}</p>
+
           }
+
         }
 
       </div>
@@ -89,7 +104,9 @@
             <option value="">Select meal type</option>
 
             @for (type of mealTypes.value(); track type.id) {
+
               <option [value]="type.id">{{ type.name }}</option>
+
             }
 
           </select>
@@ -107,7 +124,9 @@
             <option value="">Select dish type</option>
 
             @for (type of dishTypes.value(); track type.id) {
+
               <option [value]="type.id">{{ type.name }}</option>
+
             }
 
           </select>
@@ -125,7 +144,9 @@
             <option value="">Select dietary type</option>
 
             @for (type of dietaryTypes.value(); track type.id) {
+
               <option [value]="type.id">{{ type.name }}</option>
+
             }
 
           </select>
@@ -232,9 +253,13 @@
               </select>
 
               @if (entry.ingredientId().touched()) {
+
                 @for (error of entry.ingredientId().errors(); track $index) {
+
                   <p class="form-error">{{ error.message }}</p>
+
                 }
+
               }
 
             </div>
@@ -254,7 +279,9 @@
               />
 
               @for (error of entry.quantity().errors(); track $index) {
+
                 <p class="form-error">{{ error.message }}</p>
+
               }
 
             </div>
@@ -262,11 +289,15 @@
             <div class="form-field">
 
               <label [attr.for]="'unit-' + i">
+
                 Unit
 
                 @if (entry.quantity().value() !== null) {
+
                   <span class="required-mark">*</span>
+
                 }
+
               </label>
 
               <select
@@ -277,15 +308,21 @@
                 <option value="">None</option>
 
                 @for (unit of measurementUnits.value(); track unit.id) {
+
                   <option [value]="unit.id">
+
                     {{ unit.name }} ({{ unit.abbreviation }})
+
                   </option>
+
                 }
 
               </select>
 
               @for (error of entry.unitId().errors(); track $index) {
+
                 <p class="form-error">{{ error.message }}</p>
+
               }
 
             </div>
@@ -358,8 +395,25 @@
 
       </section>
 
+      <!-- Media -->
+
+      <section class="media-section">
+
+        <h2>Recipe media</h2>
+
+        <app-recipe-media-editor
+          #mediaEditor
+          [busy]="pending()"
+        />
+
+      </section>
+
       @if (saveError()) {
-        <p class="form-error" role="alert">{{ saveError() }}</p>
+
+        <p class="form-error" role="alert">
+          {{ saveError() }}
+        </p>
+
       }
 
       <div class="form-actions">
@@ -367,7 +421,7 @@
         <button
           class="save-button"
           type="submit"
-          [disabled]="!recipeForm().valid() || pending()"
+          [disabled]="!recipeForm().valid() || !mediaEditor.valid() || pending()"
         >
           {{ pending() ? 'Creating...' : 'Create Recipe' }}
         </button>

@@ -45,6 +45,9 @@ export interface RecipeDetailDto extends RecipeCardDto {
   origin: string | null;
   originStory: string | null;
   ratingCount: number;
+  additionalPhotoUrls: readonly string[];
+  videoUrl: string | null;
+  uploadedVideoUrl: string | null;
   ingredients: readonly RecipeIngredientDto[];
 }
 
@@ -65,6 +68,9 @@ export interface RecipeCardData {
 }
 
 export interface RecipeDetailData extends RecipeCardData {
+  additionalPhotoUrls: readonly string[];
+  videoUrl: string | null;
+  uploadedVideoUrl: string | null;
   description: string;
   origin: string | null;
   originStory: string | null;
@@ -95,8 +101,15 @@ export interface CreateRecipeData {
   origin: string | null;
   originStory: string | null;
   ingredients: CreateRecipeIngredientData[];
+  videoUrl?: string | null;
 }
 
 export interface MyRecipeRatingDto {
   value: number | null;
+}
+
+export interface RecipeMediaFiles {
+  mainPhoto: File | null;
+  additionalPhotos: File[];
+  video: File | null;
 }

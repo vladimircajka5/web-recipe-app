@@ -2,6 +2,8 @@ package com.cajkaisinovi.recipes.domain;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
@@ -50,6 +52,19 @@ public class Recipe {
     private int preparationTime;
 
     private String mainPhotoUrl;
+
+    @ElementCollection
+    @CollectionTable(name = "recipe_additional_photos",
+            joinColumns = @JoinColumn(name = "recipe_id"))
+    @OrderColumn(name = "position")
+    @Column(name = "photo_url", nullable = false, length = 2048)
+    private List<String> additionalPhotoUrls = new ArrayList<>();
+
+    @Column(length = 2048)
+    private String videoUrl;
+
+    @Column(length = 2048)
+    private String uploadedVideoUrl;
 
     @Column(nullable = false)
     private LocalDateTime creationDate;
@@ -203,4 +218,27 @@ public class Recipe {
 
     public void setAuthorRegion(String authorRegion) {  this.authorRegion = authorRegion;   }
 
+    public List<String> getAdditionalPhotoUrls() {
+        return additionalPhotoUrls;
+    }
+
+    public void setAdditionalPhotoUrls(List<String> additionalPhotoUrls) {
+        this.additionalPhotoUrls = additionalPhotoUrls;
+    }
+
+    public String getVideoUrl() {
+        return videoUrl;
+    }
+
+    public void setVideoUrl(String videoUrl) {
+        this.videoUrl = videoUrl;
+    }
+
+    public String getUploadedVideoUrl() {
+        return uploadedVideoUrl;
+    }
+
+    public void setUploadedVideoUrl(String uploadedVideoUrl) {
+        this.uploadedVideoUrl = uploadedVideoUrl;
+    }
 }

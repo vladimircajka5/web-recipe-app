@@ -114,6 +114,32 @@ export class RecipeDetail {
   });
 
 
+  // ===== Recipe scaling =====
+
+  protected readonly selectedServings = linkedSignal<
+    { id: string; servings: number },
+    number
+  >({
+
+    source: () => ({
+      id: this.id(),
+      servings: this.recipe()?.servings ?? 1,
+    }),
+
+    computation: (source, previous) => {
+
+      if (previous &&
+          previous.source.id === source.id &&
+          previous.source.servings === source.servings) {
+
+        return previous.value;
+      }
+
+      return source.servings;
+    },
+  });
+
+
   // ===== Delete recipe =====
 
   protected openDeleteDialog(dialog: HTMLDialogElement): void {

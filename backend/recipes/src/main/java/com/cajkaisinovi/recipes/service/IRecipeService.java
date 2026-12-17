@@ -32,6 +32,18 @@ public interface IRecipeService {
             List<MultipartFile> stepPhotos
     );
 
+    RecipeDetailDto updateRecipe(
+            Long recipeId,
+            Long authorId,
+            CreateRecipeDto dto,
+            MultipartFile mainPhoto,
+            List<MultipartFile> additionalPhotos,
+            MultipartFile video,
+            List<MultipartFile> stepPhotos
+    );
+
+    void deleteRecipe(Long recipeId, Long authorId);
+
     MediaFile findRecipeMedia(Long recipeId, String mediaId);
 
     Page<RecipeCardDto> getRecipesICanPrepare(

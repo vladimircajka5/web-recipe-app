@@ -50,6 +50,9 @@ public class CreateRecipeDto {
     @Size(max = 2000)
     private String originStory;
 
+    @Size(max = 2048)
+    private String videoUrl;
+
     public String getName() {
         return name;
     }
@@ -125,4 +128,12 @@ public class CreateRecipeDto {
     public List<CreateRecipeIngredientDto> getIngredients() { return ingredients; }
 
     public void setIngredients( List<CreateRecipeIngredientDto> ingredients) { this.ingredients = ingredients; }
+
+    public String getVideoUrl() {
+        return videoUrl;
+    }
+
+    public void setVideoUrl(String videoUrl) {
+        this.videoUrl = videoUrl;
+    }
 }

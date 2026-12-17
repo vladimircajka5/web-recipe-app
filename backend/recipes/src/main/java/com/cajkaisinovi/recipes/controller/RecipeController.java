@@ -1,6 +1,12 @@
 package com.cajkaisinovi.recipes.controller;
 
 import com.cajkaisinovi.recipes.domain.User;
+import com.cajkaisinovi.recipes.domain.MediaFile;
+import com.cajkaisinovi.recipes.exception.RecipeOwnershipException;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
+import org.springframework.web.multipart.MultipartFile;
 import com.cajkaisinovi.recipes.dto.*;
 import com.cajkaisinovi.recipes.service.IRecipeService;
 import jakarta.validation.Valid;
@@ -17,6 +23,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 
 @RestController
 @CrossOrigin(origins = "http://localhost:4200", methods = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT})
@@ -49,16 +56,16 @@ public class RecipeController {
         } else if (sort.equals("popular")) {
             recipePage = recipeService.getPopular(pageable);
         } else if(sort.equals("can-prepare")) {
-        	
-        	if(ingredientIds != null) {
-        		for(Long id : ingredientIds) {
-        			if(id == null || id <= 0) {
-        				return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
-        			}
-        		}
-        	}
-        	
-        	recipePage = recipeService.getRecipesICanPrepare(ingredientIds, pageable);
+
+            if(ingredientIds != null) {
+                for(Long id : ingredientIds) {
+                    if(id == null || id <= 0) {
+                        return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+                    }
+                }
+            }
+
+            recipePage = recipeService.getRecipesICanPrepare(ingredientIds, pageable);
         } else {
             return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
         }
@@ -78,30 +85,80 @@ public class RecipeController {
     }
 
 
-    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<?> createRecipe(@Valid @RequestBody CreateRecipeDto dto, Authentication authentication) {
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> createRecipe(@Valid @RequestBody CreateRecipeDto dto,
+                                          Authentication authentication) {
 
         User user = (User) authentication.getPrincipal();
 
         try {
-
-            RecipeDetailDto created =
-                    recipeService.createRecipe(dto, user.getId());
-
-            if (created == null) {
-                return new ResponseEntity<>( Map.of("message", "One or more referenced entities do not exist."),
-                        HttpStatus.NOT_FOUND
-                );
-            }
-
+            RecipeDetailDto created = recipeService.createRecipe(dto, user.getId());
             return new ResponseEntity<>(created, HttpStatus.CREATED);
-
+        } catch (NoSuchElementException exception) {
+            return new ResponseEntity<>(Map.of("message", exception.getMessage()), HttpStatus.NOT_FOUND);
         } catch (IllegalArgumentException exception) {
+            return new ResponseEntity<>(Map.of("message", exception.getMessage()), HttpStatus.BAD_REQUEST);
+        }
+    }
 
-            return new ResponseEntity<>(
-                    Map.of("message", exception.getMessage()),
-                    HttpStatus.BAD_REQUEST
-            );
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> createRecipeWithMedia(
+            @Valid @RequestPart("recipe") CreateRecipeDto dto,
+            @RequestPart(value = "mainPhoto", required = false) MultipartFile mainPhoto,
+            @RequestPart(value = "additionalPhotos", required = false) List<MultipartFile> additionalPhotos,
+            @RequestPart(value = "video", required = false) MultipartFile video,
+            @AuthenticationPrincipal User user) {
+
+        try {
+            RecipeDetailDto created = recipeService.createRecipe(
+                    dto, user.getId(), mainPhoto, additionalPhotos, video);
+            return new ResponseEntity<>(created, HttpStatus.CREATED);
+        } catch (NoSuchElementException exception) {
+            return new ResponseEntity<>(Map.of("message", exception.getMessage()), HttpStatus.NOT_FOUND);
+        } catch (IllegalArgumentException exception) {
+            return new ResponseEntity<>(Map.of("message", exception.getMessage()), HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    @PutMapping(value = "/{id}/media", consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> updateMedia(
+            @PathVariable("id") Long id,
+            @Valid @RequestPart("media") RecipeMediaUpdateDto dto,
+            @RequestPart(value = "mainPhoto", required = false) MultipartFile mainPhoto,
+            @RequestPart(value = "additionalPhotos", required = false) List<MultipartFile> additionalPhotos,
+            @RequestPart(value = "video", required = false) MultipartFile video,
+            @AuthenticationPrincipal User user) {
+
+        try {
+            RecipeDetailDto updated = recipeService.updateMedia(
+                    id, user.getId(), dto, mainPhoto, additionalPhotos, video);
+            return new ResponseEntity<>(updated, HttpStatus.OK);
+        } catch (NoSuchElementException exception) {
+            return new ResponseEntity<>(Map.of("message", exception.getMessage()), HttpStatus.NOT_FOUND);
+        } catch (RecipeOwnershipException exception) {
+            return new ResponseEntity<>(Map.of("message", exception.getMessage()), HttpStatus.FORBIDDEN);
+        } catch (IllegalArgumentException exception) {
+            return new ResponseEntity<>(Map.of("message", exception.getMessage()), HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    @GetMapping("/{id}/media/{mediaId}")
+    public ResponseEntity<Resource> getMedia(@PathVariable("id") Long id,
+                                             @PathVariable("mediaId") String mediaId) {
+        try {
+            MediaFile media = recipeService.findRecipeMedia(id, mediaId);
+            Resource resource = new ByteArrayResource(media.getContent());
+
+            return ResponseEntity.ok()
+                    .contentType(MediaType.parseMediaType(media.getContentType()))
+                    .cacheControl(CacheControl.noStore())
+                    .header("X-Content-Type-Options", "nosniff")
+                    .body(resource);
+        } catch (NoSuchElementException exception) {
+            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         }
     }
 

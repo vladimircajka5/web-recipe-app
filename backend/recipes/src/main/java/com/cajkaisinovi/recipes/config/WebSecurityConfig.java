@@ -101,6 +101,7 @@ public class WebSecurityConfig {
             request.requestMatchers(HttpMethod.GET,
                     "/api/recipes",
                     "/api/recipes/*",
+                    "/api/recipes/*/media/*",
                     "/api/users/*",
                     "/api/users/*/recipes",
                     "/api/recipes/*/comments"

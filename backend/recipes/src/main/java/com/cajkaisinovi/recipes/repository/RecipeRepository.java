@@ -1,6 +1,8 @@
 package com.cajkaisinovi.recipes.repository;
 
 import com.cajkaisinovi.recipes.domain.Recipe;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import com.cajkaisinovi.recipes.dto.ReportedRecipeDetails;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -11,10 +13,14 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 public interface RecipeRepository extends JpaRepository<Recipe, Long> {
 
     List<Recipe> findByAuthorId(Long userId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Recipe> findOneById(Long id);
 
     long countByAuthorId(Long userId);
 
@@ -34,7 +40,7 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
     Page<Recipe> findPopularRecipes(@Param("cutoff") LocalDateTime cutoff,
                                     @Param("asOf") LocalDateTime asOf,
                                     Pageable pageable);
-    
+
     @Query("""
             SELECT recipe
             FROM Recipe recipe
@@ -66,7 +72,7 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
     @Query(value = "SELECT EXISTS (SELECT 1 FROM recipes WHERE dietary_type_id = :id)",
             nativeQuery = true)
     boolean existsByDietaryTypeId(@Param("id") Long id);
-    
+
     @Query("""
             SELECT DISTINCT allergen.name
             FROM RecipeIngredient entry

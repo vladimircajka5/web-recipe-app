@@ -12,6 +12,7 @@ public final class RecipeDetailDto extends RecipeCardDto {
     private final long ratingCount;
 
     private final List<RecipeIngredientDto> ingredients;
+    private final List<RecipeStepDto> steps;
     private final List<String> additionalPhotoUrls;
     private final String videoUrl;
     private final String uploadedVideoUrl;
@@ -20,7 +21,8 @@ public final class RecipeDetailDto extends RecipeCardDto {
             Recipe recipe,
             RatingSummaryDto ratingSummary,
             List<String> allergens,
-            List<RecipeIngredientDto> ingredients) {
+            List<RecipeIngredientDto> ingredients,
+            List<RecipeStepDto> steps) {
 
         super(recipe, ratingSummary.averageRating(), allergens);
 
@@ -29,6 +31,7 @@ public final class RecipeDetailDto extends RecipeCardDto {
         this.originStory = recipe.getOriginStory();
         this.ratingCount = ratingSummary.ratingCount();
         this.ingredients = List.copyOf(ingredients);
+        this.steps = List.copyOf(steps);
         this.additionalPhotoUrls = List.copyOf(recipe.getAdditionalPhotoUrls());
         this.videoUrl = recipe.getVideoUrl();
         this.uploadedVideoUrl = recipe.getUploadedVideoUrl();
@@ -52,6 +55,10 @@ public final class RecipeDetailDto extends RecipeCardDto {
 
     public List<RecipeIngredientDto> getIngredients() {
         return ingredients;
+    }
+
+    public List<RecipeStepDto> getSteps() {
+        return steps;
     }
 
     public List<String> getAdditionalPhotoUrls() {

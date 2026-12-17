@@ -191,6 +191,18 @@ The backend uses `localhost:1025` for SMTP. Open http://localhost:8025 to view r
 
 Mailpit must be running when testing email-related functionality, including account activation. The default SMTP host and port can be overridden with `MAIL_HOST` and `MAIL_PORT`.
 
+### Recipe media configuration
+
+Recipe images and uploaded MP4 videos are stored in PostgreSQL with the recipe data.
+
+No separate upload directory or media server is required.
+
+The backend accepts JPEG/PNG images up to 5 MB, MP4 files up to 25 MB and up to 10 additional recipe photos. The multipart request limit is 100 MB.
+
+The default media URL base is `http://localhost:8080`; set `BACKEND_URL` if running at another address before creating recipes.
+
+Restarting the development backend also resets uploaded media.
+
 ## 5. Local Development Ports
 
 | Component | Local URL / Port |

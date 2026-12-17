@@ -21,7 +21,11 @@ export class RecipeService {
 
   private readonly http = inject(HttpClient);
 
+
+  // ===== Recipe retrieval =====
+
   loadFeed(query: Signal<RecipeFeedQuery>) {
+
     return httpResource<PageResponse<RecipeCardDto>>(() => {
 
       const { feed, page, size, ingredientIds } = query();
@@ -48,7 +52,18 @@ export class RecipeService {
     });
   }
 
+  getRecipe(id: string): Observable<RecipeDetailDto> {
+
+    return this.http.get<RecipeDetailDto>(
+      `${environment.apiHost}/api/recipes/${id}`
+    );
+  }
+
+
+  // ===== DTO mapping =====
+
   toRecipeCard(dto: RecipeCardDto): RecipeCardData {
+
     return {
       id: dto.id,
       name: dto.name,
@@ -67,6 +82,7 @@ export class RecipeService {
   }
 
   toRecipeDetail(dto: RecipeDetailDto): RecipeDetailData {
+
     return {
       ...this.toRecipeCard(dto),
       additionalPhotoUrls: dto.additionalPhotoUrls,
@@ -81,30 +97,43 @@ export class RecipeService {
     };
   }
 
+
+  // ===== Recipe types =====
+
   loadMealTypes() {
+
     return httpResource<RecipeTypeOption[]>(
       () => `${environment.apiHost}/api/meal-types`
     );
   }
 
   loadDishTypes() {
+
     return httpResource<RecipeTypeOption[]>(
       () => `${environment.apiHost}/api/dish-types`
     );
   }
 
   loadDietaryTypes() {
+
     return httpResource<RecipeTypeOption[]>(
       () => `${environment.apiHost}/api/dietary-types`
     );
   }
 
+
+  // ===== Rating =====
+
   rateRecipe(recipeId: string, value: number): Observable<void> {
+
     return this.http.put<void>(
       `${environment.apiHost}/api/recipes/${recipeId}/rating`,
       { value },
     );
   }
+
+
+  // ===== Create, update and delete =====
 
   createRecipe(
     data: CreateRecipeData,
@@ -113,11 +142,47 @@ export class RecipeService {
   ): Observable<RecipeDetailDto> {
 
     if (!files && stepPhotos.length === 0) {
+
       return this.http.post<RecipeDetailDto>(
         `${environment.apiHost}/api/recipes`,
         data
       );
     }
+
+    return this.http.post<RecipeDetailDto>(
+      `${environment.apiHost}/api/recipes`,
+      this.buildFormData(data, files, stepPhotos)
+    );
+  }
+
+  updateRecipe(
+    id: string,
+    data: CreateRecipeData,
+    files: RecipeMediaFiles,
+    stepPhotos: File[]
+  ): Observable<RecipeDetailDto> {
+
+    return this.http.put<RecipeDetailDto>(
+      `${environment.apiHost}/api/recipes/${id}`,
+      this.buildFormData(data, files, stepPhotos)
+    );
+  }
+
+  deleteRecipe(id: string): Observable<void> {
+
+    return this.http.delete<void>(
+      `${environment.apiHost}/api/recipes/${id}`
+    );
+  }
+
+
+  // ===== Multipart request =====
+
+  private buildFormData(
+    data: CreateRecipeData,
+    files: RecipeMediaFiles | undefined,
+    stepPhotos: File[]
+  ): FormData {
 
     const body = new FormData();
 
@@ -147,9 +212,6 @@ export class RecipeService {
       body.append('stepPhotos', photo);
     }
 
-    return this.http.post<RecipeDetailDto>(
-      `${environment.apiHost}/api/recipes`,
-      body
-    );
+    return body;
   }
 }

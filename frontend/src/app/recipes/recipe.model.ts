@@ -110,6 +110,7 @@ export interface CreateRecipeStepData {
   preparationType: PreparationType;
   duration: number | null;
   photoCount: number;
+  retainedPhotoUrls: string[];
 }
 
 export interface CreateRecipeData {
@@ -125,6 +126,8 @@ export interface CreateRecipeData {
   ingredients: CreateRecipeIngredientData[];
   steps: CreateRecipeStepData[];
   videoUrl?: string | null;
+  retainedPhotoUrls: string[];
+  retainedVideoUrl: string | null;
 }
 
 export interface MyRecipeRatingDto {

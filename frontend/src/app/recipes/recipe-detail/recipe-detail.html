@@ -22,9 +22,88 @@
 
     <app-recipe-media-gallery [recipe]="item" />
 
-    <h1 class="recipe-title">{{ item.name }}</h1>
+    <!-- Recipe heading -->
+
+    <div class="recipe-heading">
+
+      <h1 class="recipe-title">{{ item.name }}</h1>
+
+      @if (isOwner()) {
+
+        <div class="owner-actions">
+
+          <a
+            class="owner-button"
+            [routerLink]="['/recipes', item.id, 'edit']"
+          >
+            Edit
+          </a>
+
+          <button
+            class="owner-button"
+            type="button"
+            [disabled]="deleting()"
+            (click)="openDeleteDialog(deleteDialog)"
+          >
+            Delete
+          </button>
+
+        </div>
+
+      }
+
+    </div>
 
     <p>By {{ item.authorName }}</p>
+
+    <!-- Delete confirmation -->
+
+    @if (isOwner()) {
+
+      <dialog
+        #unusedDialog
+        class="unused-dialog"
+      ></dialog>
+
+    }
+
+    <dialog
+      #deleteDialog
+      class="confirm-dialog"
+      aria-labelledby="delete-dialog-title"
+    >
+
+      <h2 id="delete-dialog-title">Delete recipe?</h2>
+
+      <p>Are you sure you want to delete this recipe?</p>
+
+      @if (deleteError()) {
+        <p class="delete-error" role="alert">{{ deleteError() }}</p>
+      }
+
+      <div class="dialog-actions">
+
+        <button
+          class="owner-button"
+          type="button"
+          [disabled]="deleting()"
+          (click)="deleteDialog.close()"
+        >
+          Cancel
+        </button>
+
+        <button
+          class="delete-button"
+          type="button"
+          [disabled]="deleting()"
+          (click)="deleteRecipe(deleteDialog)"
+        >
+          {{ deleting() ? 'Deleting...' : 'Delete' }}
+        </button>
+
+      </div>
+
+    </dialog>
 
     <hr class="recipe-detail-divider" />
 

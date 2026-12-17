@@ -23,6 +23,11 @@ export const routes: Routes = [
     canActivate: [authGuard]
   },
   {
+    path: 'recipes/:id/edit',
+    component: CreateRecipe,
+    canActivate: [authGuard]
+  },
+  {
     path: 'recipes/:id',
     component: RecipeDetail
   },

@@ -13,7 +13,7 @@ import {
 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { environment } from '../../../env/environment';
 
@@ -43,12 +43,12 @@ import { RecipeComments } from '../../comments/recipe-comments/recipe-comments';
 export class RecipeDetail {
 
   private readonly recipeService = inject(RecipeService);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly currentUser = inject(AuthService).currentUser;
 
   readonly id = input.required<string>();
-
-  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly ratingStars = [1, 2, 3, 4, 5] as const;
 
@@ -63,6 +63,9 @@ export class RecipeDetail {
 
     computation: () => false,
   });
+
+  protected readonly deleting = signal(false);
+  protected readonly deleteError = signal<string | null>(null);
 
   private readonly validId = computed(
     () => /^[1-9]\d*$/.test(this.id())
@@ -100,6 +103,62 @@ export class RecipeDetail {
       ? this.recipeService.toRecipeDetail(this.recipeRequest.value())
       : undefined,
   );
+
+  protected readonly isOwner = computed(() => {
+
+    const user = this.currentUser();
+
+    return !!user &&
+      this.recipeRequest.hasValue() &&
+      this.recipeRequest.value().authorId === user.id;
+  });
+
+
+  // ===== Delete recipe =====
+
+  protected openDeleteDialog(dialog: HTMLDialogElement): void {
+
+    if (!this.isOwner()) {
+      return;
+    }
+
+    this.deleteError.set(null);
+    dialog.showModal();
+  }
+
+  protected deleteRecipe(dialog: HTMLDialogElement): void {
+
+    const user = this.currentUser();
+
+    if (!user || !this.isOwner() || this.deleting()) {
+      return;
+    }
+
+    this.deleting.set(true);
+    this.deleteError.set(null);
+
+    this.recipeService.deleteRecipe(this.id())
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.deleting.set(false)),
+      )
+      .subscribe({
+
+        next: () => {
+
+          dialog.close();
+
+          this.router.navigate(['/users', user.id, 'recipes']);
+        },
+
+        error: (error: HttpErrorResponse) => {
+
+          this.deleteError.set(
+            error.error?.message || 'Could not delete recipe.'
+          );
+        },
+      });
+  }
 
 
   // ===== Rating =====
@@ -145,7 +204,6 @@ export class RecipeDetail {
         error: () => {
 
           if (isCurrentRecipe()) {
-
             this.ratingSaveFailed.set(true);
           }
         },

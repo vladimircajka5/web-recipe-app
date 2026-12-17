@@ -254,21 +254,69 @@
 
     <!-- Preparation steps -->
 
-    <h2>Preparation steps</h2>
+    <details class="preparation-steps">
 
-    <ol>
+      <summary>
+        <h2>Preparation steps</h2>
+      </summary>
 
-      @for (step of item.steps; track $index) {
+      @for (step of item.steps; track step.position) {
 
-        <li>{{ step }}</li>
+        <section class="recipe-step">
+
+          <h3>
+            Step {{ step.position }}
+
+            @if (step.title) {
+              — {{ step.title }}
+            }
+          </h3>
+
+          <p class="step-type">
+
+            {{ step.preparationType.charAt(0) +
+               step.preparationType.slice(1).toLowerCase().replace('_', ' ') }}
+
+            @if (step.duration !== null) {
+              · {{ step.duration }} min
+            }
+
+          </p>
+
+          @if (step.description) {
+
+            <p class="step-description">
+              {{ step.description }}
+            </p>
+
+          }
+
+          @if (step.photoUrls.length > 0) {
+
+            <div class="step-photos">
+
+              @for (photo of step.photoUrls; track $index) {
+
+                <img
+                  [src]="photo"
+                  [alt]="'Preparation step ' + step.position"
+                />
+
+              }
+
+            </div>
+
+          }
+
+        </section>
 
       } @empty {
 
-        <li>Preparation steps unavailable.</li>
+        <p>Preparation steps unavailable.</p>
 
       }
 
-    </ol>
+    </details>
 
     @if (currentUser()) {
 

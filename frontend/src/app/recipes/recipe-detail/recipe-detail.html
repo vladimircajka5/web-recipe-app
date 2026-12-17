@@ -58,15 +58,6 @@
 
     <!-- Delete confirmation -->
 
-    @if (isOwner()) {
-
-      <dialog
-        #unusedDialog
-        class="unused-dialog"
-      ></dialog>
-
-    }
-
     <dialog
       #deleteDialog
       class="confirm-dialog"
@@ -127,7 +118,7 @@
     </dl>
 
     <p>
-      {{ item.preparationTimeMinutes }} min · {{ item.servings }} servings
+      {{ item.preparationTimeMinutes }} min · {{ selectedServings() }} servings
     </p>
 
     <!-- Rating -->
@@ -287,9 +278,40 @@
 
     <hr class="recipe-detail-divider" />
 
-    <!-- Ingredients -->
+    <!-- Ingredients and recipe scaling -->
 
-    <h2>Ingredients</h2>
+    <div class="recipe-heading">
+
+      <h2>Ingredients</h2>
+
+      <div class="recipe-heading">
+
+        <button
+          class="owner-button"
+          type="button"
+          aria-label="Decrease servings"
+          [disabled]="selectedServings() <= 1"
+          (click)="selectedServings.set(selectedServings() - 1)"
+        >
+          −
+        </button>
+
+        <strong aria-live="polite">
+          {{ selectedServings() }} servings
+        </strong>
+
+        <button
+          class="owner-button"
+          type="button"
+          aria-label="Increase servings"
+          (click)="selectedServings.set(selectedServings() + 1)"
+        >
+          +
+        </button>
+
+      </div>
+
+    </div>
 
     <ul class="recipe-ingredients">
 
@@ -308,7 +330,8 @@
 
             @if (ingredient.quantity !== null) {
 
-              {{ ingredient.quantity | number: '1.0-6' }}
+              {{ (ingredient.quantity * selectedServings() / item.servings) | number: '1.0-2' }}
+
               {{ ingredient.unitAbbreviation }}
 
             } @else {

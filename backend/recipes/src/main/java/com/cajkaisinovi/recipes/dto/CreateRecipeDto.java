@@ -1,10 +1,14 @@
 package com.cajkaisinovi.recipes.dto;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class CreateRecipeDto {
 
@@ -35,6 +39,10 @@ public class CreateRecipeDto {
     @NotNull
     @Min(1)
     private Integer preparationTime;
+
+    @NotNull
+    @Valid
+    private List<@NotNull CreateRecipeIngredientDto> ingredients = new ArrayList<>();
 
     @Size(max = 255)
     private String origin;
@@ -113,4 +121,8 @@ public class CreateRecipeDto {
     public void setOriginStory(String originStory) {
         this.originStory = originStory;
     }
+
+    public List<CreateRecipeIngredientDto> getIngredients() { return ingredients; }
+
+    public void setIngredients( List<CreateRecipeIngredientDto> ingredients) { this.ingredients = ingredients; }
 }

@@ -503,4 +503,47 @@ SELECT reporter_id, target_type, target_id, reason, status, rejection_reason, CU
 FROM demo_reports
     ON CONFLICT (reporter_id, target_type, target_id) DO NOTHING;
 
+-- Preserve the author's region for existing demo recipes
+UPDATE recipes r
+SET author_region = u.region
+    FROM app_users u
+WHERE r.author_id = u.id
+  AND r.author_region IS NULL;
+
+
+-- Branded demo ingredient
+INSERT INTO ingredients (
+    name, category_id, default_unit_id, kind
+)
+SELECT
+    'Barilla Pasta',
+    category_id,
+    default_unit_id,
+    'BRANDED'
+FROM ingredients
+WHERE name = 'Pasta'
+  AND kind = 'GENERIC'
+  AND NOT EXISTS (
+    SELECT 1
+    FROM ingredients
+    WHERE name = 'Barilla Pasta'
+      AND kind = 'BRANDED'
+);
+
+-- Allergen associations for the branded demo ingredient
+INSERT INTO ingredient_allergens (
+    ingredient_id, allergen_id
+)
+SELECT branded.id, association.allergen_id
+FROM ingredients branded
+         JOIN ingredients generic
+              ON generic.name = 'Pasta'
+                  AND generic.kind = 'GENERIC'
+         JOIN ingredient_allergens association
+              ON association.ingredient_id = generic.id
+WHERE branded.name = 'Barilla Pasta'
+  AND branded.kind = 'BRANDED'
+    ON CONFLICT DO NOTHING;
+
+
 COMMIT;

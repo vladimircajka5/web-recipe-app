@@ -39,6 +39,15 @@ public class RecipeServiceImpl implements IRecipeService {
     @Autowired
     private RatingRepository ratingRepository;
 
+    @Autowired
+    private IngredientRepository ingredientRepository;
+
+    @Autowired
+    private RecipeIngredientRepository recipeIngredientRepository;
+
+    @Autowired
+    private MeasurementUnitRepository measurementUnitRepository;
+
     @Override
     public Page<RecipeCardDto> getAll(Pageable pageable) {
         Pageable sortedPage = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by("id"));
@@ -47,8 +56,11 @@ public class RecipeServiceImpl implements IRecipeService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public RecipeDetailDto findById(Long recipeId) {
+
         Optional<Recipe> found = recipeRepository.findById(recipeId);
+
         if (found.isEmpty()) {
             return null;
         }
@@ -57,15 +69,19 @@ public class RecipeServiceImpl implements IRecipeService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<RecipeDetailDto> findByAuthorId(Long userId) {
+
         if (!userRepository.existsById(userId)) {
             return null;
         }
 
         List<RecipeDetailDto> recipes = new ArrayList<>();
+
         for (Recipe recipe : recipeRepository.findByAuthorId(userId)) {
             recipes.add(toDetailDto(recipe));
         }
+
         return recipes;
     }
 
@@ -103,12 +119,20 @@ public class RecipeServiceImpl implements IRecipeService {
     }
 
     @Override
+    @Transactional
     public RecipeDetailDto createRecipe(CreateRecipeDto dto, Long authorId) {
 
-        Optional<User> author = userRepository.findById(authorId);
-        Optional<MealType> mealType = mealTypeRepository.findById(dto.getMealTypeId());
-        Optional<DishType> dishType = dishTypeRepository.findById(dto.getDishTypeId());
-        Optional<DietaryType> dietaryType = dietaryTypeRepository.findById(dto.getDietaryTypeId());
+        Optional<User> author =
+                userRepository.findById(authorId);
+
+        Optional<MealType> mealType =
+                mealTypeRepository.findById(dto.getMealTypeId());
+
+        Optional<DishType> dishType =
+                dishTypeRepository.findById(dto.getDishTypeId());
+
+        Optional<DietaryType> dietaryType =
+                dietaryTypeRepository.findById(dto.getDietaryTypeId());
 
         if (author.isEmpty() || mealType.isEmpty()
                 || dishType.isEmpty() || dietaryType.isEmpty()) {
@@ -130,7 +154,65 @@ public class RecipeServiceImpl implements IRecipeService {
                 dto.getOriginStory()
         );
 
+        List<RecipeIngredient> ingredients = new ArrayList<>();
+
+        int position = 1;
+
+        for (CreateRecipeIngredientDto entry : dto.getIngredients()) {
+
+            Optional<Ingredient> ingredient =
+                    ingredientRepository.findById(entry.getIngredientId());
+
+            if (ingredient.isEmpty()) {
+                return null;
+            }
+
+            Double quantity = entry.getQuantity();
+
+            if (quantity != null) {
+
+                if (!Double.isFinite(quantity) || quantity <= 0) {
+                    throw new IllegalArgumentException(
+                            "Ingredient quantity must be positive."
+                    );
+                }
+
+                if (entry.getUnitId() == null) {
+                    throw new IllegalArgumentException(
+                            "A measurement unit is required when quantity is specified."
+                    );
+                }
+            }
+
+            MeasurementUnit unit = null;
+
+            if (entry.getUnitId() != null) {
+
+                unit = measurementUnitRepository
+                        .findById(entry.getUnitId())
+                        .orElse(null);
+
+                if (unit == null) {
+                    return null;
+                }
+            }
+
+            RecipeIngredient recipeIngredient = new RecipeIngredient(
+                    recipe,
+                    ingredient.get(),
+                    quantity,
+                    unit,
+                    position
+            );
+
+            ingredients.add(recipeIngredient);
+
+            position++;
+        }
+
         Recipe saved = recipeRepository.save(recipe);
+
+        recipeIngredientRepository.saveAllAndFlush(ingredients);
 
         return toDetailDto(saved);
     }
@@ -152,8 +234,28 @@ public class RecipeServiceImpl implements IRecipeService {
     }
 
     private RecipeDetailDto toDetailDto(Recipe recipe) {
-        RatingSummaryDto summary = ratingRepository.findSummaryByRecipeId(recipe.getId());
-        List<String> allergens = recipeRepository.findAllergenNamesByRecipeId(recipe.getId());
-        return new RecipeDetailDto(recipe, summary, allergens);
+
+        RatingSummaryDto summary =
+                ratingRepository.findSummaryByRecipeId(recipe.getId());
+
+        List<String> allergens =
+                recipeRepository.findAllergenNamesByRecipeId(recipe.getId());
+
+        List<RecipeIngredient> ingredients =
+                recipeIngredientRepository
+                        .findByRecipeIdOrderByPositionAsc(recipe.getId());
+
+        List<RecipeIngredientDto> ingredientDtos = new ArrayList<>();
+
+        for (RecipeIngredient ingredient : ingredients) {
+            ingredientDtos.add(new RecipeIngredientDto(ingredient));
+        }
+
+        return new RecipeDetailDto(
+                recipe,
+                summary,
+                allergens,
+                ingredientDtos
+        );
     }
 }

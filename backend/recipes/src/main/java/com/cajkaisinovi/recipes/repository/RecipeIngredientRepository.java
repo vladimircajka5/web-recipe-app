@@ -1,0 +1,14 @@
+package com.cajkaisinovi.recipes.repository;
+
+import com.cajkaisinovi.recipes.domain.RecipeIngredient;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+
+public interface RecipeIngredientRepository
+        extends JpaRepository<RecipeIngredient, Long> {
+
+    List<RecipeIngredient> findByRecipeIdOrderByPositionAsc(
+            Long recipeId
+    );
+}

@@ -66,6 +66,9 @@ public class Recipe {
     @Column(name = "main_photo_removed_at")
     private LocalDateTime mainPhotoRemovedAt;
 
+    @Column(length = 255)
+    private String authorRegion;
+
 
     public Recipe() {
     }
@@ -80,6 +83,7 @@ public class Recipe {
         this.name = name;
         this.description = description;
         this.author = author;
+        this.authorRegion = author.getRegion();
         this.mealType = mealType;
         this.dishType = dishType;
         this.dietaryType = dietaryType;
@@ -194,4 +198,9 @@ public class Recipe {
     public boolean isPubliclyVisible() {
         return removedAt == null;
     }
+
+    public String getAuthorRegion() { return authorRegion;  }
+
+    public void setAuthorRegion(String authorRegion) {  this.authorRegion = authorRegion;   }
+
 }

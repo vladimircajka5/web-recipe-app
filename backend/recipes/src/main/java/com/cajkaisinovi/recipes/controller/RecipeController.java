@@ -16,6 +16,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @CrossOrigin(origins = "http://localhost:4200", methods = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT})
@@ -77,21 +78,31 @@ public class RecipeController {
     }
 
 
-    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE,
-            produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<RecipeDetailDto> createRecipe(
-            @Valid @RequestBody CreateRecipeDto dto,
-            Authentication authentication) {
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> createRecipe(@Valid @RequestBody CreateRecipeDto dto, Authentication authentication) {
 
         User user = (User) authentication.getPrincipal();
 
-        RecipeDetailDto created = recipeService.createRecipe(dto, user.getId());
+        try {
 
-        if (created == null) {
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+            RecipeDetailDto created =
+                    recipeService.createRecipe(dto, user.getId());
+
+            if (created == null) {
+                return new ResponseEntity<>( Map.of("message", "One or more referenced entities do not exist."),
+                        HttpStatus.NOT_FOUND
+                );
+            }
+
+            return new ResponseEntity<>(created, HttpStatus.CREATED);
+
+        } catch (IllegalArgumentException exception) {
+
+            return new ResponseEntity<>(
+                    Map.of("message", exception.getMessage()),
+                    HttpStatus.BAD_REQUEST
+            );
         }
-
-        return new ResponseEntity<>(created, HttpStatus.CREATED);
     }
 
     @GetMapping(value = "/{id}/rating", produces = MediaType.APPLICATION_JSON_VALUE)

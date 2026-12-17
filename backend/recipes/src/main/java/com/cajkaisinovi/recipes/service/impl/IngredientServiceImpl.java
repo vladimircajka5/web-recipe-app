@@ -5,6 +5,9 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 
+import com.cajkaisinovi.recipes.domain.MeasurementUnit;
+import com.cajkaisinovi.recipes.dto.MeasurementUnitDto;
+import com.cajkaisinovi.recipes.repository.MeasurementUnitRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,14 +29,18 @@ public class IngredientServiceImpl implements IIngredientService {
 	@Autowired
 	private AllergenRepository allergenRepository;
 
+    @Autowired
+    private MeasurementUnitRepository measurementUnitRepository;
+
     @Override
+    @Transactional(readOnly = true)
     public List<IngredientOptionDto> getIngredients() {
+
         List<Ingredient> ingredients = ingredientRepository.findAllByOrderByNameAscIdAsc();
+
         List<IngredientOptionDto> options = new ArrayList<>();
 
-        for (Ingredient ingredient : ingredients) {
-            options.add(new IngredientOptionDto(ingredient.getId(), ingredient.getName()));
-        }
+        for (Ingredient ingredient : ingredients) { options.add(new IngredientOptionDto(ingredient)); }
 
         return options;
     }
@@ -82,4 +89,19 @@ public class IngredientServiceImpl implements IIngredientService {
     	
     	return allergens;
     }
+
+    @Override
+    public List<MeasurementUnitDto> getMeasurementUnits() {
+
+        List<MeasurementUnit> units = this.measurementUnitRepository.findAllByOrderByNameAsc();
+
+        List<MeasurementUnitDto> result = new ArrayList<>();
+
+        for (MeasurementUnit unit : units) {
+            result.add(new MeasurementUnitDto(unit));
+        }
+
+        return result;
+    }
+
 }

@@ -28,7 +28,8 @@ public interface IRecipeService {
             Long authorId,
             MultipartFile mainPhoto,
             List<MultipartFile> additionalPhotos,
-            MultipartFile video
+            MultipartFile video,
+            List<MultipartFile> stepPhotos
     );
 
     MediaFile findRecipeMedia(Long recipeId, String mediaId);

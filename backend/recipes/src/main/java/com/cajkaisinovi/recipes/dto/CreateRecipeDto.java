@@ -44,6 +44,10 @@ public class CreateRecipeDto {
     @Valid
     private List<@NotNull CreateRecipeIngredientDto> ingredients = new ArrayList<>();
 
+    @NotNull
+    @Valid
+    private List<@NotNull CreateRecipeStepDto> steps = new ArrayList<>();
+
     @Size(max = 255)
     private String origin;
 
@@ -125,9 +129,21 @@ public class CreateRecipeDto {
         this.originStory = originStory;
     }
 
-    public List<CreateRecipeIngredientDto> getIngredients() { return ingredients; }
+    public List<CreateRecipeIngredientDto> getIngredients() {
+        return ingredients;
+    }
 
-    public void setIngredients( List<CreateRecipeIngredientDto> ingredients) { this.ingredients = ingredients; }
+    public void setIngredients(List<CreateRecipeIngredientDto> ingredients) {
+        this.ingredients = ingredients;
+    }
+
+    public List<CreateRecipeStepDto> getSteps() {
+        return steps;
+    }
+
+    public void setSteps(List<CreateRecipeStepDto> steps) {
+        this.steps = steps;
+    }
 
     public String getVideoUrl() {
         return videoUrl;

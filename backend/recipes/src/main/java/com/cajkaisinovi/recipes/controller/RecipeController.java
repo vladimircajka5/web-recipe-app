@@ -174,6 +174,9 @@ public class RecipeController {
             @RequestPart(value = "video", required = false)
             MultipartFile video,
 
+            @RequestPart(value = "stepPhotos", required = false)
+            List<MultipartFile> stepPhotos,
+
             @AuthenticationPrincipal User user) {
 
         try {
@@ -183,7 +186,8 @@ public class RecipeController {
                     user.getId(),
                     mainPhoto,
                     additionalPhotos,
-                    video
+                    video,
+                    stepPhotos
             );
 
             return new ResponseEntity<>(created, HttpStatus.CREATED);

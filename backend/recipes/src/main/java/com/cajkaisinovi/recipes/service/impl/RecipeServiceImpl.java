@@ -54,6 +54,9 @@ public class RecipeServiceImpl implements IRecipeService {
     private MeasurementUnitRepository measurementUnitRepository;
 
     @Autowired
+    private RecipeStepRepository recipeStepRepository;
+
+    @Autowired
     private IMediaService mediaService;
 
     @Value("${app.backend-url}")
@@ -192,7 +195,9 @@ public class RecipeServiceImpl implements IRecipeService {
             CreateRecipeDto dto,
             Long authorId) {
 
-        return createRecipe(dto, authorId, null, List.of(), null);
+        return createRecipe(
+                dto, authorId, null, List.of(), null, List.of()
+        );
     }
 
     @Override
@@ -202,7 +207,8 @@ public class RecipeServiceImpl implements IRecipeService {
             Long authorId,
             MultipartFile mainPhoto,
             List<MultipartFile> additionalPhotos,
-            MultipartFile video) {
+            MultipartFile video,
+            List<MultipartFile> stepPhotos) {
 
         User author = userRepository.findById(authorId)
                 .orElseThrow(() ->
@@ -298,9 +304,100 @@ public class RecipeServiceImpl implements IRecipeService {
         );
 
         recipeIngredientRepository.saveAllAndFlush(ingredients);
+
+        saveSteps(saved, dto.getSteps(), stepPhotos);
+
         recipeRepository.saveAndFlush(saved);
 
         return toDetailDto(saved);
+    }
+
+
+    // ===== Preparation steps =====
+
+    private void saveSteps(
+            Recipe recipe,
+            List<CreateRecipeStepDto> entries,
+            List<MultipartFile> photos) {
+
+        if (photos == null) {
+            photos = List.of();
+        }
+
+        List<RecipeStep> steps = new ArrayList<>();
+
+        int position = 1;
+        int photoIndex = 0;
+
+        for (CreateRecipeStepDto entry : entries) {
+
+            PreparationType type = entry.getPreparationType();
+            Integer duration = entry.getDuration();
+
+            if (type == null) {
+                throw new IllegalArgumentException(
+                        "Preparation type is required."
+                );
+            }
+
+            if (duration == null
+                    && type != PreparationType.NO_HEAT
+                    && type != PreparationType.OTHER) {
+
+                throw new IllegalArgumentException(
+                        "Duration is required for this preparation type."
+                );
+            }
+
+            if (duration != null && duration <= 0) {
+                throw new IllegalArgumentException(
+                        "Step duration must be positive."
+                );
+            }
+
+            int photoCount = entry.getPhotoCount();
+
+            if (photoCount < 0
+                    || photoCount > photos.size() - photoIndex) {
+
+                throw new IllegalArgumentException(
+                        "Invalid number of step photographs."
+                );
+            }
+
+            RecipeStep step = new RecipeStep(
+                    recipe,
+                    entry.getTitle(),
+                    entry.getDescription(),
+                    type,
+                    duration,
+                    position
+            );
+
+            for (int i = 0; i < photoCount; i++) {
+
+                String mediaId = mediaService.storeImage(
+                        photos.get(photoIndex)
+                );
+
+                step.getPhotoUrls().add(
+                        buildMediaUrl(recipe.getId(), mediaId)
+                );
+
+                photoIndex++;
+            }
+
+            steps.add(step);
+            position++;
+        }
+
+        if (photoIndex != photos.size()) {
+            throw new IllegalArgumentException(
+                    "Invalid number of step photographs."
+            );
+        }
+
+        recipeStepRepository.saveAllAndFlush(steps);
     }
 
 
@@ -374,10 +471,26 @@ public class RecipeServiceImpl implements IRecipeService {
 
         String url = buildMediaUrl(recipeId, mediaId);
 
-        if (!url.equals(recipe.getMainPhotoUrl())
-                && !recipe.getAdditionalPhotoUrls().contains(url)
-                && !url.equals(recipe.getUploadedVideoUrl())) {
+        boolean belongsToRecipe =
+                url.equals(recipe.getMainPhotoUrl())
+                        || recipe.getAdditionalPhotoUrls().contains(url)
+                        || url.equals(recipe.getUploadedVideoUrl());
 
+        if (!belongsToRecipe) {
+
+            List<RecipeStep> steps =
+                    recipeStepRepository.findByRecipeIdOrderByPositionAsc(recipeId);
+
+            for (RecipeStep step : steps) {
+
+                if (step.getPhotoUrls().contains(url)) {
+                    belongsToRecipe = true;
+                    break;
+                }
+            }
+        }
+
+        if (!belongsToRecipe) {
             throw new NoSuchElementException("Media not found.");
         }
 
@@ -457,11 +570,22 @@ public class RecipeServiceImpl implements IRecipeService {
             ingredientDtos.add(new RecipeIngredientDto(ingredient));
         }
 
+        List<RecipeStep> steps =
+                recipeStepRepository
+                        .findByRecipeIdOrderByPositionAsc(recipe.getId());
+
+        List<RecipeStepDto> stepDtos = new ArrayList<>();
+
+        for (RecipeStep step : steps) {
+            stepDtos.add(new RecipeStepDto(step));
+        }
+
         return new RecipeDetailDto(
                 recipe,
                 summary,
                 allergens,
-                ingredientDtos
+                ingredientDtos,
+                stepDtos
         );
     }
 }

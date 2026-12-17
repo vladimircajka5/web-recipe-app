@@ -16,7 +16,7 @@
 
             <img
               [src]="photo.url"
-              [alt]="'Recipe photo ' + (i + 1)"
+              [alt]="'Photo ' + (i + 1)"
             />
 
             <button
@@ -35,7 +35,7 @@
 
     }
 
-    @if (photos().length < 11) {
+    @if (photosOnly() || photos().length < 11) {
 
       <label
         class="drop-zone"
@@ -62,75 +62,79 @@
 
   <!-- Video -->
 
-  <div class="media-field">
+  @if (!photosOnly()) {
 
-    <h3>Preparation video</h3>
+    <div class="media-field">
 
-    @if (video(); as selected) {
+      <h3>Preparation video</h3>
 
-      <div class="video-preview">
+      @if (video(); as selected) {
 
-        <video
-          [src]="selected.url"
-          controls
-          preload="metadata"
-        ></video>
+        <div class="video-preview">
 
-        <button type="button" (click)="removeVideo()">
-          Remove
-        </button>
+          <video
+            [src]="selected.url"
+            controls
+            preload="metadata"
+          ></video>
 
-      </div>
+          <button type="button" (click)="removeVideo()">
+            Remove
+          </button>
 
-    } @else {
+        </div>
 
-      <label class="video-link-label">
+      } @else {
 
-        <input
-          type="url"
-          maxlength="2048"
-          placeholder="Enter video link..."
-          aria-label="Video link"
-          [value]="link()"
-          #videoLink
-          (input)="changeLink(videoLink.value)"
-        />
-
-      </label>
-
-      @if (!valid()) {
-
-        <p class="media-error" role="alert">
-          Enter a valid HTTP or HTTPS link.
-        </p>
-
-      }
-
-      @if (!link().trim()) {
-
-        <label
-          class="drop-zone video-drop-zone"
-          (dragover)="$event.preventDefault()"
-          (drop)="dropVideo($event)"
-        >
+        <label class="video-link-label">
 
           <input
-            type="file"
-            accept="video/mp4"
-            (change)="chooseVideo($event)"
+            type="url"
+            maxlength="2048"
+            placeholder="Enter video link..."
+            aria-label="Video link"
+            [value]="link()"
+            #videoLink
+            (input)="changeLink(videoLink.value)"
           />
-
-          <span>Or upload a video</span>
-
-          <small>MP4 · max 25 MB</small>
 
         </label>
 
+        @if (!valid()) {
+
+          <p class="media-error" role="alert">
+            Enter a valid HTTP or HTTPS link.
+          </p>
+
+        }
+
+        @if (!link().trim()) {
+
+          <label
+            class="drop-zone video-drop-zone"
+            (dragover)="$event.preventDefault()"
+            (drop)="dropVideo($event)"
+          >
+
+            <input
+              type="file"
+              accept="video/mp4"
+              (change)="chooseVideo($event)"
+            />
+
+            <span>Or upload a video</span>
+
+            <small>MP4 · max 25 MB</small>
+
+          </label>
+
+        }
+
       }
 
-    }
+    </div>
 
-  </div>
+  }
 
   @if (error()) {
 

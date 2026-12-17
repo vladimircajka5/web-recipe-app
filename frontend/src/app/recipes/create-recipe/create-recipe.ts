@@ -1,6 +1,6 @@
 import { AuthService } from '../../auth/auth.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, viewChildren } from '@angular/core';
 
 import {
   FormField,
@@ -21,12 +21,22 @@ import { IngredientService } from '../../ingredients/ingredient.service';
 import type {
   CreateRecipeData,
   CreateRecipeIngredientData,
+  CreateRecipeStepData,
+  PreparationType,
 } from '../recipe.model';
 
 interface RecipeIngredientFormData {
   ingredientId: string;
   quantity: number | null;
   unitId: string;
+}
+
+interface RecipeStepFormData {
+  key: number;
+  title: string;
+  description: string;
+  preparationType: PreparationType;
+  duration: number | null;
 }
 
 @Component({
@@ -55,6 +65,23 @@ export class CreateRecipe {
   protected readonly measurementUnits =
     this.ingredientService.loadMeasurementUnits();
 
+  protected readonly preparationTypes: PreparationType[] = [
+    'BOILING',
+    'BAKING',
+    'FRYING',
+    'STEWING',
+    'GRILLING',
+    'BREADING',
+    'STEAMING',
+    'NO_HEAT',
+    'OTHER',
+  ];
+
+  private nextStepKey = 0;
+
+  private readonly stepEditors =
+    viewChildren<RecipeMediaEditor>('stepMedia');
+
   private readonly model = signal({
     name: '',
     description: '',
@@ -66,6 +93,7 @@ export class CreateRecipe {
     origin: '',
     originStory: '',
     ingredients: [] as RecipeIngredientFormData[],
+    steps: [] as RecipeStepFormData[],
   });
 
   protected readonly recipeForm = form(this.model, (path) => {
@@ -142,6 +170,38 @@ export class CreateRecipe {
       required(item.unitId, {
         when: ({ valueOf }) => valueOf(item.quantity) !== null,
         message: 'Select a measurement unit.',
+      });
+    });
+
+    applyEach(path.steps, (step) => {
+
+      maxLength(step.title, 255);
+      maxLength(step.description, 2000);
+
+      required(step.preparationType);
+
+      required(step.duration, {
+        when: ({ valueOf }) =>
+          this.requiresDuration(valueOf(step.preparationType)),
+        message: 'Duration is required for this preparation type.',
+      });
+
+      validate(step.duration, ({ value }) => {
+
+        const duration = value();
+
+        if (
+          duration !== null &&
+          (!Number.isInteger(duration) || duration <= 0)
+        ) {
+
+          return {
+            kind: 'invalidDuration',
+            message: 'Enter a positive whole number of minutes.',
+          };
+        }
+
+        return null;
       });
     });
   });
@@ -221,6 +281,69 @@ export class CreateRecipe {
   }
 
 
+  // ===== Preparation steps =====
+
+  protected requiresDuration(type: PreparationType): boolean {
+
+    return type !== 'NO_HEAT' && type !== 'OTHER';
+  }
+
+  protected addStep(): void {
+
+    const step: RecipeStepFormData = {
+      key: this.nextStepKey++,
+      title: '',
+      description: '',
+      preparationType: 'NO_HEAT',
+      duration: null,
+    };
+
+    this.model.update(model => ({
+      ...model,
+      steps: [...model.steps, step],
+    }));
+  }
+
+  protected removeStep(index: number): void {
+
+    this.model.update(model => {
+
+      const steps = [...model.steps];
+
+      steps.splice(index, 1);
+
+      return {
+        ...model,
+        steps: steps,
+      };
+    });
+  }
+
+  protected moveStep(index: number, direction: number): void {
+
+    const target = index + direction;
+
+    if (target < 0 || target >= this.model().steps.length) {
+      return;
+    }
+
+    this.model.update(model => {
+
+      const steps = [...model.steps];
+
+      const step = steps[index];
+
+      steps[index] = steps[target];
+      steps[target] = step;
+
+      return {
+        ...model,
+        steps: steps,
+      };
+    });
+  }
+
+
   // ===== Save recipe =====
 
   protected submit(event: Event, media: RecipeMediaEditor): void {
@@ -249,6 +372,35 @@ export class CreateRecipe {
       });
     }
 
+    const steps: CreateRecipeStepData[] = [];
+    const stepPhotos: File[] = [];
+
+    const formSteps = this.model().steps;
+    const editors = this.stepEditors();
+
+    if (editors.length !== formSteps.length) {
+      this.saveError.set('Could not read preparation steps.');
+      return;
+    }
+
+    for (let i = 0; i < formSteps.length; i++) {
+
+      const step = formSteps[i];
+      const photos = editors[i].photoFiles();
+
+      steps.push({
+        title: step.title.trim() || null,
+        description: step.description.trim() || null,
+        preparationType: step.preparationType,
+        duration: step.duration,
+        photoCount: photos.length,
+      });
+
+      for (const photo of photos) {
+        stepPhotos.push(photo);
+      }
+    }
+
     const data: CreateRecipeData = {
       name: this.model().name.trim(),
       description: this.model().description.trim(),
@@ -260,13 +412,18 @@ export class CreateRecipe {
       origin: this.model().origin.trim() || null,
       originStory: this.model().originStory.trim() || null,
       ingredients: ingredients,
+      steps: steps,
       videoUrl: media.videoUrl(),
     };
 
     this.pending.set(true);
     this.saveError.set(null);
 
-    this.recipeService.createRecipe(data, media.files()).subscribe({
+    this.recipeService.createRecipe(
+      data,
+      media.files(),
+      stepPhotos
+    ).subscribe({
 
       next: (created) => {
 

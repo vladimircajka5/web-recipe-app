@@ -76,7 +76,7 @@ export class RecipeService {
       origin: dto.origin,
       originStory: dto.originStory,
       ingredients: dto.ingredients,
-      steps: [],
+      steps: dto.steps,
       ratingCount: dto.ratingCount,
     };
   }
@@ -108,10 +108,11 @@ export class RecipeService {
 
   createRecipe(
     data: CreateRecipeData,
-    files?: RecipeMediaFiles
+    files?: RecipeMediaFiles,
+    stepPhotos: File[] = []
   ): Observable<RecipeDetailDto> {
 
-    if (!files) {
+    if (!files && stepPhotos.length === 0) {
       return this.http.post<RecipeDetailDto>(
         `${environment.apiHost}/api/recipes`,
         data
@@ -127,16 +128,23 @@ export class RecipeService {
       })
     );
 
-    if (files.mainPhoto) {
-      body.append('mainPhoto', files.mainPhoto);
+    if (files) {
+
+      if (files.mainPhoto) {
+        body.append('mainPhoto', files.mainPhoto);
+      }
+
+      for (const photo of files.additionalPhotos) {
+        body.append('additionalPhotos', photo);
+      }
+
+      if (files.video) {
+        body.append('video', files.video);
+      }
     }
 
-    for (const photo of files.additionalPhotos) {
-      body.append('additionalPhotos', photo);
-    }
-
-    if (files.video) {
-      body.append('video', files.video);
+    for (const photo of stepPhotos) {
+      body.append('stepPhotos', photo);
     }
 
     return this.http.post<RecipeDetailDto>(

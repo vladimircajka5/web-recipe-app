@@ -2,6 +2,10 @@ import type { IngredientKind } from '../ingredients/ingredient.model';
 
 export type RecipeFeed = 'popular' | 'newest' | 'can-prepare';
 
+export type PreparationType =
+  'BOILING' | 'BAKING' | 'FRYING' | 'STEWING' |
+  'GRILLING' | 'BREADING' | 'STEAMING' | 'NO_HEAT' | 'OTHER';
+
 export interface RecipeFeedQuery {
   feed: RecipeFeed;
   page: number;
@@ -40,6 +44,15 @@ export interface RecipeIngredientDto {
   position: number;
 }
 
+export interface RecipeStepDto {
+  title: string | null;
+  description: string | null;
+  preparationType: PreparationType;
+  duration: number | null;
+  position: number;
+  photoUrls: readonly string[];
+}
+
 export interface RecipeDetailDto extends RecipeCardDto {
   description: string;
   origin: string | null;
@@ -49,6 +62,7 @@ export interface RecipeDetailDto extends RecipeCardDto {
   videoUrl: string | null;
   uploadedVideoUrl: string | null;
   ingredients: readonly RecipeIngredientDto[];
+  steps: readonly RecipeStepDto[];
 }
 
 export interface RecipeCardData {
@@ -75,7 +89,7 @@ export interface RecipeDetailData extends RecipeCardData {
   origin: string | null;
   originStory: string | null;
   ingredients: readonly RecipeIngredientDto[];
-  steps: readonly string[];
+  steps: readonly RecipeStepDto[];
   ratingCount: number;
 }
 
@@ -90,6 +104,14 @@ export interface CreateRecipeIngredientData {
   unitId: number | null;
 }
 
+export interface CreateRecipeStepData {
+  title: string | null;
+  description: string | null;
+  preparationType: PreparationType;
+  duration: number | null;
+  photoCount: number;
+}
+
 export interface CreateRecipeData {
   name: string;
   description: string;
@@ -101,6 +123,7 @@ export interface CreateRecipeData {
   origin: string | null;
   originStory: string | null;
   ingredients: CreateRecipeIngredientData[];
+  steps: CreateRecipeStepData[];
   videoUrl?: string | null;
 }
 

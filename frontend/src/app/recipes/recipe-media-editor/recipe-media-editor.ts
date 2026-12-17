@@ -21,6 +21,7 @@ interface SelectedMedia {
 export class RecipeMediaEditor implements OnDestroy {
 
   readonly busy = input(false);
+  readonly photosOnly = input(false);
 
   protected readonly photos = signal<SelectedMedia[]>([]);
   protected readonly video = signal<SelectedMedia | null>(null);
@@ -82,7 +83,8 @@ export class RecipeMediaEditor implements OnDestroy {
 
     this.error.set(null);
 
-    if (this.photos().length + files.length > 11) {
+    if (!this.photosOnly() &&
+        this.photos().length + files.length > 11) {
 
       this.error.set('Up to 11 photographs are allowed.');
       return;
@@ -208,19 +210,24 @@ export class RecipeMediaEditor implements OnDestroy {
     return this.link().trim() || null;
   }
 
-  files(): RecipeMediaFiles {
+  photoFiles(): File[] {
 
-    const photos = this.photos();
+    const files: File[] = [];
 
-    const additionalPhotos: File[] = [];
-
-    for (let i = 1; i < photos.length; i++) {
-      additionalPhotos.push(photos[i].file);
+    for (const photo of this.photos()) {
+      files.push(photo.file);
     }
 
+    return files;
+  }
+
+  files(): RecipeMediaFiles {
+
+    const photos = this.photoFiles();
+
     return {
-      mainPhoto: photos[0]?.file ?? null,
-      additionalPhotos: additionalPhotos,
+      mainPhoto: photos[0] ?? null,
+      additionalPhotos: photos.slice(1),
       video: this.video()?.file ?? null,
     };
   }

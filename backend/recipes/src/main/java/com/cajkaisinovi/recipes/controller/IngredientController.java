@@ -3,6 +3,8 @@ package com.cajkaisinovi.recipes.controller;
 import java.util.List;
 import java.util.Map;
 
+import com.cajkaisinovi.recipes.domain.MeasurementUnit;
+import com.cajkaisinovi.recipes.dto.MeasurementUnitDto;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -38,15 +40,20 @@ public class IngredientController {
         List<IngredientOptionDto> ingredients = ingredientService.getIngredients();
         return new ResponseEntity<>(ingredients, HttpStatus.OK);
     }
+    @GetMapping(value = "/measurement-units", produces = MediaType.APPLICATION_JSON_VALUE )
+    public ResponseEntity<List<MeasurementUnitDto>> getMeasurementUnits() {
+
+        List<MeasurementUnitDto> units = this.ingredientService.getMeasurementUnits();
+
+        return new ResponseEntity<>(units, HttpStatus.OK);
+    }
     
     @GetMapping(value = "/{id}/allergens",produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<?> getIngredientAllergens(@PathVariable("id") Long id) {
 
         List<Allergen> allergens = this.ingredientService.getIngredientAllergens(id);
 
-        if (allergens == null) {
-            return new ResponseEntity<>(Map.of("message", "Ingredient not found."),HttpStatus.NOT_FOUND);
-        }
+        if (allergens == null) { return new ResponseEntity<>(Map.of("message", "Ingredient not found."),HttpStatus.NOT_FOUND); }
 
         return new ResponseEntity<>(allergens, HttpStatus.OK);
     }

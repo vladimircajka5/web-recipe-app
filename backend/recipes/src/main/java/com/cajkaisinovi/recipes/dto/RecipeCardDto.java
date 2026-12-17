@@ -12,7 +12,7 @@ public class RecipeCardDto {
 
     private final Long authorId;
     private final String authorUsername;
-
+    private final String authorRegion;
     private final Long mealTypeId;
     private final String mealTypeName;
 
@@ -35,6 +35,7 @@ public class RecipeCardDto {
 
         this.authorId = recipe.getAuthor().getId();
         this.authorUsername = recipe.getAuthor().getUsername();
+        this.authorRegion = recipe.getAuthorRegion();
 
         this.mealTypeId = recipe.getMealType().getId();
         this.mealTypeName = recipe.getMealType().getName();
@@ -116,4 +117,6 @@ public class RecipeCardDto {
     public List<String> getAllergens() {
         return allergens;
     }
+
+    public String getAuthorRegion() { return authorRegion; }
 }

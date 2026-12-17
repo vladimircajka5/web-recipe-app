@@ -1,18 +1,30 @@
 <a class="back-link" routerLink="/">← Back to recipes</a>
 
 @if (recipeRequest.isLoading() && !recipeRequest.hasValue()) {
+
   <p role="status">Loading recipe…</p>
+
 } @else if (notFound()) {
+
   <h1>Recipe not found</h1>
+
 } @else if (recipeRequest.error()) {
+
   <p role="alert">Couldn’t load this recipe.</p>
   <button type="button" (click)="recipeRequest.reload()">Try again</button>
+
 } @else if (recipe(); as item) {
+
   <article class="recipe-detail">
+
     @if (item.mainPhotoUrl; as photo) {
+
       <div class="detail-photo-frame">
+
         <img class="detail-photo" [src]="photo" alt="" />
+
         @if (currentUser()) {
+
           <button
             class="photo-report-button"
             type="button"
@@ -24,57 +36,94 @@
             <span class="material-symbols-outlined" aria-hidden="true">flag</span>
           </button>
 
-          <dialog #photoReportDialog class="photo-report-dialog" aria-labelledby="photo-report-title">
+          <dialog
+            #photoReportDialog
+            class="photo-report-dialog"
+            aria-labelledby="photo-report-title"
+          >
+
             <div class="photo-report-heading">
               <h2 id="photo-report-title">Report photo</h2>
-              <button type="button" (click)="photoReportDialog.close()">Close</button>
+
+              <button type="button" (click)="photoReportDialog.close()">
+                Close
+              </button>
             </div>
+
             <app-report-recipe [targetId]="item.id" targetType="PHOTO" />
+
           </dialog>
+
         }
+
       </div>
+
     }
 
     <h1 class="recipe-title">{{ item.name }}</h1>
+
     <p>By {{ item.authorName }}</p>
 
     <hr class="recipe-detail-divider" />
+
     <dl class="recipe-types">
+
       <div>
         <dt>Meal type</dt>
         <dd>{{ item.mealType }}</dd>
       </div>
+
       <div>
         <dt>Dish type</dt>
         <dd>{{ item.dishType }}</dd>
       </div>
+
       <div>
         <dt>Dietary type</dt>
         <dd>{{ item.dietaryType }}</dd>
       </div>
+
     </dl>
+
     <p>{{ item.preparationTimeMinutes }} min · {{ item.servings }} servings</p>
+
     <p>
       <strong>Rating</strong>
+
       @if (item.averageRating !== null) {
+
         {{ item.averageRating | number: '1.0-2' }} / 5 ·
         {{ item.ratingCount }} {{ item.ratingCount === 1 ? 'rating' : 'ratings' }}
+
       } @else {
+
         No ratings yet
+
       }
     </p>
 
     @if (currentUser()) {
+
       @if (myRatingRequest.isLoading()) {
+
         <p role="status">Loading your rating…</p>
+
       } @else if (myRatingRequest.error()) {
+
         <p role="alert">Couldn’t load your rating.</p>
-        <button type="button" (click)="myRatingRequest.reload()">Try again</button>
+
+        <button type="button" (click)="myRatingRequest.reload()">
+          Try again
+        </button>
+
       } @else if (myRatingRequest.hasValue()) {
+
         @let myRating = myRatingRequest.value().value;
 
         <div class="rating-stars" role="group" aria-label="Your rating">
+
           @for (star of ratingStars; track star) {
+
             <button
               type="button"
               class="rating-star"
@@ -84,40 +133,108 @@
               [attr.aria-disabled]="savingRating()"
               (click)="saveRating(star)"
             >
-              <span aria-hidden="true">{{ star <= (myRating ?? 0) ? '★' : '☆' }}</span>
+              <span aria-hidden="true">
+                {{ star <= (myRating ?? 0) ? '★' : '☆' }}
+              </span>
             </button>
+
           }
+
         </div>
 
         <p class="rating-status" role="status">
+
           @if (savingRating()) {
+
             Saving your rating…
+
           } @else if (myRating === null) {
+
             Select a star to rate this recipe.
+
           } @else {
+
             Your rating is {{ myRating }} / 5.
+
           }
+
         </p>
 
         @if (ratingSaveFailed()) {
-          <p role="alert">Couldn’t save your rating. Select a star to try again.</p>
+
+          <p role="alert">
+            Couldn’t save your rating. Select a star to try again.
+          </p>
+
         }
+
       }
+
     }
-    <hr class="recipe-detail-divider" />
-    <h2>Description</h2>
-    <p>{{ item.description }}</p>
-    @if (item.origin) { <p><strong>Origin:</strong> {{ item.origin }}</p> }
-    @if (item.originStory) {
-      <h2>Recipe Story</h2>
-      <p>{{ item.originStory }}</p>
-    }
-    <p>
-      <strong>Allergens:</strong>
-      {{ item.allergens === null ? 'Information unavailable' : (item.allergens.join(', ') || 'None listed') }}
-    </p>
 
     <hr class="recipe-detail-divider" />
+
+    <h2>Description</h2>
+
+    <p>{{ item.description }}</p>
+
+    @if (item.origin) {
+      <p><strong>Origin:</strong> {{ item.origin }}</p>
+    }
+
+    @if (item.originStory) {
+
+      <h2>Recipe Story</h2>
+      <p>{{ item.originStory }}</p>
+
+    }
+
+    <!-- Allergens -->
+
+    <section class="allergen-section">
+
+      <h2>Allergens</h2>
+
+      @if (item.allergens === null) {
+
+        <p class="allergen-status">
+          Allergen information unavailable.
+        </p>
+
+      } @else if (item.allergens.length > 0) {
+
+        <ul class="allergen-list">
+
+          @for (allergen of item.allergens; track allergen) {
+
+            <li class="allergen-tag">
+              {{ allergen }}
+            </li>
+
+          }
+
+        </ul>
+
+      } @else if (item.ingredients.length === 0) {
+
+        <p class="allergen-status">
+          No ingredients specified.
+        </p>
+
+      } @else {
+
+        <p class="allergen-status">
+          No allergens listed.
+        </p>
+
+      }
+
+    </section>
+
+    <hr class="recipe-detail-divider" />
+
+    <!-- Ingredients -->
+
     <h2>Ingredients</h2>
 
     <ul class="recipe-ingredients">
@@ -159,19 +276,33 @@
     </ul>
 
     <hr class="recipe-detail-divider" />
+
+    <!-- Preparation steps -->
+
     <h2>Preparation steps</h2>
+
     <ol>
+
       @for (step of item.steps; track $index) {
+
         <li>{{ step }}</li>
+
       } @empty {
+
         <li>Preparation steps unavailable.</li>
+
       }
+
     </ol>
 
     @if (currentUser()) {
+
       <app-report-recipe [targetId]="item.id" />
+
     }
 
     <app-recipe-comments [recipeId]="item.id" />
+
   </article>
+
 }

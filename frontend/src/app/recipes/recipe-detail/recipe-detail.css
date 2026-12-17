@@ -17,6 +17,8 @@
   line-height: 1.6;
 }
 
+/* Recipe photo */
+
 .detail-photo {
   display: block;
   width: 100%;
@@ -29,6 +31,8 @@
 .detail-photo-frame {
   position: relative;
 }
+
+/* Photo reporting */
 
 .photo-report-button,
 .photo-report-heading button {
@@ -79,6 +83,8 @@
   margin: 0;
 }
 
+/* Rating */
+
 .rating-stars {
   display: flex;
   flex-wrap: wrap;
@@ -119,6 +125,8 @@
   margin-block-start: 0.5rem;
 }
 
+/* Recipe information */
+
 .recipe-title {
   margin-block-start: 0;
 }
@@ -142,6 +150,49 @@
   margin-block: 1.5rem;
   border: 0;
   border-block-start: 1px solid var(--color-border);
+}
+
+/* Allergens */
+
+.allergen-section {
+  margin-top: 1.5rem;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-accent);
+  border-radius: 0.6rem;
+  background: var(--color-page);
+}
+
+.allergen-section h2 {
+  margin: 0 0 0.75rem;
+  color: var(--color-accent);
+  font-size: 1.1rem;
+}
+
+.allergen-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.allergen-tag {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--color-accent);
+  border-radius: 0.4rem;
+  background: var(--color-surface);
+  color: var(--color-accent);
+  font-size: 0.85rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.allergen-status {
+  margin: 0;
+  font-size: 0.9rem;
+  opacity: 0.8;
 }
 
 /* Recipe ingredients */

@@ -1,0 +1,143 @@
+<fieldset class="media-fields" [disabled]="busy()">
+
+  <!-- Photos -->
+
+  <div class="media-field">
+
+    <h3>Photos</h3>
+
+    @if (photos().length > 0) {
+
+      <div class="preview-strip">
+
+        @for (photo of photos(); track photo.url; let i = $index) {
+
+          <div class="photo-preview">
+
+            <img
+              [src]="photo.url"
+              [alt]="'Recipe photo ' + (i + 1)"
+            />
+
+            <button
+              type="button"
+              (click)="removePhoto(i)"
+              [attr.aria-label]="'Remove photo ' + (i + 1)"
+            >
+              ×
+            </button>
+
+          </div>
+
+        }
+
+      </div>
+
+    }
+
+    @if (photos().length < 11) {
+
+      <label
+        class="drop-zone"
+        (dragover)="$event.preventDefault()"
+        (drop)="dropPhotos($event)"
+      >
+
+        <input
+          type="file"
+          multiple
+          accept="image/jpeg,image/png"
+          (change)="choosePhotos($event)"
+        />
+
+        <span>+ Add photos</span>
+
+        <small>or drop photos here · max 5 MB each</small>
+
+      </label>
+
+    }
+
+  </div>
+
+  <!-- Video -->
+
+  <div class="media-field">
+
+    <h3>Preparation video</h3>
+
+    @if (video(); as selected) {
+
+      <div class="video-preview">
+
+        <video
+          [src]="selected.url"
+          controls
+          preload="metadata"
+        ></video>
+
+        <button type="button" (click)="removeVideo()">
+          Remove
+        </button>
+
+      </div>
+
+    } @else {
+
+      <label class="video-link-label">
+
+        <input
+          type="url"
+          maxlength="2048"
+          placeholder="Enter video link..."
+          aria-label="Video link"
+          [value]="link()"
+          #videoLink
+          (input)="changeLink(videoLink.value)"
+        />
+
+      </label>
+
+      @if (!valid()) {
+
+        <p class="media-error" role="alert">
+          Enter a valid HTTP or HTTPS link.
+        </p>
+
+      }
+
+      @if (!link().trim()) {
+
+        <label
+          class="drop-zone video-drop-zone"
+          (dragover)="$event.preventDefault()"
+          (drop)="dropVideo($event)"
+        >
+
+          <input
+            type="file"
+            accept="video/mp4"
+            (change)="chooseVideo($event)"
+          />
+
+          <span>Or upload a video</span>
+
+          <small>MP4 · max 25 MB</small>
+
+        </label>
+
+      }
+
+    }
+
+  </div>
+
+  @if (error()) {
+
+    <p class="media-error" role="alert">
+      {{ error() }}
+    </p>
+
+  }
+
+</fieldset>

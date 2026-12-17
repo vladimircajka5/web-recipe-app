@@ -1,6 +1,7 @@
 import { AuthService } from '../../auth/auth.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
+
 import {
   FormField,
   form,
@@ -10,8 +11,10 @@ import {
   required,
   validate,
 } from '@angular/forms/signals';
+
 import { Router, RouterLink } from '@angular/router';
 
+import { RecipeMediaEditor } from '../recipe-media-editor/recipe-media-editor';
 import { RecipeService } from '../recipe.service';
 import { IngredientService } from '../../ingredients/ingredient.service';
 
@@ -28,7 +31,7 @@ interface RecipeIngredientFormData {
 
 @Component({
   selector: 'app-create-recipe',
-  imports: [FormField, RouterLink],
+  imports: [FormField, RouterLink, RecipeMediaEditor],
   templateUrl: './create-recipe.html',
   styleUrl: './create-recipe.css',
 })
@@ -89,6 +92,7 @@ export class CreateRecipe {
     validate(path.name, ({ value }) => {
 
       if (value().length > 0 && value().trim().length === 0) {
+
         return {
           kind: 'blank',
           message: 'Name cannot be blank.',
@@ -101,6 +105,7 @@ export class CreateRecipe {
     validate(path.description, ({ value }) => {
 
       if (value().length > 0 && value().trim().length === 0) {
+
         return {
           kind: 'blank',
           message: 'Description cannot be blank.',
@@ -120,8 +125,10 @@ export class CreateRecipe {
 
         const quantity = value();
 
-        if (quantity !== null &&
-            (!Number.isFinite(quantity) || quantity <= 0)) {
+        if (
+          quantity !== null &&
+          (!Number.isFinite(quantity) || quantity <= 0)
+        ) {
 
           return {
             kind: 'invalidQuantity',
@@ -141,6 +148,9 @@ export class CreateRecipe {
 
   protected readonly pending = signal(false);
   protected readonly saveError = signal<string | null>(null);
+
+
+  // ===== Ingredients =====
 
   protected addIngredient(): void {
 
@@ -184,6 +194,7 @@ export class CreateRecipe {
       for (const ingredient of this.ingredients.value()) {
 
         if (ingredient.id === Number(ingredientId)) {
+
           unitId = String(ingredient.defaultUnitId);
           break;
         }
@@ -209,11 +220,18 @@ export class CreateRecipe {
     return false;
   }
 
-  protected submit(event: Event): void {
+
+  // ===== Save recipe =====
+
+  protected submit(event: Event, media: RecipeMediaEditor): void {
 
     event.preventDefault();
 
-    if (!this.recipeForm().valid() || this.pending()) {
+    if (
+      !this.recipeForm().valid() ||
+      !media.valid() ||
+      this.pending()
+    ) {
       return;
     }
 
@@ -224,7 +242,8 @@ export class CreateRecipe {
       ingredients.push({
         ingredientId: Number(ingredient.ingredientId),
         quantity: ingredient.quantity,
-        unitId: ingredient.quantity === null || ingredient.unitId === ''
+        unitId: ingredient.quantity === null ||
+                ingredient.unitId === ''
           ? null
           : Number(ingredient.unitId),
       });
@@ -241,28 +260,41 @@ export class CreateRecipe {
       origin: this.model().origin.trim() || null,
       originStory: this.model().originStory.trim() || null,
       ingredients: ingredients,
+      videoUrl: media.videoUrl(),
     };
 
     this.pending.set(true);
     this.saveError.set(null);
 
-    this.recipeService.createRecipe(data).subscribe({
+    this.recipeService.createRecipe(data, media.files()).subscribe({
 
       next: (created) => {
+
         this.router.navigate(['/recipes', created.id]);
       },
 
       error: (error: HttpErrorResponse) => {
 
         if (error.status === 400) {
+
           this.saveError.set(
             error.error?.message || 'Invalid recipe data.'
           );
+
         } else if (error.status === 404) {
+
           this.saveError.set(
             'One or more referenced entities do not exist.'
           );
+
+        } else if (error.status === 413) {
+
+          this.saveError.set(
+            'The uploaded files are too large.'
+          );
+
         } else {
+
           this.saveError.set('Could not create recipe.');
         }
 

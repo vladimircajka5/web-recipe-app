@@ -1,3 +1,5 @@
+import type { IngredientKind } from '../ingredients/ingredient.model';
+
 export type RecipeFeed = 'popular' | 'newest' | 'can-prepare';
 
 export interface RecipeFeedQuery {
@@ -12,6 +14,7 @@ export interface RecipeCardDto {
   name: string;
   authorId: number;
   authorUsername: string;
+  authorRegion: string | null;
   mealTypeId: number;
   mealTypeName: string;
   dishTypeId: number;
@@ -26,17 +29,30 @@ export interface RecipeCardDto {
   allergens: readonly string[];
 }
 
+export interface RecipeIngredientDto {
+  ingredientId: number;
+  ingredientName: string;
+  kind: IngredientKind;
+  quantity: number | null;
+  unitId: number | null;
+  unitName: string | null;
+  unitAbbreviation: string | null;
+  position: number;
+}
+
 export interface RecipeDetailDto extends RecipeCardDto {
   description: string;
   origin: string | null;
   originStory: string | null;
   ratingCount: number;
+  ingredients: readonly RecipeIngredientDto[];
 }
 
 export interface RecipeCardData {
   id: number;
   name: string;
   authorName: string;
+  authorRegion: string | null;
   mealType: string;
   dishType: string;
   dietaryType: string;
@@ -52,7 +68,7 @@ export interface RecipeDetailData extends RecipeCardData {
   description: string;
   origin: string | null;
   originStory: string | null;
-  ingredients: readonly string[];
+  ingredients: readonly RecipeIngredientDto[];
   steps: readonly string[];
   ratingCount: number;
 }
@@ -60,6 +76,12 @@ export interface RecipeDetailData extends RecipeCardData {
 export interface RecipeTypeOption {
   id: number;
   name: string;
+}
+
+export interface CreateRecipeIngredientData {
+  ingredientId: number;
+  quantity: number | null;
+  unitId: number | null;
 }
 
 export interface CreateRecipeData {
@@ -72,6 +94,7 @@ export interface CreateRecipeData {
   preparationTime: number;
   origin: string | null;
   originStory: string | null;
+  ingredients: CreateRecipeIngredientData[];
 }
 
 export interface MyRecipeRatingDto {

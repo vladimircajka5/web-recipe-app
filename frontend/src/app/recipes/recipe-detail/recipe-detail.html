@@ -119,12 +119,43 @@
 
     <hr class="recipe-detail-divider" />
     <h2>Ingredients</h2>
-    <ul>
-      @for (ingredient of item.ingredients; track $index) {
-        <li>{{ ingredient }}</li>
+
+    <ul class="recipe-ingredients">
+
+      @for (ingredient of item.ingredients; track ingredient.position) {
+
+        <li class="recipe-ingredient">
+
+          <span
+            class="ingredient-name"
+            [class.branded-ingredient]="ingredient.kind === 'BRANDED'"
+          >
+            {{ ingredient.ingredientName }}
+          </span>
+
+          <span class="ingredient-quantity">
+
+            @if (ingredient.quantity !== null) {
+
+              {{ ingredient.quantity | number: '1.0-6' }}
+              {{ ingredient.unitAbbreviation }}
+
+            } @else {
+
+              <span class="unspecified-quantity">To taste</span>
+
+            }
+
+          </span>
+
+        </li>
+
       } @empty {
-        <li>Ingredient information unavailable.</li>
+
+        <li>No ingredients specified.</li>
+
       }
+
     </ul>
 
     <hr class="recipe-detail-divider" />

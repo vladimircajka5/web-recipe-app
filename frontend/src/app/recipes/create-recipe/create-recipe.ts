@@ -4,6 +4,7 @@ import { Component, inject, signal } from '@angular/core';
 import {
   FormField,
   form,
+  applyEach,
   maxLength,
   min,
   required,
@@ -12,7 +13,18 @@ import {
 import { Router, RouterLink } from '@angular/router';
 
 import { RecipeService } from '../recipe.service';
-import type { CreateRecipeData } from '../recipe.model';
+import { IngredientService } from '../../ingredients/ingredient.service';
+
+import type {
+  CreateRecipeData,
+  CreateRecipeIngredientData,
+} from '../recipe.model';
+
+interface RecipeIngredientFormData {
+  ingredientId: string;
+  quantity: number | null;
+  unitId: string;
+}
 
 @Component({
   selector: 'app-create-recipe',
@@ -21,16 +33,24 @@ import type { CreateRecipeData } from '../recipe.model';
   styleUrl: './create-recipe.css',
 })
 export class CreateRecipe {
+
   private readonly authService = inject(AuthService);
 
   protected readonly currentUser = this.authService.currentUser;
 
   private readonly recipeService = inject(RecipeService);
+  private readonly ingredientService = inject(IngredientService);
   private readonly router = inject(Router);
 
   protected readonly mealTypes = this.recipeService.loadMealTypes();
   protected readonly dishTypes = this.recipeService.loadDishTypes();
   protected readonly dietaryTypes = this.recipeService.loadDietaryTypes();
+
+  protected readonly ingredients =
+    this.ingredientService.loadIngredients(signal(true));
+
+  protected readonly measurementUnits =
+    this.ingredientService.loadMeasurementUnits();
 
   private readonly model = signal({
     name: '',
@@ -42,9 +62,11 @@ export class CreateRecipe {
     preparationTime: 1,
     origin: '',
     originStory: '',
+    ingredients: [] as RecipeIngredientFormData[],
   });
 
   protected readonly recipeForm = form(this.model, (path) => {
+
     required(path.name);
     maxLength(path.name, 255);
 
@@ -57,6 +79,7 @@ export class CreateRecipe {
 
     required(path.servings);
     required(path.preparationTime);
+
     min(path.servings, 1);
     min(path.preparationTime, 1);
 
@@ -64,28 +87,147 @@ export class CreateRecipe {
     maxLength(path.originStory, 2000);
 
     validate(path.name, ({ value }) => {
+
       if (value().length > 0 && value().trim().length === 0) {
-        return { kind: 'blank', message: 'Name cannot be blank.' };
+        return {
+          kind: 'blank',
+          message: 'Name cannot be blank.',
+        };
       }
+
       return null;
     });
 
     validate(path.description, ({ value }) => {
+
       if (value().length > 0 && value().trim().length === 0) {
-        return { kind: 'blank', message: 'Description cannot be blank.' };
+        return {
+          kind: 'blank',
+          message: 'Description cannot be blank.',
+        };
       }
+
       return null;
+    });
+
+    applyEach(path.ingredients, (item) => {
+
+      required(item.ingredientId, {
+        message: 'Select an ingredient.',
+      });
+
+      validate(item.quantity, ({ value }) => {
+
+        const quantity = value();
+
+        if (quantity !== null &&
+            (!Number.isFinite(quantity) || quantity <= 0)) {
+
+          return {
+            kind: 'invalidQuantity',
+            message: 'Quantity must be positive.',
+          };
+        }
+
+        return null;
+      });
+
+      required(item.unitId, {
+        when: ({ valueOf }) => valueOf(item.quantity) !== null,
+        message: 'Select a measurement unit.',
+      });
     });
   });
 
   protected readonly pending = signal(false);
   protected readonly saveError = signal<string | null>(null);
 
+  protected addIngredient(): void {
+
+    this.model.update(model => ({
+      ...model,
+      ingredients: [
+        ...model.ingredients,
+        {
+          ingredientId: '',
+          quantity: null,
+          unitId: '',
+        },
+      ],
+    }));
+  }
+
+  protected removeIngredient(index: number): void {
+
+    this.model.update(model => {
+
+      const ingredients = [...model.ingredients];
+
+      ingredients.splice(index, 1);
+
+      return {
+        ...model,
+        ingredients: ingredients,
+      };
+    });
+  }
+
+  protected selectDefaultUnit(
+    index: number,
+    ingredientId: string
+  ): void {
+
+    let unitId = '';
+
+    if (this.ingredients.hasValue()) {
+
+      for (const ingredient of this.ingredients.value()) {
+
+        if (ingredient.id === Number(ingredientId)) {
+          unitId = String(ingredient.defaultUnitId);
+          break;
+        }
+      }
+    }
+
+    this.recipeForm.ingredients[index].unitId().value.set(unitId);
+  }
+
+  protected isBranded(ingredientId: string): boolean {
+
+    if (!this.ingredients.hasValue()) {
+      return false;
+    }
+
+    for (const ingredient of this.ingredients.value()) {
+
+      if (ingredient.id === Number(ingredientId)) {
+        return ingredient.kind === 'BRANDED';
+      }
+    }
+
+    return false;
+  }
+
   protected submit(event: Event): void {
+
     event.preventDefault();
 
     if (!this.recipeForm().valid() || this.pending()) {
       return;
+    }
+
+    const ingredients: CreateRecipeIngredientData[] = [];
+
+    for (const ingredient of this.model().ingredients) {
+
+      ingredients.push({
+        ingredientId: Number(ingredient.ingredientId),
+        quantity: ingredient.quantity,
+        unitId: ingredient.quantity === null || ingredient.unitId === ''
+          ? null
+          : Number(ingredient.unitId),
+      });
     }
 
     const data: CreateRecipeData = {
@@ -98,20 +240,28 @@ export class CreateRecipe {
       preparationTime: this.model().preparationTime,
       origin: this.model().origin.trim() || null,
       originStory: this.model().originStory.trim() || null,
+      ingredients: ingredients,
     };
 
     this.pending.set(true);
     this.saveError.set(null);
 
     this.recipeService.createRecipe(data).subscribe({
+
       next: (created) => {
         this.router.navigate(['/recipes', created.id]);
       },
+
       error: (error: HttpErrorResponse) => {
+
         if (error.status === 400) {
-          this.saveError.set('Invalid recipe data.');
+          this.saveError.set(
+            error.error?.message || 'Invalid recipe data.'
+          );
         } else if (error.status === 404) {
-          this.saveError.set('Author or selected classification not found.');
+          this.saveError.set(
+            'One or more referenced entities do not exist.'
+          );
         } else {
           this.saveError.set('Could not create recipe.');
         }

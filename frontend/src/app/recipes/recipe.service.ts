@@ -43,6 +43,7 @@ export class RecipeService {
       id: dto.id,
       name: dto.name,
       authorName: dto.authorUsername,
+      authorRegion: dto.authorRegion,
       mealType: dto.mealTypeName,
       dishType: dto.dishTypeName,
       dietaryType: dto.dietaryTypeName,
@@ -61,7 +62,7 @@ export class RecipeService {
       description: dto.description,
       origin: dto.origin,
       originStory: dto.originStory,
-      ingredients: [],
+      ingredients: dto.ingredients,
       steps: [],
       ratingCount: dto.ratingCount,
     };

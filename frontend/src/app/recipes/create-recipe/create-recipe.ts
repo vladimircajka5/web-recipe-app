@@ -1,6 +1,14 @@
 import { AuthService } from '../../auth/auth.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal, viewChildren } from '@angular/core';
+import {
+  Component,
+  inject,
+  input,
+  signal,
+  computed,
+  viewChildren,
+  type OnInit,
+} from '@angular/core';
 
 import {
   FormField,
@@ -23,6 +31,7 @@ import type {
   CreateRecipeIngredientData,
   CreateRecipeStepData,
   PreparationType,
+  RecipeDetailDto,
 } from '../recipe.model';
 
 interface RecipeIngredientFormData {
@@ -37,6 +46,7 @@ interface RecipeStepFormData {
   description: string;
   preparationType: PreparationType;
   duration: number | null;
+  photoUrls: string[];
 }
 
 @Component({
@@ -45,15 +55,39 @@ interface RecipeStepFormData {
   templateUrl: './create-recipe.html',
   styleUrl: './create-recipe.css',
 })
-export class CreateRecipe {
+export class CreateRecipe implements OnInit {
 
   private readonly authService = inject(AuthService);
-
-  protected readonly currentUser = this.authService.currentUser;
-
   private readonly recipeService = inject(RecipeService);
   private readonly ingredientService = inject(IngredientService);
   private readonly router = inject(Router);
+
+  protected readonly currentUser = this.authService.currentUser;
+
+  readonly id = input<string>();
+
+  protected readonly editing = computed(() => !!this.id());
+
+  protected readonly existingRecipe = signal<RecipeDetailDto | null>(null);
+  protected readonly loadingRecipe = signal(false);
+  protected readonly loadError = signal<string | null>(null);
+
+  protected readonly initialPhotos = computed(() => {
+
+    const recipe = this.existingRecipe();
+    const photos: string[] = [];
+
+    if (recipe) {
+
+      if (recipe.mainPhotoUrl) {
+        photos.push(recipe.mainPhotoUrl);
+      }
+
+      photos.push(...recipe.additionalPhotoUrls);
+    }
+
+    return photos;
+  });
 
   protected readonly mealTypes = this.recipeService.loadMealTypes();
   protected readonly dishTypes = this.recipeService.loadDishTypes();
@@ -120,7 +154,6 @@ export class CreateRecipe {
     validate(path.name, ({ value }) => {
 
       if (value().length > 0 && value().trim().length === 0) {
-
         return {
           kind: 'blank',
           message: 'Name cannot be blank.',
@@ -133,7 +166,6 @@ export class CreateRecipe {
     validate(path.description, ({ value }) => {
 
       if (value().length > 0 && value().trim().length === 0) {
-
         return {
           kind: 'blank',
           message: 'Description cannot be blank.',
@@ -157,7 +189,6 @@ export class CreateRecipe {
           quantity !== null &&
           (!Number.isFinite(quantity) || quantity <= 0)
         ) {
-
           return {
             kind: 'invalidQuantity',
             message: 'Quantity must be positive.',
@@ -194,7 +225,6 @@ export class CreateRecipe {
           duration !== null &&
           (!Number.isInteger(duration) || duration <= 0)
         ) {
-
           return {
             kind: 'invalidDuration',
             message: 'Enter a positive whole number of minutes.',
@@ -208,6 +238,94 @@ export class CreateRecipe {
 
   protected readonly pending = signal(false);
   protected readonly saveError = signal<string | null>(null);
+
+
+  // ===== Initialization =====
+
+  ngOnInit(): void {
+
+    const id = this.id();
+
+    if (!id) {
+      return;
+    }
+
+    if (!/^[1-9]\d*$/.test(id)) {
+      this.loadError.set('Recipe not found.');
+      return;
+    }
+
+    this.loadingRecipe.set(true);
+
+    this.recipeService.getRecipe(id).subscribe({
+
+      next: recipe => {
+
+        if (recipe.authorId !== this.currentUser()?.id) {
+          this.loadError.set('You cannot edit this recipe.');
+        } else {
+          this.populateForm(recipe);
+          this.existingRecipe.set(recipe);
+        }
+
+        this.loadingRecipe.set(false);
+      },
+
+      error: (error: HttpErrorResponse) => {
+
+        this.loadError.set(
+          error.status === 404
+            ? 'Recipe not found.'
+            : 'Could not load recipe.'
+        );
+
+        this.loadingRecipe.set(false);
+      },
+    });
+  }
+
+  private populateForm(recipe: RecipeDetailDto): void {
+
+    const ingredients: RecipeIngredientFormData[] = [];
+    const steps: RecipeStepFormData[] = [];
+
+    for (const ingredient of recipe.ingredients) {
+
+      ingredients.push({
+        ingredientId: String(ingredient.ingredientId),
+        quantity: ingredient.quantity,
+        unitId: ingredient.unitId === null
+          ? ''
+          : String(ingredient.unitId),
+      });
+    }
+
+    for (const step of recipe.steps) {
+
+      steps.push({
+        key: this.nextStepKey++,
+        title: step.title ?? '',
+        description: step.description ?? '',
+        preparationType: step.preparationType,
+        duration: step.duration,
+        photoUrls: [...step.photoUrls],
+      });
+    }
+
+    this.model.set({
+      name: recipe.name,
+      description: recipe.description,
+      mealTypeId: String(recipe.mealTypeId),
+      dishTypeId: String(recipe.dishTypeId),
+      dietaryTypeId: String(recipe.dietaryTypeId),
+      servings: recipe.servings,
+      preparationTime: recipe.preparationTime,
+      origin: recipe.origin ?? '',
+      originStory: recipe.originStory ?? '',
+      ingredients: ingredients,
+      steps: steps,
+    });
+  }
 
 
   // ===== Ingredients =====
@@ -284,7 +402,6 @@ export class CreateRecipe {
   // ===== Preparation steps =====
 
   protected requiresDuration(type: PreparationType): boolean {
-
     return type !== 'NO_HEAT' && type !== 'OTHER';
   }
 
@@ -296,6 +413,7 @@ export class CreateRecipe {
       description: '',
       preparationType: 'NO_HEAT',
       duration: null,
+      photoUrls: [],
     };
 
     this.model.update(model => ({
@@ -346,7 +464,11 @@ export class CreateRecipe {
 
   // ===== Save recipe =====
 
-  protected submit(event: Event, media: RecipeMediaEditor): void {
+  protected submit(
+    event: Event,
+    media: RecipeMediaEditor,
+    dialog: HTMLDialogElement
+  ): void {
 
     event.preventDefault();
 
@@ -355,6 +477,29 @@ export class CreateRecipe {
       !media.valid() ||
       this.pending()
     ) {
+      return;
+    }
+
+    if (this.editing()) {
+      dialog.showModal();
+    } else {
+      this.saveRecipe(media);
+    }
+  }
+
+  protected saveRecipe(media: RecipeMediaEditor): void {
+
+    if (
+      !this.recipeForm().valid() ||
+      !media.valid() ||
+      this.pending()
+    ) {
+      return;
+    }
+
+    const id = this.id();
+
+    if (id && this.existingRecipe()?.authorId !== this.currentUser()?.id) {
       return;
     }
 
@@ -394,11 +539,10 @@ export class CreateRecipe {
         preparationType: step.preparationType,
         duration: step.duration,
         photoCount: photos.length,
+        retainedPhotoUrls: editors[i].retainedPhotoUrls(),
       });
 
-      for (const photo of photos) {
-        stepPhotos.push(photo);
-      }
+      stepPhotos.push(...photos);
     }
 
     const data: CreateRecipeData = {
@@ -414,20 +558,22 @@ export class CreateRecipe {
       ingredients: ingredients,
       steps: steps,
       videoUrl: media.videoUrl(),
+      retainedPhotoUrls: media.retainedPhotoUrls(),
+      retainedVideoUrl: media.retainedVideoUrl(),
     };
 
     this.pending.set(true);
     this.saveError.set(null);
 
-    this.recipeService.createRecipe(
-      data,
-      media.files(),
-      stepPhotos
-    ).subscribe({
+    const request = id
+      ? this.recipeService.updateRecipe(id, data, media.files(), stepPhotos)
+      : this.recipeService.createRecipe(data, media.files(), stepPhotos);
 
-      next: (created) => {
+    request.subscribe({
 
-        this.router.navigate(['/recipes', created.id]);
+      next: recipe => {
+
+        this.router.navigate(['/recipes', recipe.id]);
       },
 
       error: (error: HttpErrorResponse) => {
@@ -438,21 +584,23 @@ export class CreateRecipe {
             error.error?.message || 'Invalid recipe data.'
           );
 
+        } else if (error.status === 403) {
+
+          this.saveError.set('You cannot edit this recipe.');
+
         } else if (error.status === 404) {
 
           this.saveError.set(
-            'One or more referenced entities do not exist.'
+            'Recipe or referenced entity not found.'
           );
 
         } else if (error.status === 413) {
 
-          this.saveError.set(
-            'The uploaded files are too large.'
-          );
+          this.saveError.set('The uploaded files are too large.');
 
         } else {
 
-          this.saveError.set('Could not create recipe.');
+          this.saveError.set('Could not save recipe.');
         }
 
         this.pending.set(false);

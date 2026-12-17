@@ -3,6 +3,7 @@ import {
   computed,
   input,
   signal,
+  type OnInit,
   type OnDestroy,
 } from '@angular/core';
 
@@ -10,7 +11,7 @@ import type { RecipeMediaFiles } from '../recipe.model';
 
 interface SelectedMedia {
   url: string;
-  file: File;
+  file: File | null;
 }
 
 @Component({
@@ -18,10 +19,14 @@ interface SelectedMedia {
   templateUrl: './recipe-media-editor.html',
   styleUrl: './recipe-media-editor.css',
 })
-export class RecipeMediaEditor implements OnDestroy {
+export class RecipeMediaEditor implements OnInit, OnDestroy {
 
   readonly busy = input(false);
   readonly photosOnly = input(false);
+
+  readonly initialPhotos = input<readonly string[]>([]);
+  readonly initialVideoUrl = input<string | null>(null);
+  readonly initialUploadedVideoUrl = input<string | null>(null);
 
   protected readonly photos = signal<SelectedMedia[]>([]);
   protected readonly video = signal<SelectedMedia | null>(null);
@@ -51,6 +56,42 @@ export class RecipeMediaEditor implements OnDestroy {
       return false;
     }
   });
+
+
+  // ===== Initialization =====
+
+  ngOnInit(): void {
+
+    const photos: SelectedMedia[] = [];
+
+    for (const url of this.initialPhotos()) {
+
+      photos.push({
+        url: url,
+        file: null,
+      });
+    }
+
+    this.photos.set(photos);
+
+    if (this.photosOnly()) {
+      return;
+    }
+
+    const videoUrl = this.initialUploadedVideoUrl();
+
+    if (videoUrl) {
+
+      this.video.set({
+        url: videoUrl,
+        file: null,
+      });
+
+    } else {
+
+      this.link.set(this.initialVideoUrl() ?? '');
+    }
+  }
 
 
   // ===== Photos =====
@@ -120,7 +161,9 @@ export class RecipeMediaEditor implements OnDestroy {
 
     const photos = [...this.photos()];
 
-    URL.revokeObjectURL(photos[index].url);
+    if (photos[index].file) {
+      URL.revokeObjectURL(photos[index].url);
+    }
 
     photos.splice(index, 1);
 
@@ -191,7 +234,7 @@ export class RecipeMediaEditor implements OnDestroy {
 
     const video = this.video();
 
-    if (video) {
+    if (video?.file) {
       URL.revokeObjectURL(video.url);
     }
 
@@ -210,12 +253,36 @@ export class RecipeMediaEditor implements OnDestroy {
     return this.link().trim() || null;
   }
 
+  retainedVideoUrl(): string | null {
+
+    const video = this.video();
+
+    return video && !video.file ? video.url : null;
+  }
+
+  retainedPhotoUrls(): string[] {
+
+    const urls: string[] = [];
+
+    for (const photo of this.photos()) {
+
+      if (!photo.file) {
+        urls.push(photo.url);
+      }
+    }
+
+    return urls;
+  }
+
   photoFiles(): File[] {
 
     const files: File[] = [];
 
     for (const photo of this.photos()) {
-      files.push(photo.file);
+
+      if (photo.file) {
+        files.push(photo.file);
+      }
     }
 
     return files;
@@ -238,12 +305,15 @@ export class RecipeMediaEditor implements OnDestroy {
   ngOnDestroy(): void {
 
     for (const photo of this.photos()) {
-      URL.revokeObjectURL(photo.url);
+
+      if (photo.file) {
+        URL.revokeObjectURL(photo.url);
+      }
     }
 
     const video = this.video();
 
-    if (video) {
+    if (video?.file) {
       URL.revokeObjectURL(video.url);
     }
   }

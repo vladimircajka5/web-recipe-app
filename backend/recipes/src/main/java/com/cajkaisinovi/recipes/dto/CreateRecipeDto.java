@@ -57,6 +57,14 @@ public class CreateRecipeDto {
     @Size(max = 2048)
     private String videoUrl;
 
+    @NotNull
+    @Size(max = 11)
+    private List<@NotBlank String> retainedPhotoUrls = new ArrayList<>();
+
+    @Size(max = 2048)
+    private String retainedVideoUrl;
+
+
     public String getName() {
         return name;
     }
@@ -151,5 +159,21 @@ public class CreateRecipeDto {
 
     public void setVideoUrl(String videoUrl) {
         this.videoUrl = videoUrl;
+    }
+
+    public List<String> getRetainedPhotoUrls() {
+        return retainedPhotoUrls;
+    }
+
+    public void setRetainedPhotoUrls(List<String> retainedPhotoUrls) {
+        this.retainedPhotoUrls = retainedPhotoUrls;
+    }
+
+    public String getRetainedVideoUrl() {
+        return retainedVideoUrl;
+    }
+
+    public void setRetainedVideoUrl(String retainedVideoUrl) {
+        this.retainedVideoUrl = retainedVideoUrl;
     }
 }

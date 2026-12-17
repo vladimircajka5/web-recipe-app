@@ -62,10 +62,9 @@ public class RecipeServiceImpl implements IRecipeService {
     @Value("${app.backend-url}")
     private String backendUrl;
 
-    private static final int MAX_ADDITIONAL_PHOTOS = 10;
+    private static final int MAX_PHOTOS = 11;
 
-
-    // ===== Recipes =====
+    // ===== Recipe retrieval =====
 
     @Override
     public Page<RecipeCardDto> getAll(Pageable pageable) {
@@ -154,7 +153,6 @@ public class RecipeServiceImpl implements IRecipeService {
         ).map(this::toCardDto);
     }
 
-
     // ===== Rating =====
 
     @Override
@@ -186,8 +184,7 @@ public class RecipeServiceImpl implements IRecipeService {
         ) == 1;
     }
 
-
-    // ===== Create recipe =====
+    // ===== Create, update and delete =====
 
     @Override
     @Transactional
@@ -214,6 +211,77 @@ public class RecipeServiceImpl implements IRecipeService {
                 .orElseThrow(() ->
                         new NoSuchElementException("Author not found."));
 
+        Recipe recipe = new Recipe();
+
+        recipe.setAuthor(author);
+        recipe.setAuthorRegion(author.getRegion());
+        recipe.setCreationDate(LocalDateTime.now());
+
+        return saveRecipe(
+                recipe,
+                dto,
+                mainPhoto,
+                additionalPhotos,
+                video,
+                stepPhotos
+        );
+    }
+
+    @Override
+    @Transactional
+    public RecipeDetailDto updateRecipe(
+            Long recipeId,
+            Long authorId,
+            CreateRecipeDto dto,
+            MultipartFile mainPhoto,
+            List<MultipartFile> additionalPhotos,
+            MultipartFile video,
+            List<MultipartFile> stepPhotos) {
+
+        Recipe recipe = findOwnedRecipe(recipeId, authorId);
+
+        return saveRecipe(
+                recipe,
+                dto,
+                mainPhoto,
+                additionalPhotos,
+                video,
+                stepPhotos
+        );
+    }
+
+    @Override
+    @Transactional
+    public void deleteRecipe(Long recipeId, Long authorId) {
+
+        Recipe recipe = findOwnedRecipe(recipeId, authorId);
+
+        recipeRepository.delete(recipe);
+    }
+
+    private Recipe findOwnedRecipe(Long recipeId, Long authorId) {
+
+        Recipe recipe = recipeRepository.findOneById(recipeId)
+                .orElseThrow(() ->
+                        new NoSuchElementException("Recipe not found."));
+
+        if (!recipe.getAuthor().getId().equals(authorId)) {
+            throw new SecurityException("You do not own this recipe.");
+        }
+
+        return recipe;
+    }
+
+    // ===== Shared recipe saving =====
+
+    private RecipeDetailDto saveRecipe(
+            Recipe recipe,
+            CreateRecipeDto dto,
+            MultipartFile mainPhoto,
+            List<MultipartFile> additionalPhotos,
+            MultipartFile video,
+            List<MultipartFile> stepPhotos) {
+
         MealType mealType = mealTypeRepository.findById(dto.getMealTypeId())
                 .orElseThrow(() ->
                         new NoSuchElementException("Meal type not found."));
@@ -227,26 +295,53 @@ public class RecipeServiceImpl implements IRecipeService {
                 .orElseThrow(() ->
                         new NoSuchElementException("Dietary type not found."));
 
-        Recipe recipe = new Recipe(
-                dto.getName().trim(),
-                dto.getDescription().trim(),
-                author,
-                mealType,
-                dishType,
-                dietaryType,
-                dto.getServings(),
-                dto.getPreparationTime(),
-                null,
-                LocalDateTime.now(),
-                dto.getOrigin(),
-                dto.getOriginStory()
+        recipe.setName(dto.getName().trim());
+        recipe.setDescription(dto.getDescription().trim());
+        recipe.setMealType(mealType);
+        recipe.setDishType(dishType);
+        recipe.setDietaryType(dietaryType);
+        recipe.setServings(dto.getServings());
+        recipe.setPreparationTime(dto.getPreparationTime());
+        recipe.setOrigin(dto.getOrigin());
+        recipe.setOriginStory(dto.getOriginStory());
+
+        Recipe saved = recipeRepository.saveAndFlush(recipe);
+
+        saveIngredients(saved, dto.getIngredients());
+
+        saveSteps(saved, dto.getSteps(), stepPhotos);
+
+        applyMedia(
+                saved,
+                dto,
+                mainPhoto,
+                additionalPhotos,
+                video
         );
+
+        recipeRepository.saveAndFlush(saved);
+
+        return toDetailDto(saved);
+    }
+
+    // ===== Ingredients =====
+
+    private void saveIngredients(
+            Recipe recipe,
+            List<CreateRecipeIngredientDto> entries) {
+
+        List<RecipeIngredient> oldIngredients =
+                recipeIngredientRepository
+                        .findByRecipeIdOrderByPositionAsc(recipe.getId());
+
+        recipeIngredientRepository.deleteAll(oldIngredients);
+        recipeIngredientRepository.flush();
 
         List<RecipeIngredient> ingredients = new ArrayList<>();
 
         int position = 1;
 
-        for (CreateRecipeIngredientDto entry : dto.getIngredients()) {
+        for (CreateRecipeIngredientDto entry : entries) {
 
             Ingredient ingredient = ingredientRepository
                     .findById(entry.getIngredientId())
@@ -293,25 +388,8 @@ public class RecipeServiceImpl implements IRecipeService {
             position++;
         }
 
-        Recipe saved = recipeRepository.save(recipe);
-
-        applyMedia(
-                saved,
-                mainPhoto,
-                additionalPhotos,
-                video,
-                dto.getVideoUrl()
-        );
-
         recipeIngredientRepository.saveAllAndFlush(ingredients);
-
-        saveSteps(saved, dto.getSteps(), stepPhotos);
-
-        recipeRepository.saveAndFlush(saved);
-
-        return toDetailDto(saved);
     }
-
 
     // ===== Preparation steps =====
 
@@ -323,6 +401,19 @@ public class RecipeServiceImpl implements IRecipeService {
         if (photos == null) {
             photos = List.of();
         }
+
+        List<RecipeStep> oldSteps =
+                recipeStepRepository
+                        .findByRecipeIdOrderByPositionAsc(recipe.getId());
+
+        List<String> oldPhotoUrls = new ArrayList<>();
+
+        for (RecipeStep step : oldSteps) {
+            oldPhotoUrls.addAll(step.getPhotoUrls());
+        }
+
+        recipeStepRepository.deleteAll(oldSteps);
+        recipeStepRepository.flush();
 
         List<RecipeStep> steps = new ArrayList<>();
 
@@ -374,6 +465,17 @@ public class RecipeServiceImpl implements IRecipeService {
                     position
             );
 
+            for (String url : entry.getRetainedPhotoUrls()) {
+
+                if (!oldPhotoUrls.remove(url)) {
+                    throw new IllegalArgumentException(
+                            "Invalid existing step photograph."
+                    );
+                }
+
+                step.getPhotoUrls().add(url);
+            }
+
             for (int i = 0; i < photoCount; i++) {
 
                 String mediaId = mediaService.storeImage(
@@ -400,29 +502,49 @@ public class RecipeServiceImpl implements IRecipeService {
         recipeStepRepository.saveAllAndFlush(steps);
     }
 
-
     // ===== Recipe media =====
 
     private void applyMedia(
             Recipe recipe,
+            CreateRecipeDto dto,
             MultipartFile mainPhoto,
             List<MultipartFile> additionalPhotos,
-            MultipartFile video,
-            String videoUrl) {
+            MultipartFile video) {
 
-        String link = validateVideoUrl(videoUrl);
+        List<String> oldPhotoUrls = new ArrayList<>();
 
-        if (video != null && link != null) {
-            throw new IllegalArgumentException(
-                    "Choose either a video file or a video link."
-            );
+        if (recipe.getMainPhotoUrl() != null) {
+            oldPhotoUrls.add(recipe.getMainPhotoUrl());
         }
 
-        if (additionalPhotos != null &&
-                additionalPhotos.size() > MAX_ADDITIONAL_PHOTOS) {
+        oldPhotoUrls.addAll(recipe.getAdditionalPhotoUrls());
 
+        List<String> photoUrls = new ArrayList<>();
+
+        for (String url : dto.getRetainedPhotoUrls()) {
+
+            if (!oldPhotoUrls.remove(url)) {
+                throw new IllegalArgumentException(
+                        "Invalid existing recipe photograph."
+                );
+            }
+
+            photoUrls.add(url);
+        }
+
+        int photoCount = photoUrls.size();
+
+        if (mainPhoto != null) {
+            photoCount++;
+        }
+
+        if (additionalPhotos != null) {
+            photoCount += additionalPhotos.size();
+        }
+
+        if (photoCount > MAX_PHOTOS) {
             throw new IllegalArgumentException(
-                    "A recipe can contain up to 10 additional photographs."
+                    "A recipe can contain up to 11 photographs."
             );
         }
 
@@ -430,9 +552,7 @@ public class RecipeServiceImpl implements IRecipeService {
 
             String mediaId = mediaService.storeImage(mainPhoto);
 
-            recipe.setMainPhotoUrl(
-                    buildMediaUrl(recipe.getId(), mediaId)
-            );
+            photoUrls.add(buildMediaUrl(recipe.getId(), mediaId));
         }
 
         if (additionalPhotos != null) {
@@ -441,11 +561,45 @@ public class RecipeServiceImpl implements IRecipeService {
 
                 String mediaId = mediaService.storeImage(photo);
 
-                recipe.getAdditionalPhotoUrls().add(
-                        buildMediaUrl(recipe.getId(), mediaId)
-                );
+                photoUrls.add(buildMediaUrl(recipe.getId(), mediaId));
             }
         }
+
+        recipe.getAdditionalPhotoUrls().clear();
+        recipe.setMainPhotoUrl(null);
+
+        if (!photoUrls.isEmpty()) {
+
+            recipe.setMainPhotoUrl(photoUrls.get(0));
+
+            for (int i = 1; i < photoUrls.size(); i++) {
+                recipe.getAdditionalPhotoUrls().add(photoUrls.get(i));
+            }
+        }
+
+        String link = validateVideoUrl(dto.getVideoUrl());
+
+        String retainedVideoUrl = dto.getRetainedVideoUrl();
+
+        if (retainedVideoUrl != null
+                && !retainedVideoUrl.equals(recipe.getUploadedVideoUrl())) {
+
+            throw new IllegalArgumentException(
+                    "Invalid existing video."
+            );
+        }
+
+        if ((video != null && link != null)
+                || (retainedVideoUrl != null && video != null)
+                || (retainedVideoUrl != null && link != null)) {
+
+            throw new IllegalArgumentException(
+                    "Choose only one preparation video."
+            );
+        }
+
+        recipe.setVideoUrl(link);
+        recipe.setUploadedVideoUrl(retainedVideoUrl);
 
         if (video != null) {
 
@@ -454,10 +608,6 @@ public class RecipeServiceImpl implements IRecipeService {
             recipe.setUploadedVideoUrl(
                     buildMediaUrl(recipe.getId(), mediaId)
             );
-
-        } else {
-
-            recipe.setVideoUrl(link);
         }
     }
 
@@ -479,7 +629,8 @@ public class RecipeServiceImpl implements IRecipeService {
         if (!belongsToRecipe) {
 
             List<RecipeStep> steps =
-                    recipeStepRepository.findByRecipeIdOrderByPositionAsc(recipeId);
+                    recipeStepRepository
+                            .findByRecipeIdOrderByPositionAsc(recipeId);
 
             for (RecipeStep step : steps) {
 
@@ -534,8 +685,7 @@ public class RecipeServiceImpl implements IRecipeService {
         return link;
     }
 
-
-    // ===== DTO =====
+    // ===== DTO mapping =====
 
     private RecipeCardDto toCardDto(Recipe recipe) {
 

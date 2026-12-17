@@ -1,10 +1,15 @@
 package com.cajkaisinovi.recipes.dto;
 
 import com.cajkaisinovi.recipes.domain.PreparationType;
+
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class CreateRecipeStepDto {
 
@@ -22,6 +27,10 @@ public class CreateRecipeStepDto {
 
     @Min(0)
     private int photoCount;
+
+    @NotNull
+    private List<@NotBlank String> retainedPhotoUrls = new ArrayList<>();
+
 
     public String getTitle() {
         return title;
@@ -61,5 +70,13 @@ public class CreateRecipeStepDto {
 
     public void setPhotoCount(int photoCount) {
         this.photoCount = photoCount;
+    }
+
+    public List<String> getRetainedPhotoUrls() {
+        return retainedPhotoUrls;
+    }
+
+    public void setRetainedPhotoUrls(List<String> retainedPhotoUrls) {
+        this.retainedPhotoUrls = retainedPhotoUrls;
     }
 }

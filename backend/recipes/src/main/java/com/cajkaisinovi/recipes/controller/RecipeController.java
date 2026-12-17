@@ -32,7 +32,8 @@ import java.util.NoSuchElementException;
         methods = {
                 RequestMethod.GET,
                 RequestMethod.POST,
-                RequestMethod.PUT
+                RequestMethod.PUT,
+                RequestMethod.DELETE
         }
 )
 @RequestMapping("/api/recipes")
@@ -42,7 +43,6 @@ public class RecipeController {
     private IRecipeService recipeService;
 
     private static final List<Integer> PAGE_SIZES = List.of(6, 12, 21);
-
 
     // ===== Recipes =====
 
@@ -120,7 +120,6 @@ public class RecipeController {
 
         return new ResponseEntity<>(recipe, HttpStatus.OK);
     }
-
 
     // ===== Create recipe =====
 
@@ -208,6 +207,98 @@ public class RecipeController {
         }
     }
 
+    // ===== Update recipe =====
+
+    @PutMapping(
+            value = "/{id}",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    public ResponseEntity<?> updateRecipe(
+
+            @PathVariable("id") Long id,
+
+            @Valid @RequestPart("recipe") CreateRecipeDto dto,
+
+            @RequestPart(value = "mainPhoto", required = false)
+            MultipartFile mainPhoto,
+
+            @RequestPart(value = "additionalPhotos", required = false)
+            List<MultipartFile> additionalPhotos,
+
+            @RequestPart(value = "video", required = false)
+            MultipartFile video,
+
+            @RequestPart(value = "stepPhotos", required = false)
+            List<MultipartFile> stepPhotos,
+
+            @AuthenticationPrincipal User user) {
+
+        try {
+
+            RecipeDetailDto updated = recipeService.updateRecipe(
+                    id,
+                    user.getId(),
+                    dto,
+                    mainPhoto,
+                    additionalPhotos,
+                    video,
+                    stepPhotos
+            );
+
+            return new ResponseEntity<>(updated, HttpStatus.OK);
+
+        } catch (NoSuchElementException exception) {
+
+            return new ResponseEntity<>(
+                    Map.of("message", exception.getMessage()),
+                    HttpStatus.NOT_FOUND
+            );
+
+        } catch (SecurityException exception) {
+
+            return new ResponseEntity<>(
+                    Map.of("message", exception.getMessage()),
+                    HttpStatus.FORBIDDEN
+            );
+
+        } catch (IllegalArgumentException exception) {
+
+            return new ResponseEntity<>(
+                    Map.of("message", exception.getMessage()),
+                    HttpStatus.BAD_REQUEST
+            );
+        }
+    }
+
+    // ===== Delete recipe =====
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> deleteRecipe(
+            @PathVariable("id") Long id,
+            @AuthenticationPrincipal User user) {
+
+        try {
+
+            recipeService.deleteRecipe(id, user.getId());
+
+            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+
+        } catch (NoSuchElementException exception) {
+
+            return new ResponseEntity<>(
+                    Map.of("message", exception.getMessage()),
+                    HttpStatus.NOT_FOUND
+            );
+
+        } catch (SecurityException exception) {
+
+            return new ResponseEntity<>(
+                    Map.of("message", exception.getMessage()),
+                    HttpStatus.FORBIDDEN
+            );
+        }
+    }
 
     // ===== Media =====
 
@@ -235,7 +326,6 @@ public class RecipeController {
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         }
     }
-
 
     // ===== Rating =====
 

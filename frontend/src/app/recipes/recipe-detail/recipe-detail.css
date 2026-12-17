@@ -143,3 +143,44 @@
   border: 0;
   border-block-start: 1px solid var(--color-border);
 }
+
+/* Recipe ingredients */
+
+.recipe-ingredients {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.recipe-ingredient {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.recipe-ingredient:last-child {
+  border-bottom: none;
+}
+
+.ingredient-name {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.branded-ingredient {
+  color: #a12637;
+  font-weight: 600;
+}
+
+.ingredient-quantity {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.unspecified-quantity {
+  font-style: italic;
+  opacity: 0.7;
+}

@@ -16,21 +16,30 @@
 }
 
 .recipe-form {
-  padding: 2rem;
+  padding: 1.5rem;
   border: 1px solid var(--color-border);
   border-radius: 1.25rem;
   background: var(--color-surface);
 }
 
+/* Form fields */
+
 .form-field {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  margin-bottom: 1.5rem;
+  min-width: 0;
+  gap: 0.4rem;
+  margin-bottom: 1.1rem;
 }
 
 .form-field label {
+  color: var(--color-accent);
   font-weight: 600;
+}
+
+.required-mark {
+  color: #e00000;
+  font-weight: 800;
 }
 
 .form-field input,
@@ -38,7 +47,8 @@
 .form-field select {
   box-sizing: border-box;
   width: 100%;
-  padding: 0.75rem;
+  min-width: 0;
+  padding: 0.65rem;
   border: 1px solid var(--color-border);
   border-radius: 0.5rem;
   background: white;
@@ -53,16 +63,29 @@
   outline-offset: 1px;
 }
 
+.form-field textarea {
+  resize: vertical;
+}
+
 .form-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
 }
 
-.form-error {
-  color: #a12637;
-  font-size: 0.9rem;
+.classification-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
 }
+
+.form-error {
+  margin: 0.25rem 0 0;
+  color: #a12637;
+  font-size: 0.85rem;
+}
+
+/* Form actions */
 
 .form-actions {
   display: flex;
@@ -93,8 +116,164 @@
   font-weight: 600;
 }
 
+/* Ingredients section */
+
+.ingredients-section {
+  margin: 1.5rem 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.ingredients-section h2 {
+  margin: 0 0 1rem;
+  font-size: 1.3rem;
+}
+
+/* Ingredient row */
+
+.ingredient-row {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.8fr)
+    minmax(0, 0.85fr)
+    minmax(0, 1.2fr)
+    2.25rem;
+  align-items: start;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
+  padding: 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.6rem;
+  background: var(--color-page);
+}
+
+.ingredient-row .form-field {
+  gap: 0.3rem;
+  margin-bottom: 0;
+}
+
+.ingredient-row .form-field label {
+  color: var(--color-accent);
+  font-size: 0.8rem;
+  line-height: 1.2rem;
+  font-weight: 600;
+}
+
+.ingredient-row .form-field input,
+.ingredient-row .form-field select {
+  height: 2.4rem;
+  padding: 0.4rem 0.5rem;
+  font-size: 0.85rem;
+}
+
+.ingredient-row .form-error {
+  font-size: 0.75rem;
+}
+
+.ingredient-row select {
+  text-overflow: ellipsis;
+}
+
+/* Branded ingredients */
+
+.form-field select option {
+  color: var(--color-text);
+}
+
+.form-field select.branded-ingredient,
+.form-field select option.branded-ingredient {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+/* Remove ingredient button */
+
+.remove-ingredient-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 2.25rem;
+  height: 2.4rem;
+  margin-top: 1.5rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--color-accent);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.remove-ingredient-button:hover:not(:disabled) {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+}
+
+/* Add ingredient button */
+
+.add-ingredient-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-top: 0.25rem;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--color-accent);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--color-accent);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.add-ingredient-button:hover:not(:disabled) {
+  background: var(--color-page);
+}
+
+.add-ingredient-button:disabled,
+.remove-ingredient-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.add-ingredient-button:focus-visible,
+.remove-ingredient-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.empty-ingredients {
+  margin: 0 0 0.75rem;
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+
+/* Responsive layout */
+
 @media (max-width: 36rem) {
-  .form-row {
+
+  .recipe-form {
+    padding: 1rem;
+  }
+
+  .form-row,
+  .classification-row {
     grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .ingredient-row {
+    grid-template-columns:
+      minmax(0, 1fr)
+      minmax(0, 1fr)
+      2.25rem;
+  }
+
+  .ingredient-select-field {
+    grid-column: 1 / -1;
   }
 }

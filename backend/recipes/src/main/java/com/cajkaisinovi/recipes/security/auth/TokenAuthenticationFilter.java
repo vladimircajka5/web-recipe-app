@@ -1,14 +1,13 @@
 package com.cajkaisinovi.recipes.security.auth;
 
 import com.cajkaisinovi.recipes.security.jwt.TokenUtils;
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.apache.commons.logging.Log;
-import org.apache.commons.logging.LogFactory;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -18,19 +17,14 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 
 // Authenticates incoming requests using JWT access tokens
-// Adapted from the Spring Security exercise with additional token and user error handling
+// Adapted from the Spring Security exercise with additional error handling
+// and a single token parsing operation per request
 public class TokenAuthenticationFilter extends OncePerRequestFilter {
-
-    // ===== Attributes =====
-
-    protected final Log LOGGER = LogFactory.getLog(getClass());
-
 
     // ===== Dependencies =====
 
     private final TokenUtils tokenUtils;
     private final UserDetailsService userDetailsService;
-
 
     // ===== Constructors =====
 
@@ -38,7 +32,6 @@ public class TokenAuthenticationFilter extends OncePerRequestFilter {
         this.tokenUtils = tokenUtils;
         this.userDetailsService = userDetailsService;
     }
-
 
     // ===== Request authentication =====
 
@@ -48,32 +41,41 @@ public class TokenAuthenticationFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain chain) throws IOException, ServletException {
 
-        String authToken = tokenUtils.getToken(request);
+        String token = tokenUtils.getToken(request);
 
         try {
-            if (authToken != null && !authToken.isEmpty()) {
-                String username = tokenUtils.getUsernameFromToken(authToken);
-
-                if (username != null) {
-                    UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-
-                    if (tokenUtils.validateToken(authToken, userDetails)) {
-                        TokenBasedAuthentication authentication = new TokenBasedAuthentication(userDetails);
-
-                        authentication.setToken(authToken);
-
-                        SecurityContextHolder.getContext().setAuthentication(authentication);
-                    }
-                }
-            }
+            authenticate(token);
 
         } catch (ExpiredJwtException exception) {
-            LOGGER.debug("Token expired!");
+            logger.debug("Token expired!");
 
         } catch (UsernameNotFoundException | JwtException exception) {
-            LOGGER.debug("Invalid token or user not found.");
+            logger.debug("Invalid token or user not found.");
         }
 
         chain.doFilter(request, response);
+    }
+
+    private void authenticate(String token) {
+        if (token == null || token.isEmpty()) {
+            return;
+        }
+
+        Claims claims = tokenUtils.parseClaims(token);
+
+        if (claims == null || claims.getSubject() == null) {
+            return;
+        }
+
+        UserDetails userDetails = userDetailsService.loadUserByUsername(claims.getSubject());
+
+        if (!tokenUtils.validateClaims(claims, userDetails)) {
+            return;
+        }
+
+        TokenBasedAuthentication authentication = new TokenBasedAuthentication(userDetails);
+        authentication.setToken(token);
+
+        SecurityContextHolder.getContext().setAuthentication(authentication);
     }
 }

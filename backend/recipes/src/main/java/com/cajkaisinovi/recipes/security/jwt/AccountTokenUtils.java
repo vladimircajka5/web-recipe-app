@@ -6,8 +6,11 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.UUID;
 
-// Generates and hashes account activation and password reset tokens
-public class AccountTokenUtils {
+// Generates and hashes account activation, password reset and refresh tokens
+public final class AccountTokenUtils {
+
+    private AccountTokenUtils() {
+    }
 
     public static String generateToken() {
         return UUID.randomUUID().toString() + UUID.randomUUID().toString();

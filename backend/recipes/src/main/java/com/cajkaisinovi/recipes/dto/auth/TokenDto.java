@@ -3,8 +3,8 @@ package com.cajkaisinovi.recipes.dto.auth;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-// Request body for account activation
-public class ActivationTokenDto {
+// Request body for account activation, session refresh and logout
+public class TokenDto {
 
     // ===== Attributes =====
 

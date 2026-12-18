@@ -30,10 +30,6 @@ import java.util.Optional;
 
 // Handles recipe retrieval, discovery, modification, media and ratings
 @RestController
-@CrossOrigin(
-        origins = "http://localhost:4200",
-        methods = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT, RequestMethod.DELETE}
-)
 @RequestMapping("/api/recipes")
 public class RecipeController {
 

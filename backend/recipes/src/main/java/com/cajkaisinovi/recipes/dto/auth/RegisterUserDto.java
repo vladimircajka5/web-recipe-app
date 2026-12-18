@@ -26,12 +26,6 @@ public class RegisterUserDto {
     private String confirmPassword;
 
 
-    // ===== Constructors =====
-
-    public RegisterUserDto() {
-    }
-
-
     // ===== Getters =====
 
     public String getUsername() {

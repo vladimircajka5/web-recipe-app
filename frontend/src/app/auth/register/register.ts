@@ -54,6 +54,13 @@ export class Register {
           message: 'Username cannot be blank.',
         };
       }
+      if (value().includes('@')) {
+        return {
+          kind: 'invalidUsername',
+          message: 'Username cannot contain @.',
+        };
+      }
+
       return null;
     });
 
@@ -92,7 +99,7 @@ export class Register {
     factory: (username) => rxResource({
         params: () => username(),
         stream: ({ params }) =>
-        this.authService.checkUsername(params),
+        this.authService.checkIdentifier(params),
     }),
 
     onSuccess: (exists: boolean) => {
@@ -118,7 +125,7 @@ export class Register {
     factory: (emailAddress) => rxResource({
         params: () => emailAddress(),
         stream: ({ params }) =>
-        this.authService.checkEmail(params),
+        this.authService.checkIdentifier(params),
     }),
 
     onSuccess: (exists: boolean) => {

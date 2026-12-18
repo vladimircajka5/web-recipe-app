@@ -3,6 +3,7 @@ package com.cajkaisinovi.recipes.controller;
 import com.cajkaisinovi.recipes.domain.user.User;
 import com.cajkaisinovi.recipes.dto.CommentDto;
 import com.cajkaisinovi.recipes.dto.CreateCommentDto;
+import com.cajkaisinovi.recipes.dto.UpdateCommentDto;
 import com.cajkaisinovi.recipes.service.ICommentService;
 import jakarta.validation.Valid;
 
@@ -67,10 +68,9 @@ public class CommentController {
     public ResponseEntity<CommentDto> updateComment(
             @PathVariable("recipeId") Long recipeId,
             @PathVariable("commentId") Long commentId,
-            @Valid @RequestBody CreateCommentDto dto,
+            @Valid @RequestBody UpdateCommentDto dto,
             @AuthenticationPrincipal User currentUser) {
-
-        return commentService.updateComment(recipeId, commentId, currentUser, dto.text())
+        return commentService.updateComment(recipeId, commentId, currentUser, dto.text(), dto.removedPhotoIds())
                 .map(comment -> new ResponseEntity<>(comment, HttpStatus.OK))
                 .orElseGet(() -> new ResponseEntity<>(HttpStatus.NOT_FOUND));
     }

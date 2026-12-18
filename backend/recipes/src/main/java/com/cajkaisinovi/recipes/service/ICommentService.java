@@ -12,7 +12,8 @@ public interface ICommentService {
 
     boolean deleteComment(Long recipeId, Long commentId, User currentUser);
 
-    Optional<CommentDto> updateComment(Long recipeId, Long commentId, User currentUser, String text);
+    Optional<CommentDto> updateComment(
+            Long recipeId, Long commentId, User currentUser, String text, List<String> removedPhotoIds);
 
     Optional<List<CommentDto>> findRecipeComments(Long recipeId, Sort.Direction direction);
 

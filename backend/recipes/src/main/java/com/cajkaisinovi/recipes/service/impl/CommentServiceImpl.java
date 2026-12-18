@@ -75,11 +75,14 @@ public class CommentServiceImpl implements ICommentService {
 
     @Override
     @Transactional
-    public Optional<CommentDto> updateComment(Long recipeId, Long commentId, User currentUser, String text) {
-
+    public Optional<CommentDto> updateComment(
+            Long recipeId, Long commentId, User currentUser, String text, List<String> removedPhotoIds) {
         return findOwnedComment(recipeId, commentId, currentUser)
                 .map(comment -> {
                     comment.setText(text.strip());
+                    if (removedPhotoIds != null && !removedPhotoIds.isEmpty()) {
+                        comment.getPhotoIds().removeAll(removedPhotoIds);
+                    }
                     return new CommentDto(comment);
                 });
     }

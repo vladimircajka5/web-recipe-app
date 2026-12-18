@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, linkedSignal } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 
 import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
 
@@ -10,6 +10,11 @@ interface GalleryItem {
   url: string;
   kind: 'main' | 'photo' | 'video' | 'link';
   label: string;
+}
+
+interface PhotoReportTarget {
+  recipeId: number;
+  photoId: string | null;
 }
 
 // Displays recipe media and handles video playback.
@@ -107,6 +112,34 @@ export class RecipeMediaGallery {
 
     return undefined;
   });
+
+  // ===== Photo reporting =====
+
+  protected readonly activePhotoReportTarget = computed<PhotoReportTarget | null>(() => {
+    const item = this.active();
+    const recipeId = this.recipe().id;
+
+    if (item?.kind === 'main') {
+      return { recipeId, photoId: null };
+    }
+
+    if (item?.kind !== 'photo') {
+      return null;
+    }
+
+    const photoId = item.url.match(
+      /\/media\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i,
+    )?.[1];
+
+    return photoId ? { recipeId, photoId } : null;
+  });
+
+  protected readonly reportingPhoto = signal<PhotoReportTarget | null>(null);
+
+  protected openPhotoReport(target: PhotoReportTarget, dialog: HTMLDialogElement): void {
+    this.reportingPhoto.set(target);
+    dialog.showModal();
+  }
 
 
   // ===== Video =====

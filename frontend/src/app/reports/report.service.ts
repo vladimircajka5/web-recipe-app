@@ -14,10 +14,13 @@ export class ReportService {
     targetType: ReportTargetType,
     targetId: number,
     data: CreateReportData,
+    photoId: string | null = null,
   ): Observable<ReportDto> {
     const path = {
       RECIPE: `/api/recipes/${targetId}/reports`,
-      PHOTO: `/api/recipes/${targetId}/photo/reports`,
+      PHOTO: photoId === null
+        ? `/api/recipes/${targetId}/photo/reports`
+        : `/api/recipes/${targetId}/photos/${photoId}/reports`,
       COMMENT: `/api/comments/${targetId}/reports`,
     }[targetType];
 

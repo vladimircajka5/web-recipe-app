@@ -53,7 +53,7 @@
 
       }
 
-      @if (activeItem.kind === 'main' && currentUser()) {
+      @if (currentUser() && activePhotoReportTarget(); as target) {
 
         <button
           class="photo-report-button"
@@ -61,7 +61,7 @@
           aria-label="Report photo"
           aria-haspopup="dialog"
           title="Report photo"
-          (click)="photoReportDialog.showModal()"
+          (click)="openPhotoReport(target, photoReportDialog)"
         >
 
           <svg
@@ -82,6 +82,7 @@
 
         <dialog
           #photoReportDialog
+          (close)="reportingPhoto.set(null)"
           class="photo-report-dialog"
           aria-labelledby="photo-report-title"
         >
@@ -99,10 +100,13 @@
 
           </div>
 
-          <app-report-recipe
-            [targetId]="recipe().id"
-            targetType="PHOTO"
-          />
+          @if (reportingPhoto(); as photo) {
+            <app-report-recipe
+              [targetId]="photo.recipeId"
+              [photoId]="photo.photoId"
+              targetType="PHOTO"
+            />
+          }
 
         </dialog>
 

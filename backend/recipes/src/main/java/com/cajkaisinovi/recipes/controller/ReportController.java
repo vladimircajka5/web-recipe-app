@@ -13,7 +13,6 @@ import jakarta.validation.Valid;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.domain.Pageable;
@@ -49,8 +48,8 @@ public class ReportController {
             @AuthenticationPrincipal User reporter) {
 
         return reportService.submitRecipeReport(recipeId, reporter, dto.getReason())
-                .map(report -> new ResponseEntity<ReportDto>(new ReportDto(report), HttpStatus.CREATED))
-                .orElseGet(() -> new ResponseEntity<ReportDto>(HttpStatus.NOT_FOUND));
+                .map(report -> new ResponseEntity<>(new ReportDto(report), HttpStatus.CREATED))
+                .orElseGet(() -> new ResponseEntity<>(HttpStatus.NOT_FOUND));
     }
     
     @PostMapping(
@@ -64,8 +63,8 @@ public class ReportController {
             @AuthenticationPrincipal User reporter) {
 
         return reportService.submitRecipePhotoReport(recipeId, reporter, dto.getReason())
-                .map(report -> new ResponseEntity<ReportDto>(new ReportDto(report), HttpStatus.CREATED))
-                .orElseGet(() -> new ResponseEntity<ReportDto>(HttpStatus.NOT_FOUND));
+                .map(report -> new ResponseEntity<>(new ReportDto(report), HttpStatus.CREATED))
+                .orElseGet(() -> new ResponseEntity<>(HttpStatus.NOT_FOUND));
     }
     
     @PostMapping(
@@ -79,8 +78,8 @@ public class ReportController {
             @AuthenticationPrincipal User reporter) {
 
         return reportService.submitCommentReport(commentId, reporter, dto.getReason())
-                .map(report -> new ResponseEntity<ReportDto>(new ReportDto(report), HttpStatus.CREATED))
-                .orElseGet(() -> new ResponseEntity<ReportDto>(HttpStatus.NOT_FOUND));
+                .map(report -> new ResponseEntity<>(new ReportDto(report), HttpStatus.CREATED))
+                .orElseGet(() -> new ResponseEntity<>(HttpStatus.NOT_FOUND));
     }
     
     @ExceptionHandler(DuplicateReportException.class)
@@ -100,9 +99,14 @@ public class ReportController {
         }
 
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
-        Page<MyReportDto> reports = reportService.findMyReports(reporter.getId(), status, pageable);
 
-        return new ResponseEntity<>(new PageResponseDto<>(reports), HttpStatus.OK);
+        return new ResponseEntity<>(reportService.findMyReports(reporter.getId(), status, pageable), HttpStatus.OK);
+    }
+
+    @GetMapping(value = "/reports/me/{reportId}", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<MyReportDto> getMyReport(@PathVariable("reportId") Long reportId, @AuthenticationPrincipal User reporter) {
+
+        return ResponseEntity.of(reportService.findMyReport(reportId, reporter.getId()));
     }
     
     @PatchMapping("/reports/{id}/withdraw")

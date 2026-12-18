@@ -53,6 +53,8 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
 	Optional<Report> findById(@Param("id") Long id);
 	
 	boolean existsByIdAndReporter_Id(Long id, Long reporterId);
+
+	Optional<Report> findByIdAndReporter_Id(Long reportId, Long reporterId);
 	
 	@Modifying
 	@Query("""

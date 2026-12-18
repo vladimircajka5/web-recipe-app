@@ -64,9 +64,10 @@ public class ReportServiceImpl implements IReportService {
             return new AdminReportDto(report);
         });
     }
-    
+
     @Override
-    public Page<MyReportDto> findMyReports(Long reporterId, ReportStatus status, Pageable pageable) {
+    public PageResponseDto<MyReportDto> findMyReports(
+            Long reporterId, ReportStatus status, Pageable pageable) {
         Page<Report> reports;
 
         if (status == null) {
@@ -75,7 +76,25 @@ public class ReportServiceImpl implements IReportService {
             reports = reportRepository.findByReporter_IdAndStatus(reporterId, status, pageable);
         }
 
-        List<Long> recipeIds = reports.getContent().stream()
+        Map<Long, ReportedRecipeDetails> recipesById = findReportedRecipes(reports.getContent());
+        Map<Long, ReportedCommentDetails> commentsById = findReportedComments(reports.getContent());
+
+        Page<MyReportDto> myReportDto = reports.map(report -> toMyReportDto(report, recipesById, commentsById));
+
+        return new PageResponseDto<>(myReportDto);
+    }
+
+    @Override
+    public Optional<MyReportDto> findMyReport(Long reportId, Long reporterId) {
+        return reportRepository.findByIdAndReporter_Id(reportId, reporterId)
+                .map(report -> {
+                    List<Report> reports = List.of(report);
+                    return toMyReportDto(report, findReportedRecipes(reports), findReportedComments(reports));
+                });
+    }
+
+    private Map<Long, ReportedRecipeDetails> findReportedRecipes(List<Report> reports) {
+        List<Long> recipeIds = reports.stream()
                 .filter(this::usesRecipeId)
                 .map(Report::getTargetId)
                 .distinct()
@@ -88,7 +107,11 @@ public class ReportServiceImpl implements IReportService {
             }
         }
 
-        List<Long> commentIds = reports.getContent().stream()
+        return recipesById;
+    }
+
+    private Map<Long, ReportedCommentDetails> findReportedComments(List<Report> reports) {
+        List<Long> commentIds = reports.stream()
                 .filter(report -> report.getTargetType() == ReportTargetType.COMMENT)
                 .map(Report::getTargetId)
                 .distinct()
@@ -101,35 +124,38 @@ public class ReportServiceImpl implements IReportService {
             }
         }
 
-        return reports.map(report -> {
-            Long targetId = report.getTargetId();
+        return commentsById;
+    }
 
-            if (usesRecipeId(report)) {
-                ReportedRecipeDetails recipe = recipesById.get(targetId);
-                return new MyReportDto(
-                        report,
-                        targetId,
-                        recipe == null ? null : recipe.getName(),
-                        null,
-                        null,
-                        recipe != null && recipe.isPubliclyVisible()
-                );
-            }
+    private MyReportDto toMyReportDto(Report report, Map<Long, ReportedRecipeDetails> recipesById, Map<Long, ReportedCommentDetails> commentsById) {
+        Long targetId = report.getTargetId();
 
-            ReportedCommentDetails comment = commentsById.get(targetId);
-            if (comment == null) {
-                return new MyReportDto(report, null, null, null, null, false);
-            }
+        if (usesRecipeId(report)) {
+            ReportedRecipeDetails recipe = recipesById.get(targetId);
 
             return new MyReportDto(
                     report,
-                    comment.getRecipeId(),
-                    comment.getRecipeName(),
-                    comment.getAuthorUsername(),
-                    comment.getText(),
-                    comment.isRecipeVisible()
+                    targetId,
+                    recipe == null ? null : recipe.getName(),
+                    null,
+                    null,
+                    recipe != null && recipe.isPubliclyVisible()
             );
-        });
+        }
+
+        ReportedCommentDetails comment = commentsById.get(targetId);
+        if (comment == null) {
+            return new MyReportDto(report, null, null, null, null, false);
+        }
+
+        return new MyReportDto(
+                report,
+                comment.getRecipeId(),
+                comment.getRecipeName(),
+                comment.getAuthorUsername(),
+                comment.getText(),
+                comment.isRecipeVisible()
+        );
     }
 
     @Override

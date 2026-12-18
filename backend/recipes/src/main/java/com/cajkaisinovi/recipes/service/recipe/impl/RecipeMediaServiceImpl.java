@@ -4,6 +4,7 @@ import com.cajkaisinovi.recipes.domain.media.MediaFile;
 import com.cajkaisinovi.recipes.domain.recipe.Recipe;
 import com.cajkaisinovi.recipes.domain.recipe.RecipeStep;
 import com.cajkaisinovi.recipes.dto.recipe.SaveRecipeDto;
+import com.cajkaisinovi.recipes.repository.CommentRepository;
 import com.cajkaisinovi.recipes.repository.recipe.RecipeRepository;
 import com.cajkaisinovi.recipes.repository.recipe.RecipeStepRepository;
 import com.cajkaisinovi.recipes.service.media.IMediaService;
@@ -37,6 +38,9 @@ public class RecipeMediaServiceImpl implements IRecipeMediaService {
 
     @Autowired
     private RecipeStepRepository recipeStepRepository;
+
+    @Autowired
+    private CommentRepository commentRepository;
 
     @Autowired
     private IMediaService mediaService;
@@ -128,6 +132,10 @@ public class RecipeMediaServiceImpl implements IRecipeMediaService {
 
         if (url.equals(recipe.getMainPhotoUrl()) || recipe.getAdditionalPhotoUrls().contains(url)
                 || url.equals(recipe.getUploadedVideoUrl())) {
+            return;
+        }
+
+        if (commentRepository.existsPhotoOnRecipe(recipe.getId(), mediaId)) {
             return;
         }
 

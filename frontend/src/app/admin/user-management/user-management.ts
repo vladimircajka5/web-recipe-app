@@ -100,9 +100,7 @@ export class UserManagement {
     this.updatingId.set(user.id);
     this.actionError.set(null);
 
-    const request = isAdmin
-      ? this.adminUserService.removeAdminRole(user.id)
-      : this.adminUserService.assignAdminRole(user.id);
+    const request = this.adminUserService.updateAdminRole(user.id, !isAdmin);
 
     request.pipe(
       takeUntilDestroyed(this.destroyRef),

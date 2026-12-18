@@ -9,14 +9,11 @@ import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
-import java.util.ArrayList;
 import java.util.Date;
-import java.util.List;
 
 // Generates, reads and validates JWT access tokens
 // Adapted from the Spring Security exercise with external configuration,
@@ -29,6 +26,7 @@ public class TokenUtils {
     private static final String AUDIENCE_WEB = "web";
     private static final String AUTH_HEADER = "Authorization";
 
+
     // ===== Configuration =====
 
     @Value("${spring.application.name}")
@@ -40,17 +38,12 @@ public class TokenUtils {
     @Value("${jwt.expiration}")
     private int expiresIn;
 
+
     // ===== Token generation =====
 
     public String generateToken(User user) {
         Date created = new Date();
         Date expiration = new Date(created.getTime() + expiresIn);
-
-        List<String> roles = new ArrayList<>();
-
-        for (GrantedAuthority authority : user.getAuthorities()) {
-            roles.add(authority.getAuthority());
-        }
 
         return Jwts.builder()
                 .issuer(appName)
@@ -58,12 +51,13 @@ public class TokenUtils {
                 .audience().add(AUDIENCE_WEB).and()
                 .issuedAt(created)
                 .claim("userId", user.getId())
-                .claim("roles", roles)
+                .claim("roles", user.getRoleNames())
                 .claim("issuedAtMillis", created.getTime())
                 .expiration(expiration)
                 .signWith(getSigningKey())
                 .compact();
     }
+
 
     // ===== Token reading =====
 
@@ -105,6 +99,7 @@ public class TokenUtils {
             return null;
         }
     }
+
 
     // ===== Token validation =====
 
@@ -153,11 +148,13 @@ public class TokenUtils {
         return true;
     }
 
+
     // ===== Helper methods =====
 
     private SecretKey getSigningKey() {
         return Keys.hmacShaKeyFor(Decoders.BASE64.decode(secret));
     }
+
 
     // ===== Getters =====
 

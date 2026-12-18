@@ -38,9 +38,7 @@ export class IngredientService {
   }
 
   loadMeasurementUnits() {
-    return httpResource<MeasurementUnitOption[]>(
-      () => `${environment.apiHost}/api/ingredients/measurement-units`
-    );
+    return httpResource<MeasurementUnitOption[]>(() => `${environment.apiHost}/api/ingredients/measurement-units`);
   }
 
   updateIngredientAllergens(

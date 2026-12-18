@@ -1,4 +1,4 @@
-import { HttpClient, httpResource } from '@angular/common/http';
+import { HttpClient, httpResource, type HttpResourceRef } from '@angular/common/http';
 import { Injectable, inject, type Signal } from '@angular/core';
 import { environment } from '../../env/environment';
 import { Observable } from 'rxjs';
@@ -56,9 +56,7 @@ export class RecipeService {
 
   getRecipe(id: string): Observable<RecipeDetailDto> {
 
-    return this.http.get<RecipeDetailDto>(
-      `${this.apiUrl}/${id}`
-    );
+    return this.http.get<RecipeDetailDto>(`${this.apiUrl}/${id}`);
   }
 
 
@@ -102,25 +100,19 @@ export class RecipeService {
 
   // ===== Recipe types =====
 
-  loadMealTypes() {
+  loadMealTypes(): HttpResourceRef<RecipeTypeOption[] | undefined> {
 
-    return httpResource<RecipeTypeOption[]>(
-      () => `${environment.apiHost}/api/meal-types`
-    );
+    return httpResource<RecipeTypeOption[]>(() => `${environment.apiHost}/api/meal-types`);
   }
 
-  loadDishTypes() {
+  loadDishTypes(): HttpResourceRef<RecipeTypeOption[] | undefined> {
 
-    return httpResource<RecipeTypeOption[]>(
-      () => `${environment.apiHost}/api/dish-types`
-    );
+    return httpResource<RecipeTypeOption[]>(() => `${environment.apiHost}/api/dish-types`);
   }
 
-  loadDietaryTypes() {
+  loadDietaryTypes(): HttpResourceRef<RecipeTypeOption[] | undefined> {
 
-    return httpResource<RecipeTypeOption[]>(
-      () => `${environment.apiHost}/api/dietary-types`
-    );
+    return httpResource<RecipeTypeOption[]>(() => `${environment.apiHost}/api/dietary-types`);
   }
 
 
@@ -137,51 +129,25 @@ export class RecipeService {
 
   // ===== Create, update and delete =====
 
-  createRecipe(
-    data: CreateRecipeData,
-    files?: RecipeMediaFiles,
-    stepPhotos: File[] = []
-  ): Observable<RecipeDetailDto> {
-    return this.http.post<RecipeDetailDto>(
-      this.apiUrl,
-      this.buildFormData(data, files, stepPhotos)
-    );
+  createRecipe(data: CreateRecipeData, files?: RecipeMediaFiles, stepPhotos: File[] = []): Observable<RecipeDetailDto> {
+    return this.http.post<RecipeDetailDto>(this.apiUrl, this.buildFormData(data, files, stepPhotos));
   }
 
-  updateRecipe(
-    id: string,
-    data: CreateRecipeData,
-    files: RecipeMediaFiles,
-    stepPhotos: File[]
-  ): Observable<RecipeDetailDto> {
-    return this.http.put<RecipeDetailDto>(
-      `${this.apiUrl}/${id}`,
-      this.buildFormData(data, files, stepPhotos)
-    );
+  updateRecipe(id: string, data: CreateRecipeData, files: RecipeMediaFiles, stepPhotos: File[]): Observable<RecipeDetailDto> {
+    return this.http.put<RecipeDetailDto>(`${this.apiUrl}/${id}`, this.buildFormData(data, files, stepPhotos));
   }
 
   deleteRecipe(id: string): Observable<void> {
-    return this.http.delete<void>(
-      `${this.apiUrl}/${id}`
-    );
+    return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 
 
   // ===== Multipart request =====
 
-  private buildFormData(
-    data: CreateRecipeData,
-    files: RecipeMediaFiles | undefined,
-    stepPhotos: File[]
-  ): FormData {
+  private buildFormData(data: CreateRecipeData, files: RecipeMediaFiles | undefined, stepPhotos: File[]): FormData {
     const body = new FormData();
 
-    body.append(
-      'recipe',
-      new Blob([JSON.stringify(data)], {
-        type: 'application/json',
-      })
-    );
+    body.append('recipe', new Blob([JSON.stringify(data)], { type: 'application/json' }));
 
     if (files) {
       if (files.mainPhoto) {

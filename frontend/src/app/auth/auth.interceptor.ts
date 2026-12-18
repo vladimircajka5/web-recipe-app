@@ -1,7 +1,4 @@
-import {
-  HttpErrorResponse,
-  HttpInterceptorFn,
-} from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 
 import { inject } from '@angular/core';
 import { catchError, switchMap, throwError } from 'rxjs';
@@ -9,28 +6,34 @@ import { catchError, switchMap, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
 import { environment } from '../../env/environment';
 
+const API_URL = `${environment.apiHost}/api/`;
+
+const PUBLIC_AUTH_ENDPOINTS = [
+  `${API_URL}auth/login`,
+  `${API_URL}auth/signup`,
+  `${API_URL}auth/refresh`,
+  `${API_URL}auth/logout`,
+  `${API_URL}auth/check-identifier`,
+  `${API_URL}auth/activate`,
+  `${API_URL}auth/forgot-password`,
+  `${API_URL}auth/reset-password`,
+];
+
+
+// Adds the access token without changing other request headers.
+function authorizeRequest(request: HttpRequest<unknown>, token: string): HttpRequest<unknown> {
+  return request.clone({ setHeaders: { Authorization: `Bearer ${token}` } });
+}
+
 // Adds access tokens and retries unauthorized requests after refresh.
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
 
-  const apiUrl = `${environment.apiHost}/api/`;
-
-  if (!req.url.startsWith(apiUrl)) {
+  if (!req.url.startsWith(API_URL)) {
     return next(req);
   }
 
-  const publicAuthEndpoints = [
-    `${apiUrl}auth/login`,
-    `${apiUrl}auth/signup`,
-    `${apiUrl}auth/refresh`,
-    `${apiUrl}auth/logout`,
-    `${apiUrl}auth/check-identifier`,
-    `${apiUrl}auth/activate`,
-    `${apiUrl}auth/forgot-password`,
-    `${apiUrl}auth/reset-password`,
-  ];
-
-  if (publicAuthEndpoints.includes(req.url)) {
+  if (PUBLIC_AUTH_ENDPOINTS.includes(req.url)) {
     return next(req);
   }
 
@@ -41,14 +44,10 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     return next(req);
   }
 
-  const authorizedReq = req.clone({
-    setHeaders: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
+  const authorizedReq = authorizeRequest(req, token);
 
   return next(authorizedReq).pipe(
-    catchError((error) => {
+    catchError((error: unknown) => {
       if (
         !(error instanceof HttpErrorResponse) ||
         error.status !== 401 ||
@@ -61,22 +60,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       const currentToken = authService.getToken();
 
       if (currentToken !== null && currentToken !== token) {
-        return next(req.clone({
-          setHeaders: {
-            Authorization: `Bearer ${currentToken}`,
-          },
-        }));
+        return next(authorizeRequest(req, currentToken));
       }
 
       return authService.refreshAccessToken().pipe(
         switchMap((newToken) => {
-          const retriedReq = req.clone({
-            setHeaders: {
-              Authorization: `Bearer ${newToken}`,
-            },
-          });
-
-          return next(retriedReq);
+          return next(authorizeRequest(req, newToken));
         })
       );
     })

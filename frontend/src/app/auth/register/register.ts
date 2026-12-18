@@ -1,20 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
-import {
-  FormField,
-  form,
-  required,
-  email,
-  minLength,
-  maxLength,
-  validate,
-  validateAsync,
-} from '@angular/forms/signals';
+import { FormField, form, required, email, minLength, maxLength, validate, validateAsync } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { rxResource } from '@angular/core/rxjs-interop';
 
 import { AuthService } from '../auth.service';
+import { MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH, validatePassword, validatePasswordConfirmation } from '../password-validation';
 import type { RegisterUserData } from '../auth.model';
+import { getHttpErrorMessage } from '../../shared/http-error-message';
 
 // Handles registration and identifier availability checks.
 @Component({
@@ -41,18 +34,18 @@ export class Register {
 
   protected readonly registerForm = form(this.model, (path) => {
     required(path.username, { message: 'Username is required.' });
-    maxLength(path.username, 255, { message: 'Username cannot exceed 255 characters.', });
+    maxLength(path.username, 255, { message: 'Username cannot exceed 255 characters.' });
 
     required(path.email, { message: 'Email is required.' });
     email(path.email, { message: 'Invalid email address.' });
-    maxLength(path.email, 255, { message: 'Email cannot exceed 255 characters.', });
+    maxLength(path.email, 255, { message: 'Email cannot exceed 255 characters.' });
 
     required(path.password, { message: 'Password is required.' });
-    minLength(path.password, 7, { message: 'Password must contain at least 7 characters.', });
+    minLength(path.password, MIN_PASSWORD_LENGTH, { message: 'Password must contain at least 7 characters.' });
 
-    maxLength(path.password, 72, { message: 'Password cannot exceed 72 characters.', });
+    maxLength(path.password, MAX_PASSWORD_LENGTH, { message: 'Password cannot exceed 72 characters.' });
 
-    required(path.confirmPassword, { message: 'Please confirm your password.', });
+    required(path.confirmPassword, { message: 'Please confirm your password.' });
 
     validate(path.username, ({ value }) => {
       if (value().length > 0 && value().trim().length === 0) {
@@ -71,41 +64,16 @@ export class Register {
       return null;
     });
 
-    validate(path.password, ({ value }) => {
-      if (value().length > 0 && value().trim().length === 0) {
-        return {
-          kind: 'blank',
-          message: 'Password cannot be blank.',
-        };
-      }
+    validate(path.password, ({ value }) => validatePassword(value()));
 
-      if (new TextEncoder().encode(value()).length > 72) {
-        return {
-          kind: 'passwordLength',
-          message: 'Password cannot exceed 72 bytes.',
-        };
-      }
-
-      return null;
-    });
-
-    validate(path.confirmPassword, ({ value, valueOf }) => {
-      if (value().length > 0 && value() !== valueOf(path.password)) {
-        return {
-          kind: 'passwordMismatch',
-          message: 'Passwords do not match.',
-        };
-      }
-      return null;
-    });
+    validate(path.confirmPassword, ({ value, valueOf }) => validatePasswordConfirmation(value(), valueOf(path.password)));
 
     validateAsync(path.username, {
       params: ({ value }) => value().trim(),
 
       factory: (username) => rxResource({
         params: () => username(),
-        stream: ({ params }) =>
-          this.authService.checkIdentifier(params),
+        stream: ({ params }) => this.authService.checkIdentifier(params),
       }),
 
       onSuccess: (exists: boolean) => {
@@ -130,8 +98,7 @@ export class Register {
 
       factory: (emailAddress) => rxResource({
         params: () => emailAddress(),
-        stream: ({ params }) =>
-          this.authService.checkIdentifier(params),
+        stream: ({ params }) => this.authService.checkIdentifier(params),
       }),
 
       onSuccess: (exists: boolean) => {
@@ -155,9 +122,9 @@ export class Register {
 
   // ===== View state =====
 
-  protected readonly pending = signal(false);
+  protected readonly pending = signal<boolean>(false);
   protected readonly saveError = signal<string | null>(null);
-  protected readonly registered = signal(false);
+  protected readonly registered = signal<boolean>(false);
 
 
   // ===== Form submission =====
@@ -193,13 +160,9 @@ export class Register {
       },
       error: (error: HttpErrorResponse) => {
         if (error.status === 400 || error.status === 409) {
-          this.saveError.set(
-            error.error?.message || 'Invalid registration data.'
-          );
+          this.saveError.set(getHttpErrorMessage(error, 'Invalid registration data.'));
         } else if (error.status === 503) {
-          this.saveError.set(
-            'Could not send activation email. Please try again.'
-          );
+          this.saveError.set('Could not send activation email. Please try again.');
         } else {
           this.saveError.set('Could not register account.');
         }

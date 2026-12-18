@@ -610,7 +610,7 @@
         <button
           class="save-button"
           type="submit"
-          [disabled]="!recipeForm().valid() || !mediaEditor.valid() || pending()"
+          [disabled]="!canSave(mediaEditor)"
         >
           {{ pending() ? 'Saving...' : editing() ? 'Save Changes' : 'Create Recipe' }}
         </button>

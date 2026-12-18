@@ -1,14 +1,11 @@
-import { HttpClient, httpResource } from '@angular/common/http';
+import { HttpClient, httpResource, type HttpResourceRef } from '@angular/common/http';
 import { Injectable, inject, type Signal } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../env/environment';
 import type { PageResponse } from '../shared/page-response';
 
-import type {
-  AdminUserData,
-  AdminUserQuery,
-} from './admin-user.model';
+import type { AdminUserData, AdminUserQuery } from './admin-user.model';
 
 // Loads users and updates administrator roles.
 @Injectable({ providedIn: 'root' })
@@ -21,13 +18,12 @@ export class AdminUserService {
 
   // ===== Configuration =====
 
-  private readonly apiUrl =
-    `${environment.apiHost}/api/admin/users`;
+  private readonly apiUrl = `${environment.apiHost}/api/admin/users`;
 
 
   // ===== User retrieval =====
 
-  loadUsers(query: Signal<AdminUserQuery>) {
+  loadUsers(query: Signal<AdminUserQuery>): HttpResourceRef<PageResponse<AdminUserData> | undefined> {
     return httpResource<PageResponse<AdminUserData>>(() => {
       const { search, page } = query();
 
@@ -45,10 +41,6 @@ export class AdminUserService {
   // ===== Administrator role management =====
 
   updateAdminRole(id: number, admin: boolean): Observable<AdminUserData> {
-    return this.http.patch<AdminUserData>(
-      `${this.apiUrl}/${id}/role`,
-      {},
-      { params: { admin } }
-    );
+    return this.http.patch<AdminUserData>(`${this.apiUrl}/${id}/role`, {}, { params: { admin } });
   }
 }

@@ -1,15 +1,6 @@
-import {
-  Component,
-  computed,
-  inject,
-  input,
-  linkedSignal,
-} from '@angular/core';
+import { Component, computed, inject, input, linkedSignal } from '@angular/core';
 
-import {
-  DomSanitizer,
-  type SafeResourceUrl,
-} from '@angular/platform-browser';
+import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
 
 import { AuthService } from '../../auth/auth.service';
 import { ReportRecipe } from '../../reports/report-recipe/report-recipe';
@@ -41,7 +32,7 @@ export class RecipeMediaGallery {
 
   // ===== Gallery items =====
 
-  protected readonly items = computed(() => {
+  protected readonly items = computed<GalleryItem[]>(() => {
     const recipe = this.recipe();
     const items: GalleryItem[] = [];
 
@@ -107,7 +98,7 @@ export class RecipeMediaGallery {
     },
   });
 
-  protected readonly active = computed(() => {
+  protected readonly active = computed<GalleryItem | undefined>(() => {
     for (const item of this.items()) {
       if (item.url === this.selected()) {
         return item;
@@ -134,10 +125,7 @@ export class RecipeMediaGallery {
 
         if (url.hostname === 'youtu.be') {
           id = url.pathname.split('/')[1];
-        } else if (
-          ['youtube.com', 'www.youtube.com', 'm.youtube.com']
-            .includes(url.hostname)
-        ) {
+        } else if (['youtube.com', 'www.youtube.com', 'm.youtube.com'].includes(url.hostname)) {
           if (url.pathname === '/watch') {
             id = url.searchParams.get('v');
           } else if (/^\/(embed|shorts)\//.test(url.pathname)) {
@@ -146,9 +134,7 @@ export class RecipeMediaGallery {
         }
 
         if (id && /^[A-Za-z0-9_-]{11}$/.test(id)) {
-          return this.sanitizer.bypassSecurityTrustResourceUrl(
-            'https://www.youtube-nocookie.com/embed/' + id
-          );
+          return this.sanitizer.bypassSecurityTrustResourceUrl('https://www.youtube-nocookie.com/embed/' + id);
         }
       } catch {
         return null;

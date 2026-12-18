@@ -2,23 +2,12 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 
-import { ChangePasswordData } from './auth.model';
-import {
-  Observable,
-  switchMap,
-  tap,
-  map,
-  catchError,
-  throwError,
-  of,
-  finalize,
-  shareReplay,
-  timeout,
-} from 'rxjs';
+import { Observable, switchMap, tap, map, catchError, throwError, of, finalize, shareReplay, timeout } from 'rxjs';
 
 import { environment } from '../../env/environment';
 
 import type {
+  ChangePasswordData,
   RegisterUserData,
   LoginData,
   UserTokenState,
@@ -38,16 +27,16 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
 
+  private readonly apiUrl = `${environment.apiHost}/api/auth`;
+
 
   // ===== Session state =====
 
   private readonly accessToken = signal<string | null>(null);
 
-  private refreshToken: string | null =
-    localStorage.getItem('refreshToken');
+  private refreshToken: string | null = localStorage.getItem('refreshToken');
 
-  private readonly currentUserState =
-    signal<CurrentUserData | null>(null);
+  private readonly currentUserState = signal<CurrentUserData | null>(null);
 
   readonly currentUser = this.currentUserState.asReadonly();
 
@@ -61,10 +50,7 @@ export class AuthService {
   login(data: LoginData): Observable<CurrentUserData> {
     this.logout();
 
-    return this.http.post<UserTokenState>(
-      `${environment.apiHost}/api/auth/login`,
-      data
-    ).pipe(
+    return this.http.post<UserTokenState>(`${this.apiUrl}/login`, data).pipe(
       switchMap((response) => {
         this.saveTokens(response);
 
@@ -73,7 +59,7 @@ export class AuthService {
       tap((user) => {
         this.currentUserState.set(user);
       }),
-      catchError((error) => {
+      catchError((error: unknown) => {
         this.logout();
 
         return throwError(() => error);
@@ -87,10 +73,7 @@ export class AuthService {
     this.clearSession();
 
     if (refreshToken !== null) {
-      this.http.post<void>(
-        `${environment.apiHost}/api/auth/logout`,
-        { token: refreshToken }
-      ).subscribe({
+      this.http.post<void>(`${this.apiUrl}/logout`, { token: refreshToken }).subscribe({
         error: () => {
           console.warn('Could not revoke the server session.');
         }
@@ -109,10 +92,6 @@ export class AuthService {
     return this.refreshToken;
   }
 
-  tokenIsPresent(): boolean {
-    return this.getToken() !== null;
-  }
-
   private saveTokens(response: UserTokenState): void {
     localStorage.setItem('accessToken', response.accessToken);
     localStorage.setItem('refreshToken', response.refreshToken);
@@ -120,10 +99,7 @@ export class AuthService {
     this.refreshToken = response.refreshToken;
     this.accessToken.set(response.accessToken);
 
-    const refreshDelay = Math.max(
-      1000,
-      response.expiresIn - Math.min(60000, response.expiresIn / 5)
-    );
+    const refreshDelay = Math.max(1000, response.expiresIn - Math.min(60000, response.expiresIn / 5));
 
     this.scheduleRefresh(refreshDelay);
   }
@@ -161,7 +137,7 @@ export class AuthService {
           this.currentUserState.set(user);
         }
       }),
-      catchError((error) => {
+      catchError((error: unknown) => {
         this.handleSessionError(error, refreshToken);
 
         return of(null);
@@ -180,10 +156,7 @@ export class AuthService {
       return throwError(() => new Error('No active session.'));
     }
 
-    const request: Observable<string> = this.http.post<UserTokenState>(
-      `${environment.apiHost}/api/auth/refresh`,
-      { token: refreshToken }
-    ).pipe(
+    const request: Observable<string> = this.http.post<UserTokenState>(`${this.apiUrl}/refresh`, { token: refreshToken }).pipe(
       timeout(10000),
       map((response) => {
         if (this.getRefreshToken() !== refreshToken) {
@@ -194,7 +167,7 @@ export class AuthService {
 
         return response.accessToken;
       }),
-      catchError((error) => {
+      catchError((error: unknown) => {
         this.handleSessionError(error, refreshToken);
 
         return throwError(() => error);
@@ -222,20 +195,12 @@ export class AuthService {
     }, delay);
   }
 
-  private handleSessionError(
-    error: unknown,
-    refreshToken: string
-  ): void {
+  private handleSessionError(error: unknown, refreshToken: string): void {
     if (this.getRefreshToken() !== refreshToken) {
       return;
     }
 
-    if (
-      error instanceof HttpErrorResponse &&
-      (error.status === 400 ||
-        error.status === 401 ||
-        error.status === 403)
-    ) {
+    if (error instanceof HttpErrorResponse && (error.status === 400 || error.status === 401 || error.status === 403)) {
       const wasLoggedIn = this.currentUser() !== null;
 
       this.clearSession();
@@ -251,35 +216,22 @@ export class AuthService {
   }
 
   private getMyInfo(): Observable<CurrentUserData> {
-    return this.http.get<CurrentUserData>(
-      `${environment.apiHost}/api/auth/me`
-    ).pipe(
-      timeout(10000)
-    );
+    return this.http.get<CurrentUserData>(`${this.apiUrl}/me`).pipe(timeout(10000));
   }
 
 
   // ===== Registration =====
 
   register(data: RegisterUserData): Observable<UserProfileData> {
-    return this.http.post<UserProfileData>(
-      `${environment.apiHost}/api/auth/signup`,
-      data
-    );
+    return this.http.post<UserProfileData>(`${this.apiUrl}/signup`, data);
   }
 
   activateAccount(token: string): Observable<void> {
-    return this.http.post<void>(
-      `${environment.apiHost}/api/auth/activate`,
-      { token }
-    );
+    return this.http.post<void>(`${this.apiUrl}/activate`, { token });
   }
 
   checkIdentifier(identifier: string): Observable<boolean> {
-    return this.http.get<boolean>(
-      `${environment.apiHost}/api/auth/check-identifier`,
-      { params: { identifier } }
-    );
+    return this.http.get<boolean>(`${this.apiUrl}/check-identifier`, { params: { identifier } });
   }
 
 
@@ -300,24 +252,16 @@ export class AuthService {
   // ===== Password management =====
 
   changePassword(data: ChangePasswordData): Observable<void> {
-    return this.http.post<void>(
-      `${environment.apiHost}/api/auth/change-password`,
-      data
-    );
-  }
-  forgotPassword(data: ForgotPasswordData): Observable<void> {
-    return this.http.post<void>(
-      `${environment.apiHost}/api/auth/forgot-password`,
-      data
-    );
+    return this.http.post<void>(`${this.apiUrl}/change-password`, data);
   }
 
-  resetPassword(
-    token: string,
-    data: ResetPasswordData
-  ): Observable<void> {
+  forgotPassword(data: ForgotPasswordData): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/forgot-password`, data);
+  }
+
+  resetPassword(token: string, data: ResetPasswordData): Observable<void> {
     return this.http.post<void>(
-      `${environment.apiHost}/api/auth/reset-password`,
+      `${this.apiUrl}/reset-password`,
       {
         token: token,
         newPassword: data.newPassword,

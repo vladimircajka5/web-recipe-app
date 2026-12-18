@@ -23,17 +23,10 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
 
-    provideRouter(
-      routes,
-      withComponentInputBinding()
-    ),
+    provideRouter(routes, withComponentInputBinding()),
 
-    provideHttpClient(
-      withInterceptors([authInterceptor])
-    ),
+    provideHttpClient(withInterceptors([authInterceptor])),
 
-    provideAppInitializer(() =>
-      inject(AuthService).restoreSession()
-    ),
+    provideAppInitializer(() => inject(AuthService).restoreSession()),
   ],
 };

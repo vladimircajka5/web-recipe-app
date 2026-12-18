@@ -27,6 +27,7 @@ import { AuthService } from '../../auth/auth.service';
 import { RecipeMediaGallery } from '../recipe-media-gallery/recipe-media-gallery';
 import { ReportRecipe } from '../../reports/report-recipe/report-recipe';
 import { RecipeComments } from '../../comments/recipe-comments/recipe-comments';
+import { getHttpErrorMessage } from '../../shared/http-error-message';
 
 @Component({
   selector: 'app-recipe-detail',
@@ -64,18 +65,14 @@ export class RecipeDetail {
     computation: () => false,
   });
 
-  protected readonly deleting = signal(false);
+  protected readonly deleting = signal<boolean>(false);
   protected readonly deleteError = signal<string | null>(null);
 
-  private readonly validId = computed(
-    () => /^[1-9]\d*$/.test(this.id())
-  );
+  private readonly validId = computed(() => /^[1-9]\d*$/.test(this.id()));
 
   protected readonly recipeRequest = httpResource<RecipeDetailDto>(() =>
 
-    this.validId()
-      ? environment.apiHost + '/api/recipes/' + this.id()
-      : undefined,
+    this.validId() ? environment.apiHost + '/api/recipes/' + this.id() : undefined,
   );
 
   protected readonly myRatingRequest = httpResource<MyRecipeRatingDto>(() => {
@@ -93,8 +90,7 @@ export class RecipeDetail {
 
     const error = this.recipeRequest.error();
 
-    return !this.validId() ||
-      (error instanceof HttpErrorResponse && error.status === 404);
+    return !this.validId() || (error instanceof HttpErrorResponse && error.status === 404);
   });
 
   protected readonly recipe = computed(() =>
@@ -108,9 +104,7 @@ export class RecipeDetail {
 
     const user = this.currentUser();
 
-    return !!user &&
-      this.recipeRequest.hasValue() &&
-      this.recipeRequest.value().authorId === user.id;
+    return !!user && this.recipeRequest.hasValue() && this.recipeRequest.value().authorId === user.id;
   });
 
 
@@ -128,9 +122,7 @@ export class RecipeDetail {
 
     computation: (source, previous) => {
 
-      if (previous &&
-          previous.source.id === source.id &&
-          previous.source.servings === source.servings) {
+      if (previous && previous.source.id === source.id && previous.source.servings === source.servings) {
 
         return previous.value;
       }
@@ -161,11 +153,7 @@ export class RecipeDetail {
     this.deleting.set(true);
     this.deleteError.set(null);
 
-    this.recipeService.deleteRecipe(this.id())
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.deleting.set(false)),
-      )
+    this.recipeService.deleteRecipe(this.id()).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.deleting.set(false)))
       .subscribe({
         next: () => {
           dialog.close();
@@ -174,9 +162,7 @@ export class RecipeDetail {
         },
 
         error: (error: HttpErrorResponse) => {
-          this.deleteError.set(
-            error.error?.message || 'Could not delete recipe.'
-          );
+          this.deleteError.set(getHttpErrorMessage(error, 'Could not delete recipe.'));
         },
       });
   }

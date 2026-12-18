@@ -21,8 +21,8 @@ export class ActivateAccount {
 
   // ===== View state =====
 
-  protected readonly pending = signal(true);
-  protected readonly activated = signal(false);
+  protected readonly pending = signal<boolean>(true);
+  protected readonly activated = signal<boolean>(false);
   protected readonly errorMessage = signal<string | null>(null);
 
 
@@ -45,13 +45,9 @@ export class ActivateAccount {
 
       error: (error: HttpErrorResponse) => {
         if (error.status === 400) {
-          this.errorMessage.set(
-            'Invalid or expired activation link.'
-          );
+          this.errorMessage.set('Invalid or expired activation link.');
         } else {
-          this.errorMessage.set(
-            'Could not activate your account. Please try again.'
-          );
+          this.errorMessage.set('Could not activate your account. Please try again.');
         }
 
         this.pending.set(false);

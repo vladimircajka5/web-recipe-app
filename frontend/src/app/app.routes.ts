@@ -14,9 +14,7 @@ export const routes: Routes = [
   },
   {
     path: 'recipes',
-    loadChildren: () =>
-      import('./recipes/recipe-module')
-        .then((module) => module.RecipeModule),
+    loadChildren: () => import('./recipes/recipe-module').then((module) => module.RecipeModule),
   },
   {
     path: 'users/:id/reports',
@@ -25,9 +23,7 @@ export const routes: Routes = [
   },
   {
     path: 'users',
-    loadChildren: () =>
-      import('./users/user-module')
-        .then((module) => module.UserModule),
+    loadChildren: () => import('./users/user-module').then((module) => module.UserModule),
   },
   {
     path: 'ingredient-category-requests',
@@ -47,14 +43,10 @@ export const routes: Routes = [
     canActivate: [authGuard, roleGuard],
     data: { roles: ['ROLE_ADMIN'] },
     runGuardsAndResolvers: 'always',
-    loadChildren: () =>
-      import('./admin/admin-module')
-        .then((module) => module.AdminModule),
+    loadChildren: () => import('./admin/admin-module').then((module) => module.AdminModule),
   },
   {
     path: '',
-    loadChildren: () =>
-      import('./auth/auth-module')
-        .then((module) => module.AuthModule),
+    loadChildren: () => import('./auth/auth-module').then((module) => module.AuthModule),
   },
 ];

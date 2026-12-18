@@ -5,7 +5,10 @@ import com.cajkaisinovi.recipes.domain.recipe.RecipeStep;
 
 import java.util.List;
 
+// Preparation step information included in the recipe details response
 public class RecipeStepDto {
+
+    // ===== Attributes =====
 
     private final String title;
     private final String description;
@@ -13,6 +16,9 @@ public class RecipeStepDto {
     private final Integer duration;
     private final int position;
     private final List<String> photoUrls;
+
+
+    // ===== Constructors =====
 
     public RecipeStepDto(RecipeStep step) {
         this.title = step.getTitle();
@@ -22,6 +28,9 @@ public class RecipeStepDto {
         this.position = step.getPosition();
         this.photoUrls = List.copyOf(step.getPhotoUrls());
     }
+
+
+    // ===== Getters =====
 
     public String getTitle() {
         return title;

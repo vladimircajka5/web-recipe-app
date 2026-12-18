@@ -1,20 +1,25 @@
 package com.cajkaisinovi.recipes.dto.user;
 
-import com.cajkaisinovi.recipes.domain.user.User;
 import com.cajkaisinovi.recipes.domain.user.Role;
+import com.cajkaisinovi.recipes.domain.user.User;
 
 import java.util.ArrayList;
 import java.util.List;
 
+// User data returned for administrator management
 public class AdminUserDto {
+
+    // ===== Attributes =====
 
     private Long id;
     private String username;
     private String email;
     private List<String> roles;
 
-    public AdminUserDto(User user) {
 
+    // ===== Constructors =====
+
+    public AdminUserDto(User user) {
         this.id = user.getId();
         this.username = user.getUsername();
         this.email = user.getEmail();
@@ -24,6 +29,9 @@ public class AdminUserDto {
             this.roles.add(role.getName());
         }
     }
+
+
+    // ===== Getters =====
 
     public Long getId() {
         return id;

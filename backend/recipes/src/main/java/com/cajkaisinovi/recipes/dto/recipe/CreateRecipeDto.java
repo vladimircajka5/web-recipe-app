@@ -10,7 +10,10 @@ import jakarta.validation.constraints.Size;
 import java.util.ArrayList;
 import java.util.List;
 
+// Request body for creating or updating a recipe
 public class CreateRecipeDto {
+
+    // ===== Attributes =====
 
     @NotBlank
     @Size(max = 255)
@@ -65,112 +68,117 @@ public class CreateRecipeDto {
     private String retainedVideoUrl;
 
 
+    // ===== Getters =====
+
     public String getName() {
         return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
     }
 
     public String getDescription() {
         return description;
     }
 
-    public void setDescription(String description) {
-        this.description = description;
-    }
-
     public Long getMealTypeId() {
         return mealTypeId;
-    }
-
-    public void setMealTypeId(Long mealTypeId) {
-        this.mealTypeId = mealTypeId;
     }
 
     public Long getDishTypeId() {
         return dishTypeId;
     }
 
-    public void setDishTypeId(Long dishTypeId) {
-        this.dishTypeId = dishTypeId;
-    }
-
     public Long getDietaryTypeId() {
         return dietaryTypeId;
-    }
-
-    public void setDietaryTypeId(Long dietaryTypeId) {
-        this.dietaryTypeId = dietaryTypeId;
     }
 
     public Integer getServings() {
         return servings;
     }
 
-    public void setServings(Integer servings) {
-        this.servings = servings;
-    }
-
     public Integer getPreparationTime() {
         return preparationTime;
-    }
-
-    public void setPreparationTime(Integer preparationTime) {
-        this.preparationTime = preparationTime;
-    }
-
-    public String getOrigin() {
-        return origin;
-    }
-
-    public void setOrigin(String origin) {
-        this.origin = origin;
-    }
-
-    public String getOriginStory() {
-        return originStory;
-    }
-
-    public void setOriginStory(String originStory) {
-        this.originStory = originStory;
     }
 
     public List<CreateRecipeIngredientDto> getIngredients() {
         return ingredients;
     }
 
-    public void setIngredients(List<CreateRecipeIngredientDto> ingredients) {
-        this.ingredients = ingredients;
-    }
-
     public List<CreateRecipeStepDto> getSteps() {
         return steps;
     }
 
-    public void setSteps(List<CreateRecipeStepDto> steps) {
-        this.steps = steps;
+    public String getOrigin() {
+        return origin;
+    }
+
+    public String getOriginStory() {
+        return originStory;
     }
 
     public String getVideoUrl() {
         return videoUrl;
     }
 
-    public void setVideoUrl(String videoUrl) {
-        this.videoUrl = videoUrl;
-    }
-
     public List<String> getRetainedPhotoUrls() {
         return retainedPhotoUrls;
     }
 
-    public void setRetainedPhotoUrls(List<String> retainedPhotoUrls) {
-        this.retainedPhotoUrls = retainedPhotoUrls;
-    }
-
     public String getRetainedVideoUrl() {
         return retainedVideoUrl;
+    }
+
+
+    // ===== Setters =====
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public void setMealTypeId(Long mealTypeId) {
+        this.mealTypeId = mealTypeId;
+    }
+
+    public void setDishTypeId(Long dishTypeId) {
+        this.dishTypeId = dishTypeId;
+    }
+
+    public void setDietaryTypeId(Long dietaryTypeId) {
+        this.dietaryTypeId = dietaryTypeId;
+    }
+
+    public void setServings(Integer servings) {
+        this.servings = servings;
+    }
+
+    public void setPreparationTime(Integer preparationTime) {
+        this.preparationTime = preparationTime;
+    }
+
+    public void setIngredients(List<CreateRecipeIngredientDto> ingredients) {
+        this.ingredients = ingredients;
+    }
+
+    public void setSteps(List<CreateRecipeStepDto> steps) {
+        this.steps = steps;
+    }
+
+    public void setOrigin(String origin) {
+        this.origin = origin;
+    }
+
+    public void setOriginStory(String originStory) {
+        this.originStory = originStory;
+    }
+
+    public void setVideoUrl(String videoUrl) {
+        this.videoUrl = videoUrl;
+    }
+
+    public void setRetainedPhotoUrls(List<String> retainedPhotoUrls) {
+        this.retainedPhotoUrls = retainedPhotoUrls;
     }
 
     public void setRetainedVideoUrl(String retainedVideoUrl) {

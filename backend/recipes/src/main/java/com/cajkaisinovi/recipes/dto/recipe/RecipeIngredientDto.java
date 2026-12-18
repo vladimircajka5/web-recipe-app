@@ -3,7 +3,10 @@ package com.cajkaisinovi.recipes.dto.recipe;
 import com.cajkaisinovi.recipes.domain.IngredientKind;
 import com.cajkaisinovi.recipes.domain.recipe.RecipeIngredient;
 
+// Ingredient information included in the recipe details response
 public class RecipeIngredientDto {
+
+    // ===== Attributes =====
 
     private final Long ingredientId;
     private final String ingredientName;
@@ -16,8 +19,10 @@ public class RecipeIngredientDto {
 
     private final int position;
 
-    public RecipeIngredientDto(RecipeIngredient entry) {
 
+    // ===== Constructors =====
+
+    public RecipeIngredientDto(RecipeIngredient entry) {
         this.ingredientId = entry.getIngredient().getId();
         this.ingredientName = entry.getIngredient().getName();
         this.kind = entry.getIngredient().getKind();
@@ -27,14 +32,16 @@ public class RecipeIngredientDto {
         if (entry.getUnit() != null) {
             this.unitId = entry.getUnit().getId();
             this.unitName = entry.getUnit().getName();
-            this.unitAbbreviation =
-                    entry.getUnit().getAbbreviation();
+            this.unitAbbreviation = entry.getUnit().getAbbreviation();
         } else {
             this.unitId = null;
             this.unitName = null;
             this.unitAbbreviation = null;
         }
     }
+
+
+    // ===== Getters =====
 
     public Long getIngredientId() {
         return ingredientId;

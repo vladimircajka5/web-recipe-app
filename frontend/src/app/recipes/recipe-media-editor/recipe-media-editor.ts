@@ -14,12 +14,15 @@ interface SelectedMedia {
   file: File | null;
 }
 
+// Manages selected photos, videos and external video links.
 @Component({
   selector: 'app-recipe-media-editor',
   templateUrl: './recipe-media-editor.html',
   styleUrl: './recipe-media-editor.css',
 })
 export class RecipeMediaEditor implements OnInit, OnDestroy {
+
+  // ===== Inputs =====
 
   readonly busy = input(false);
   readonly photosOnly = input(false);
@@ -28,13 +31,18 @@ export class RecipeMediaEditor implements OnInit, OnDestroy {
   readonly initialVideoUrl = input<string | null>(null);
   readonly initialUploadedVideoUrl = input<string | null>(null);
 
+
+  // ===== Media state =====
+
   protected readonly photos = signal<SelectedMedia[]>([]);
   protected readonly video = signal<SelectedMedia | null>(null);
   protected readonly link = signal('');
   protected readonly error = signal<string | null>(null);
 
-  readonly valid = computed(() => {
 
+  // ===== Validation =====
+
+  readonly valid = computed(() => {
     const link = this.link().trim();
 
     if (!link) {
@@ -46,12 +54,10 @@ export class RecipeMediaEditor implements OnInit, OnDestroy {
     }
 
     try {
-
       const url = new URL(link);
 
       return (url.protocol === 'http:' || url.protocol === 'https:') &&
         !url.username && !url.password && !!url.hostname;
-
     } catch {
       return false;
     }
@@ -61,11 +67,9 @@ export class RecipeMediaEditor implements OnInit, OnDestroy {
   // ===== Initialization =====
 
   ngOnInit(): void {
-
     const photos: SelectedMedia[] = [];
 
     for (const url of this.initialPhotos()) {
-
       photos.push({
         url: url,
         file: null,
@@ -81,14 +85,11 @@ export class RecipeMediaEditor implements OnInit, OnDestroy {
     const videoUrl = this.initialUploadedVideoUrl();
 
     if (videoUrl) {
-
       this.video.set({
         url: videoUrl,
         file: null,
       });
-
     } else {
-
       this.link.set(this.initialVideoUrl() ?? '');
     }
   }
@@ -97,7 +98,6 @@ export class RecipeMediaEditor implements OnInit, OnDestroy {
   // ===== Photos =====
 
   protected choosePhotos(event: Event): void {
-
     const control = event.target as HTMLInputElement;
 
     if (control.files) {
@@ -108,7 +108,6 @@ export class RecipeMediaEditor implements OnInit, OnDestroy {
   }
 
   protected dropPhotos(event: DragEvent): void {
-
     event.preventDefault();
 
     if (event.dataTransfer) {
@@ -117,7 +116,6 @@ export class RecipeMediaEditor implements OnInit, OnDestroy {
   }
 
   private addPhotos(files: File[]): void {
-
     if (this.busy() || files.length === 0) {
       return;
     }
@@ -125,20 +123,17 @@ export class RecipeMediaEditor implements OnInit, OnDestroy {
     this.error.set(null);
 
     if (!this.photosOnly() &&
-        this.photos().length + files.length > 11) {
-
+      this.photos().length + files.length > 11) {
       this.error.set('Up to 11 photographs are allowed.');
       return;
     }
 
     for (const file of files) {
-
       if (
         (file.type !== 'image/jpeg' && file.type !== 'image/png') ||
         file.size === 0 ||
         file.size > 5 * 1024 * 1024
       ) {
-
         this.error.set('Choose JPEG or PNG images up to 5 MB each.');
         return;
       }
@@ -147,7 +142,6 @@ export class RecipeMediaEditor implements OnInit, OnDestroy {
     const photos = [...this.photos()];
 
     for (const file of files) {
-
       photos.push({
         url: URL.createObjectURL(file),
         file: file,
@@ -158,7 +152,6 @@ export class RecipeMediaEditor implements OnInit, OnDestroy {
   }
 
   protected removePhoto(index: number): void {
-
     const photos = [...this.photos()];
 
     if (photos[index].file) {
@@ -175,7 +168,6 @@ export class RecipeMediaEditor implements OnInit, OnDestroy {
   // ===== Video =====
 
   protected chooseVideo(event: Event): void {
-
     const control = event.target as HTMLInputElement;
 
     if (control.files) {
@@ -186,7 +178,6 @@ export class RecipeMediaEditor implements OnInit, OnDestroy {
   }
 
   protected dropVideo(event: DragEvent): void {
-
     event.preventDefault();
 
     if (event.dataTransfer) {
@@ -195,7 +186,6 @@ export class RecipeMediaEditor implements OnInit, OnDestroy {
   }
 
   private addVideo(files: File[]): void {
-
     if (this.busy() || files.length === 0) {
       return;
     }
@@ -203,7 +193,6 @@ export class RecipeMediaEditor implements OnInit, OnDestroy {
     this.error.set(null);
 
     if (files.length !== 1) {
-
       this.error.set('Select one video.');
       return;
     }
@@ -215,7 +204,6 @@ export class RecipeMediaEditor implements OnInit, OnDestroy {
       file.size === 0 ||
       file.size > 25 * 1024 * 1024
     ) {
-
       this.error.set('Choose an MP4 file up to 25 MB.');
       return;
     }
@@ -231,7 +219,6 @@ export class RecipeMediaEditor implements OnInit, OnDestroy {
   }
 
   protected removeVideo(): void {
-
     const video = this.video();
 
     if (video?.file) {
@@ -254,18 +241,15 @@ export class RecipeMediaEditor implements OnInit, OnDestroy {
   }
 
   retainedVideoUrl(): string | null {
-
     const video = this.video();
 
     return video && !video.file ? video.url : null;
   }
 
   retainedPhotoUrls(): string[] {
-
     const urls: string[] = [];
 
     for (const photo of this.photos()) {
-
       if (!photo.file) {
         urls.push(photo.url);
       }
@@ -275,11 +259,9 @@ export class RecipeMediaEditor implements OnInit, OnDestroy {
   }
 
   photoFiles(): File[] {
-
     const files: File[] = [];
 
     for (const photo of this.photos()) {
-
       if (photo.file) {
         files.push(photo.file);
       }
@@ -289,7 +271,6 @@ export class RecipeMediaEditor implements OnInit, OnDestroy {
   }
 
   files(): RecipeMediaFiles {
-
     const photos = this.photoFiles();
 
     return {
@@ -303,9 +284,7 @@ export class RecipeMediaEditor implements OnInit, OnDestroy {
   // ===== Cleanup =====
 
   ngOnDestroy(): void {
-
     for (const photo of this.photos()) {
-
       if (photo.file) {
         URL.revokeObjectURL(photo.url);
       }

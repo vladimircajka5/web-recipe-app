@@ -4,6 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 
 import { AuthService } from '../auth.service';
 
+// Activates an account using the token from the email link.
 @Component({
   selector: 'app-activate-account',
   imports: [RouterLink],
@@ -12,15 +13,22 @@ import { AuthService } from '../auth.service';
 })
 export class ActivateAccount {
 
+  // ===== Dependencies =====
+
   private readonly authService = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
+
+
+  // ===== View state =====
 
   protected readonly pending = signal(true);
   protected readonly activated = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
 
-  constructor() {
 
+  // ===== Account activation =====
+
+  constructor() {
     const token = this.route.snapshot.queryParamMap.get('token');
 
     if (!token) {
@@ -30,14 +38,12 @@ export class ActivateAccount {
     }
 
     this.authService.activateAccount(token).subscribe({
-
       next: () => {
         this.activated.set(true);
         this.pending.set(false);
       },
 
       error: (error: HttpErrorResponse) => {
-
         if (error.status === 400) {
           this.errorMessage.set(
             'Invalid or expired activation link.'

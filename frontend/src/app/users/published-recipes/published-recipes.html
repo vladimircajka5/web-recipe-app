@@ -6,27 +6,25 @@
 
   <h1>My Recipes</h1>
 
-  
-<div class="recipes-toolbar">
+  <div class="recipes-toolbar">
 
-  <div class="feed-selector" role="group" aria-label="Recipe collections">
-    <span class="feed-tab feed-tab--active">
-      My Recipes
-    </span>
+    <div class="feed-selector" role="group" aria-label="Recipe collections">
+      <span class="feed-tab feed-tab--active">
+        My Recipes
+      </span>
 
-    <span class="feed-tab feed-tab--disabled" title="Favorites are not available yet">
-      Favorites (coming soon)
-    </span>
+      <span class="feed-tab feed-tab--disabled" title="Favorites are not available yet">
+        Favorites (coming soon)
+      </span>
+    </div>
+
+    @if (currentUser()?.id === +id()) {
+      <a class="create-recipe-link" routerLink="/recipes/new">
+        Create Recipe
+      </a>
+    }
+
   </div>
-
-  @if (currentUser()?.id === +id()) {
-    <a class="create-recipe-link" routerLink="/recipes/new">
-      Create Recipe
-    </a>
-  }
-
-</div>
-
 
   @if (recipesRequest.isLoading()) {
 

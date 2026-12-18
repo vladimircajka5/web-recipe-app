@@ -7,6 +7,7 @@ import { RecipeService } from '../../recipes/recipe.service';
 import { RecipeCard } from '../../shared/recipe-card/recipe-card';
 import { UserService } from '../user.service';
 
+// Displays recipes published by the selected user.
 @Component({
   selector: 'app-published-recipes',
   imports: [RecipeCard, RouterLink],
@@ -15,14 +16,22 @@ import { UserService } from '../user.service';
 })
 export class PublishedRecipes {
 
+  // ===== Dependencies =====
+
   private readonly authService = inject(AuthService);
 
-protected readonly currentUser = this.authService.currentUser;
+  protected readonly currentUser = this.authService.currentUser;
 
   private readonly userService = inject(UserService);
   private readonly recipeService = inject(RecipeService);
 
+
+  // ===== Profile input =====
+
   readonly id = input.required<string>();
+
+
+  // ===== Recipe retrieval and mapping =====
 
   protected readonly recipesRequest = this.userService.loadPublishedRecipes(this.id);
 

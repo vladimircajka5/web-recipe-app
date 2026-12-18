@@ -2,10 +2,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormField, form, maxLength, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
+
 import { AuthService } from '../../auth/auth.service';
 import { UserService } from '../user.service';
 import type { UpdateUserProfileData } from '../user.model';
 
+// Loads and updates the current user profile.
 @Component({
   selector: 'app-edit-profile',
   imports: [FormField, RouterLink],
@@ -14,12 +16,21 @@ import type { UpdateUserProfileData } from '../user.model';
 })
 export class EditProfile {
 
+  // ===== Dependencies =====
+
   private readonly userService = inject(UserService);
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
+
+
+  // ===== Profile input and resource =====
+
   readonly id = input.required<string>();
 
   protected readonly profile = this.userService.loadProfile(this.id);
+
+
+  // ===== Form data and validation =====
 
   private readonly model = signal({
     profilePictureUrl: '',
@@ -34,6 +45,9 @@ export class EditProfile {
     maxLength(path.biography, 2000);
   });
 
+
+  // ===== View state =====
+
   protected readonly pending = signal(false);
   protected readonly saveError = signal<string | null>(null);
 
@@ -42,8 +56,9 @@ export class EditProfile {
     return error instanceof HttpErrorResponse && error.status === 404;
   });
 
-  
-  
+
+  // ===== Initialization =====
+
   constructor() {
     effect(() => {
       if (this.profile.hasValue()) {
@@ -59,6 +74,7 @@ export class EditProfile {
   }
 
 
+  // ===== Form submission =====
 
   protected submit(event: Event): void {
     event.preventDefault();

@@ -13,6 +13,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../auth.service';
 import type { ResetPasswordData } from '../auth.model';
 
+// Resets the password using the token from the email link.
 @Component({
   selector: 'app-reset-password',
   imports: [FormField, RouterLink],
@@ -21,11 +22,19 @@ import type { ResetPasswordData } from '../auth.model';
 })
 export class ResetPassword {
 
+  // ===== Dependencies =====
+
   private readonly authService = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
 
+
+  // ===== Reset token =====
+
   protected readonly token =
     this.route.snapshot.queryParamMap.get('token');
+
+
+  // ===== Form data and validation =====
 
   private readonly model = signal<ResetPasswordData>({
     newPassword: '',
@@ -33,7 +42,6 @@ export class ResetPassword {
   });
 
   protected readonly resetForm = form(this.model, (path) => {
-
     required(path.newPassword, {
       message: 'New password is required.',
     });
@@ -51,7 +59,6 @@ export class ResetPassword {
     });
 
     validate(path.newPassword, ({ value }) => {
-
       if (value().length > 0 && value().trim().length === 0) {
         return {
           kind: 'blank',
@@ -70,7 +77,6 @@ export class ResetPassword {
     });
 
     validate(path.confirmPassword, ({ value, valueOf }) => {
-
       if (
         value().length > 0 &&
         value() !== valueOf(path.newPassword)
@@ -85,12 +91,17 @@ export class ResetPassword {
     });
   });
 
+
+  // ===== View state =====
+
   protected readonly pending = signal(false);
   protected readonly reset = signal(false);
   protected readonly saveError = signal<string | null>(null);
 
-  protected submit(event: Event): void {
 
+  // ===== Form submission =====
+
+  protected submit(event: Event): void {
     event.preventDefault();
 
     if (
@@ -109,9 +120,7 @@ export class ResetPassword {
       this.token,
       this.model()
     ).subscribe({
-
       next: () => {
-
         this.pending.set(false);
         this.reset.set(true);
 
@@ -124,7 +133,6 @@ export class ResetPassword {
       },
 
       error: (error: HttpErrorResponse) => {
-
         if (error.status === 400) {
           this.saveError.set(
             error.error?.message || 'Invalid password reset data.'

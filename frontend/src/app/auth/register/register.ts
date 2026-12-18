@@ -12,9 +12,11 @@ import {
 } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { rxResource } from '@angular/core/rxjs-interop';
+
 import { AuthService } from '../auth.service';
 import type { RegisterUserData } from '../auth.model';
 
+// Handles registration and identifier availability checks.
 @Component({
   selector: 'app-register',
   imports: [FormField, RouterLink],
@@ -23,7 +25,12 @@ import type { RegisterUserData } from '../auth.model';
 })
 export class Register {
 
+  // ===== Dependencies =====
+
   private readonly authService = inject(AuthService);
+
+
+  // ===== Form data and validation =====
 
   private readonly model = signal<RegisterUserData>({
     username: '',
@@ -34,16 +41,16 @@ export class Register {
 
   protected readonly registerForm = form(this.model, (path) => {
     required(path.username, { message: 'Username is required.' });
-    maxLength(path.username, 255, { message: 'Username cannot exceed 255 characters.',});
+    maxLength(path.username, 255, { message: 'Username cannot exceed 255 characters.', });
 
     required(path.email, { message: 'Email is required.' });
     email(path.email, { message: 'Invalid email address.' });
-    maxLength(path.email, 255, { message: 'Email cannot exceed 255 characters.',});
+    maxLength(path.email, 255, { message: 'Email cannot exceed 255 characters.', });
 
     required(path.password, { message: 'Password is required.' });
-    minLength(path.password, 7, { message: 'Password must contain at least 7 characters.',});
+    minLength(path.password, 7, { message: 'Password must contain at least 7 characters.', });
 
-    maxLength(path.password, 72, { message: 'Password cannot exceed 72 characters.',});
+    maxLength(path.password, 72, { message: 'Password cannot exceed 72 characters.', });
 
     required(path.confirmPassword, { message: 'Please confirm your password.', });
 
@@ -92,64 +99,68 @@ export class Register {
       return null;
     });
 
-
     validateAsync(path.username, {
-    params: ({ value }) => value().trim(),
+      params: ({ value }) => value().trim(),
 
-    factory: (username) => rxResource({
+      factory: (username) => rxResource({
         params: () => username(),
         stream: ({ params }) =>
-        this.authService.checkIdentifier(params),
-    }),
+          this.authService.checkIdentifier(params),
+      }),
 
-    onSuccess: (exists: boolean) => {
+      onSuccess: (exists: boolean) => {
         if (exists) {
-        return {
+          return {
             kind: 'usernameTaken',
             message: 'Username already exists.',
-        };
+          };
         }
 
         return null;
-    },
+      },
 
-    onError: () => ({
+      onError: () => ({
         kind: 'serverError',
         message: 'Could not verify username.',
-    }),
+      }),
     });
 
     validateAsync(path.email, {
-    params: ({ value }) => value().trim(),
+      params: ({ value }) => value().trim(),
 
-    factory: (emailAddress) => rxResource({
+      factory: (emailAddress) => rxResource({
         params: () => emailAddress(),
         stream: ({ params }) =>
-        this.authService.checkIdentifier(params),
-    }),
+          this.authService.checkIdentifier(params),
+      }),
 
-    onSuccess: (exists: boolean) => {
+      onSuccess: (exists: boolean) => {
         if (exists) {
-        return {
+          return {
             kind: 'emailTaken',
             message: 'Email already exists.',
-        };
+          };
         }
 
         return null;
-    },
+      },
 
-    onError: () => ({
+      onError: () => ({
         kind: 'serverError',
         message: 'Could not verify email.',
-    }),
+      }),
     });
-
   });
+
+
+  // ===== View state =====
 
   protected readonly pending = signal(false);
   protected readonly saveError = signal<string | null>(null);
   protected readonly registered = signal(false);
+
+
+  // ===== Form submission =====
 
   protected submit(event: Event): void {
     event.preventDefault();

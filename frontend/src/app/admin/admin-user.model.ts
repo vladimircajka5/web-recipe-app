@@ -1,3 +1,4 @@
+// Data contracts for user administration.
 export interface AdminUserData {
   id: number;
   username: string;

@@ -10,6 +10,7 @@ import { ResetPassword } from './reset-password/reset-password';
 
 import { authGuard } from './auth.guard';
 
+// Routes for authentication and account management.
 const routes: Routes = [
   {
     path: 'login',

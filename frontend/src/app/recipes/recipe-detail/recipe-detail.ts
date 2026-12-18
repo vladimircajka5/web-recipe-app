@@ -143,7 +143,6 @@ export class RecipeDetail {
   // ===== Delete recipe =====
 
   protected openDeleteDialog(dialog: HTMLDialogElement): void {
-
     if (!this.isOwner()) {
       return;
     }
@@ -153,7 +152,6 @@ export class RecipeDetail {
   }
 
   protected deleteRecipe(dialog: HTMLDialogElement): void {
-
     const user = this.currentUser();
 
     if (!user || !this.isOwner() || this.deleting()) {
@@ -169,16 +167,13 @@ export class RecipeDetail {
         finalize(() => this.deleting.set(false)),
       )
       .subscribe({
-
         next: () => {
-
           dialog.close();
 
           this.router.navigate(['/users', user.id, 'recipes']);
         },
 
         error: (error: HttpErrorResponse) => {
-
           this.deleteError.set(
             error.error?.message || 'Could not delete recipe.'
           );

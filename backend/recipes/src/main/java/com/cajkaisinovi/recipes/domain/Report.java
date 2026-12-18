@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 @Table(name = "reports", uniqueConstraints = {
 	    @UniqueConstraint(
 	        name = "uk_reports_reporter_target",
-	        columnNames = {"reporter_id", "target_type", "target_id"}
+                columnNames = {"reporter_id", "target_type", "target_id", "photo_key"}
 	    )
 	})
 public class Report {
@@ -30,6 +30,9 @@ public class Report {
     @Column(name = "target_id", nullable = false)
     private Long targetId;
 
+    @Column(name = "photo_key", nullable = false, length = 255)
+    private String photoKey;
+
     @NotBlank
     @Column(nullable = false, columnDefinition = "text")
     private String reason;
@@ -48,10 +51,20 @@ public class Report {
     }
 
     public Report(User reporter, ReportTargetType targetType, Long targetId, String reason) {
+        this(reporter, targetType, targetId, reason, "");
+    }
+
+    public Report(
+            User reporter,
+            ReportTargetType targetType,
+            Long targetId,
+            String reason,
+            String photoKey) {
         this.reporter = reporter;
         this.targetType = targetType;
         this.targetId = targetId;
         this.reason = reason;
+        this.photoKey = photoKey;
         this.status = ReportStatus.NEW;
     }
 
@@ -90,5 +103,9 @@ public class Report {
 
     public LocalDateTime getCreatedAt() {
         return createdAt;
+    }
+
+    public String getPhotoKey() {
+        return photoKey;
     }
 }

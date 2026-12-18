@@ -15,9 +15,11 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.net.URI;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Optional;
 
 // Manages recipe photographs, videos and media access
 @Service
@@ -64,6 +66,56 @@ public class RecipeMediaServiceImpl implements IRecipeMediaService {
 
         // OK
         return media;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean hasAdditionalPhoto(Long recipeId, String mediaId) {
+        Recipe recipe = recipeRepository.findById(recipeId).orElse(null);
+
+        if (recipe == null) {
+            return false;
+        }
+
+        String url = buildMediaUrl(recipeId, mediaId);
+        return recipe.getAdditionalPhotoUrls().contains(url);
+    }
+
+    @Override
+    @Transactional
+    public void removeGalleryPhoto(Long recipeId, String mediaId) {
+        Recipe recipe = recipeRepository.findOneById(recipeId).orElse(null);
+
+        if (recipe == null) {
+            return;
+        }
+
+        String url = buildMediaUrl(recipeId, mediaId);
+
+        if (url.equals(recipe.getMainPhotoUrl())) {
+            recipeRepository.removeMainPhoto(recipeId, LocalDateTime.now());
+            return;
+        }
+
+        recipe.getAdditionalPhotoUrls().remove(url);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<String> findGalleryPhotoUrl(Long recipeId, String mediaId) {
+        Recipe recipe = recipeRepository.findById(recipeId).orElse(null);
+
+        if (recipe == null) {
+            return Optional.empty();
+        }
+
+        String url = buildMediaUrl(recipeId, mediaId);
+
+        if (url.equals(recipe.getMainPhotoUrl()) || recipe.getAdditionalPhotoUrls().contains(url)) {
+            return Optional.of(url);
+        }
+
+        return Optional.empty();
     }
 
     // NOT_FOUND if the recipe is missing or does not reference the requested media

@@ -6,6 +6,7 @@ import com.cajkaisinovi.recipes.dto.recipe.SaveRecipeDto;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Optional;
 
 // Manages media associated with recipes and preparation steps
 public interface IRecipeMediaService {
@@ -24,4 +25,10 @@ public interface IRecipeMediaService {
             List<String> retainedPhotoUrls,
             List<String> availablePhotoUrls,
             List<MultipartFile> newPhotos);
+
+    boolean hasAdditionalPhoto(Long recipeId, String mediaId);
+
+    Optional<String> findGalleryPhotoUrl(Long recipeId, String mediaId);
+
+    void removeGalleryPhoto(Long recipeId, String mediaId);
 }

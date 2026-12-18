@@ -9,6 +9,7 @@ import com.cajkaisinovi.recipes.dto.MyReportDto;
 
 import java.util.Optional;
 
+import com.cajkaisinovi.recipes.dto.PageResponseDto;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -16,7 +17,7 @@ public interface IReportService {
 
     Optional<Report> submitRecipeReport(long recipeId, User reporter, String reason);
 
-    Page<MyReportDto> findMyReports(Long reporterId, ReportStatus status, Pageable pageable);
+    PageResponseDto<MyReportDto> findMyReports(Long reporterId, ReportStatus status, Pageable pageable);
     
     WithdrawalResult withdrawReport(long reportId, Long reporterId);
     
@@ -31,6 +32,8 @@ public interface IReportService {
     Optional<AdminReportDto> rejectReport(Long id, String reason);
 
     Optional<AdminReportDto> acceptReport(Long id, boolean removeContent);
+
+    Optional<MyReportDto> findMyReport(Long reportId, Long reporterId);
 
     enum WithdrawalResult {
         WITHDRAWN,

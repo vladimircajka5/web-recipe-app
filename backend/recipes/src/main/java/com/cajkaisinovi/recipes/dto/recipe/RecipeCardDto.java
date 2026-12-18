@@ -1,4 +1,4 @@
-package com.cajkaisinovi.recipes.dto;
+package com.cajkaisinovi.recipes.dto.recipe;
 
 import java.time.LocalDateTime;
 import java.util.List;

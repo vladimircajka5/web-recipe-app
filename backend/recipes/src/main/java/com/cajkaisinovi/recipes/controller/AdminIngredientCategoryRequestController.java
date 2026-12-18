@@ -27,7 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import com.cajkaisinovi.recipes.domain.IngredientCategoryRequestStatus;
-import com.cajkaisinovi.recipes.domain.User;
+import com.cajkaisinovi.recipes.domain.user.User;
 import com.cajkaisinovi.recipes.dto.IngredientCategoryRequestDto;
 import com.cajkaisinovi.recipes.dto.PageResponseDto;
 import com.cajkaisinovi.recipes.dto.SuggestAlternativeCategoryDto;

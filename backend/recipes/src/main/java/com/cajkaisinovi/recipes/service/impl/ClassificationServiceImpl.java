@@ -24,7 +24,7 @@ import com.cajkaisinovi.recipes.repository.IngredientCategoryRepository;
 import com.cajkaisinovi.recipes.repository.MealTypeRepository;
 import com.cajkaisinovi.recipes.service.IClassificationService;
 import com.cajkaisinovi.recipes.exception.ClassificationConflictException;
-import com.cajkaisinovi.recipes.repository.RecipeRepository;
+import com.cajkaisinovi.recipes.repository.recipe.RecipeRepository;
 
 @Service
 public class ClassificationServiceImpl implements IClassificationService {

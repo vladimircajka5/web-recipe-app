@@ -6,7 +6,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 import com.cajkaisinovi.recipes.domain.IngredientCategoryRequestStatus;
-import com.cajkaisinovi.recipes.domain.User;
+import com.cajkaisinovi.recipes.domain.user.User;
 import com.cajkaisinovi.recipes.dto.CreateIngredientCategoryRequestDto;
 import com.cajkaisinovi.recipes.dto.IngredientCategoryRequestDto;
 import com.cajkaisinovi.recipes.dto.SuggestAlternativeCategoryDto;

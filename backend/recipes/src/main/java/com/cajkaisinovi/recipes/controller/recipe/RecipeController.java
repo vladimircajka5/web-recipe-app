@@ -1,4 +1,4 @@
-package com.cajkaisinovi.recipes.controller;
+package com.cajkaisinovi.recipes.controller.recipe;
 
 import com.cajkaisinovi.recipes.domain.user.User;
 import com.cajkaisinovi.recipes.domain.media.MediaFile;

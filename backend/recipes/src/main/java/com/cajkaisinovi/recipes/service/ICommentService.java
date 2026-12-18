@@ -1,6 +1,6 @@
 package com.cajkaisinovi.recipes.service;
 
-import com.cajkaisinovi.recipes.domain.User;
+import com.cajkaisinovi.recipes.domain.user.User;
 import com.cajkaisinovi.recipes.dto.CommentDto;
 import org.springframework.data.domain.Sort;
 

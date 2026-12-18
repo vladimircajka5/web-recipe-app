@@ -1,4 +1,4 @@
-package com.cajkaisinovi.recipes.service.impl;
+package com.cajkaisinovi.recipes.service.recipe.impl;
 
 import com.cajkaisinovi.recipes.domain.*;
 import com.cajkaisinovi.recipes.domain.media.MediaFile;
@@ -14,8 +14,8 @@ import com.cajkaisinovi.recipes.repository.recipe.RecipeIngredientRepository;
 import com.cajkaisinovi.recipes.repository.recipe.RecipeRepository;
 import com.cajkaisinovi.recipes.repository.recipe.RecipeStepRepository;
 import com.cajkaisinovi.recipes.repository.user.UserRepository;
-import com.cajkaisinovi.recipes.service.IRecipeService;
-import com.cajkaisinovi.recipes.service.IMediaService;
+import com.cajkaisinovi.recipes.service.recipe.IRecipeService;
+import com.cajkaisinovi.recipes.service.media.IMediaService;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.multipart.MultipartFile;

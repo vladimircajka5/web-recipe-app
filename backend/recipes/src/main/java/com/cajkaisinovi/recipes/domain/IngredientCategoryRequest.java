@@ -2,6 +2,7 @@ package com.cajkaisinovi.recipes.domain;
 
 import java.time.LocalDateTime;
 
+import com.cajkaisinovi.recipes.domain.user.User;
 import com.cajkaisinovi.recipes.exception.CategoryRequestConflictException;
 
 import jakarta.persistence.Column;

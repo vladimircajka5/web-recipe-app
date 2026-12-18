@@ -1,4 +1,4 @@
-package com.cajkaisinovi.recipes.dto;
+package com.cajkaisinovi.recipes.dto.user;
 
 import com.cajkaisinovi.recipes.domain.user.User;
 import org.springframework.security.core.GrantedAuthority;

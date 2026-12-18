@@ -1,4 +1,4 @@
-package com.cajkaisinovi.recipes.service;
+package com.cajkaisinovi.recipes.service.auth;
 
 import com.cajkaisinovi.recipes.domain.user.User;
 import com.cajkaisinovi.recipes.dto.auth.UserTokenStateDto;

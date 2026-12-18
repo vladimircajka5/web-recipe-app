@@ -1,9 +1,9 @@
-package com.cajkaisinovi.recipes.dto;
+package com.cajkaisinovi.recipes.dto.recipe;
 
 import java.util.List;
 
 import com.cajkaisinovi.recipes.domain.recipe.Recipe;
-import com.cajkaisinovi.recipes.dto.recipe.RecipeCardDto;
+import com.cajkaisinovi.recipes.dto.RatingSummaryDto;
 
 public final class RecipeDetailDto extends RecipeCardDto {
 

@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 import com.cajkaisinovi.recipes.domain.IngredientCategory;
 import com.cajkaisinovi.recipes.domain.IngredientCategoryRequest;
 import com.cajkaisinovi.recipes.domain.IngredientCategoryRequestStatus;
-import com.cajkaisinovi.recipes.domain.User;
+import com.cajkaisinovi.recipes.domain.user.User;
 
 public class IngredientCategoryRequestDto {
 

@@ -1,4 +1,4 @@
-package com.cajkaisinovi.recipes.dto;
+package com.cajkaisinovi.recipes.dto.recipe;
 
 import com.cajkaisinovi.recipes.domain.recipe.PreparationType;
 

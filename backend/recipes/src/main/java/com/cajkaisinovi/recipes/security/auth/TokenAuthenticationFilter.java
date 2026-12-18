@@ -1,6 +1,6 @@
 package com.cajkaisinovi.recipes.security.auth;
 
-import com.cajkaisinovi.recipes.util.TokenUtils;
+import com.cajkaisinovi.recipes.security.jwt.TokenUtils;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;

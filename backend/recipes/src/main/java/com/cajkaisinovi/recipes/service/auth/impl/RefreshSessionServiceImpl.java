@@ -1,11 +1,11 @@
-package com.cajkaisinovi.recipes.service.impl;
+package com.cajkaisinovi.recipes.service.auth.impl;
 
 import com.cajkaisinovi.recipes.domain.user.RefreshSession;
 import com.cajkaisinovi.recipes.domain.user.User;
 import com.cajkaisinovi.recipes.dto.auth.UserTokenStateDto;
 import com.cajkaisinovi.recipes.repository.user.RefreshSessionRepository;
-import com.cajkaisinovi.recipes.service.IRefreshSessionService;
-import com.cajkaisinovi.recipes.util.TokenUtils;
+import com.cajkaisinovi.recipes.service.auth.IRefreshSessionService;
+import com.cajkaisinovi.recipes.security.jwt.TokenUtils;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;

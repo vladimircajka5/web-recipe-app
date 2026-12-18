@@ -1,4 +1,4 @@
-package com.cajkaisinovi.recipes.service.impl;
+package com.cajkaisinovi.recipes.service.user.impl;
 
 import com.cajkaisinovi.recipes.domain.user.Role;
 import com.cajkaisinovi.recipes.domain.user.User;
@@ -11,9 +11,9 @@ import com.cajkaisinovi.recipes.dto.user.UserDto;
 import com.cajkaisinovi.recipes.repository.recipe.RecipeRepository;
 import com.cajkaisinovi.recipes.repository.user.RoleRepository;
 import com.cajkaisinovi.recipes.repository.user.UserRepository;
-import com.cajkaisinovi.recipes.service.IEmailService;
-import com.cajkaisinovi.recipes.service.IUserService;
-import com.cajkaisinovi.recipes.util.AccountTokenUtils;
+import com.cajkaisinovi.recipes.service.auth.IEmailService;
+import com.cajkaisinovi.recipes.service.user.IUserService;
+import com.cajkaisinovi.recipes.security.jwt.AccountTokenUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;

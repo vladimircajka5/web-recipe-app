@@ -13,8 +13,11 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/recipes/{recipeId}/comments")
@@ -40,10 +43,7 @@ public class CommentController {
             @PathVariable("recipeId") long recipeId,
             @Valid @RequestBody CreateCommentDto dto,
             @AuthenticationPrincipal User author) {
-
-        return commentService.createComment(recipeId, author, dto.text())
-                .map(comment -> new ResponseEntity<CommentDto>(comment, HttpStatus.CREATED))
-                .orElseGet(() -> new ResponseEntity<CommentDto>(HttpStatus.NOT_FOUND));
+        return createdComment(commentService.createComment(recipeId, author, dto.text(), List.of()));
     }
 
     @PostMapping(
@@ -56,9 +56,7 @@ public class CommentController {
             @PathVariable("commentId") Long commentId,
             @Valid @RequestBody CreateCommentDto dto,
             @AuthenticationPrincipal User author) {
-        return commentService.createReply(recipeId, commentId, author, dto.text())
-                .map(reply -> new ResponseEntity<>(reply, HttpStatus.CREATED))
-                .orElseGet(() -> new ResponseEntity<>(HttpStatus.NOT_FOUND));
+        return createdComment(commentService.createReply(recipeId, commentId, author, dto.text(), List.of()));
     }
 
     @PutMapping(
@@ -85,5 +83,41 @@ public class CommentController {
 
         boolean deleted = commentService.deleteComment(recipeId, commentId, currentUser);
         return new ResponseEntity<>(deleted ? HttpStatus.NO_CONTENT : HttpStatus.NOT_FOUND);
+    }
+
+    @PostMapping(
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    public ResponseEntity<CommentDto> createCommentWithPhotos(
+            @PathVariable("recipeId") Long recipeId,
+            @Valid @RequestPart("comment") CreateCommentDto dto,
+            @RequestPart(value = "photos", required = false) List<MultipartFile> photos,
+            @AuthenticationPrincipal User author) {
+        return createdComment(commentService.createComment(recipeId, author, dto.text(), photos));
+    }
+
+    @PostMapping(
+            value = "/{commentId}/replies",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    public ResponseEntity<CommentDto> createReplyWithPhotos(
+            @PathVariable("recipeId") Long recipeId,
+            @PathVariable("commentId") Long commentId,
+            @Valid @RequestPart("comment") CreateCommentDto dto,
+            @RequestPart(value = "photos", required = false) List<MultipartFile> photos,
+            @AuthenticationPrincipal User author) {
+        return createdComment(commentService.createReply(recipeId, commentId, author, dto.text(), photos));
+    }
+
+    private ResponseEntity<CommentDto> createdComment(Optional<CommentDto> result) {
+        return result.map(comment -> new ResponseEntity<>(comment, HttpStatus.CREATED))
+                .orElseGet(() -> new ResponseEntity<>(HttpStatus.NOT_FOUND));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidComment(IllegalArgumentException exception) {
+        return new ResponseEntity<>(Map.of("message", exception.getMessage()), HttpStatus.BAD_REQUEST);
     }
 }

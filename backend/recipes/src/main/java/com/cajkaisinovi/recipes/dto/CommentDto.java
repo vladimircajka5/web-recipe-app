@@ -3,6 +3,7 @@ package com.cajkaisinovi.recipes.dto;
 import com.cajkaisinovi.recipes.domain.Comment;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 public record CommentDto(
         Long id,
@@ -10,7 +11,8 @@ public record CommentDto(
         String authorUsername,
         String text,
         LocalDateTime createdAt,
-        Long parentId
+        Long parentId,
+        List<String> photoIds
 ) {
     public CommentDto(Comment comment) {
         this(
@@ -19,7 +21,8 @@ public record CommentDto(
                 comment.getAuthor().getUsername(),
                 comment.getText(),
                 comment.getCreatedAt(),
-                comment.getParent() == null ? null : comment.getParent().getId()
+                comment.getParent() == null ? null : comment.getParent().getId(),
+                List.copyOf(comment.getPhotoIds())
         );
     }
 }

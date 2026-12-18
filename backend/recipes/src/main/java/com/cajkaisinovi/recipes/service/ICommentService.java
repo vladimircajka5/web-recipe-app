@@ -3,6 +3,7 @@ package com.cajkaisinovi.recipes.service;
 import com.cajkaisinovi.recipes.domain.user.User;
 import com.cajkaisinovi.recipes.dto.CommentDto;
 import org.springframework.data.domain.Sort;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Optional;
@@ -15,7 +16,9 @@ public interface ICommentService {
 
     Optional<List<CommentDto>> findRecipeComments(Long recipeId, Sort.Direction direction);
 
-    Optional<CommentDto> createComment(Long recipeId, User author, String text);
+    Optional<CommentDto> createComment(
+            Long recipeId, User author, String text, List<MultipartFile> photos);
 
-    Optional<CommentDto> createReply(Long recipeId, Long parentCommentId, User author, String text);
+    Optional<CommentDto> createReply(
+            Long recipeId, Long parentCommentId, User author, String text, List<MultipartFile> photos);
 }

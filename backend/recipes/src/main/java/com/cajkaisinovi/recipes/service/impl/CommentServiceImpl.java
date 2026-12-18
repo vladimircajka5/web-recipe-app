@@ -6,7 +6,8 @@ import com.cajkaisinovi.recipes.dto.CommentDto;
 import com.cajkaisinovi.recipes.repository.CommentRepository;
 import com.cajkaisinovi.recipes.repository.recipe.RecipeRepository;
 import com.cajkaisinovi.recipes.service.ICommentService;
-
+import com.cajkaisinovi.recipes.service.media.IMediaService;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.access.AccessDeniedException;
@@ -25,6 +26,9 @@ public class CommentServiceImpl implements ICommentService {
 	@Autowired
     private RecipeRepository recipeRepository;
 
+    @Autowired
+    private IMediaService mediaService;
+
     @Override
     public Optional<List<CommentDto>> findRecipeComments(
             Long recipeId, Sort.Direction direction) {
@@ -42,12 +46,30 @@ public class CommentServiceImpl implements ICommentService {
     }
 
     @Override
-    public Optional<CommentDto> createComment(Long recipeId, User author, String text) {
+    @Transactional
+    public Optional<CommentDto> createComment(
+            Long recipeId, User author, String text, List<MultipartFile> photos) {
         return recipeRepository.findById(recipeId)
-                .map(recipe -> {
-                    Comment comment = new Comment(recipe, author, text.strip());
-                    return new CommentDto(commentRepository.save(comment));
-                });
+                .map(recipe -> saveComment(new Comment(recipe, author, text.strip()), photos));
+    }
+
+    @Override
+    @Transactional
+    public Optional<CommentDto> createReply(
+            Long recipeId, Long parentCommentId, User author, String text, List<MultipartFile> photos) {
+        return commentRepository
+                .findByIdAndRecipe_IdAndRecipe_RemovedAtIsNull(parentCommentId, recipeId)
+                .map(parent -> saveComment(new Comment(parent, author, text.strip()), photos));
+    }
+
+    private CommentDto saveComment(Comment comment, List<MultipartFile> photos) {
+        if (photos != null) {
+            for (MultipartFile photo : photos) {
+                comment.getPhotoIds().add(mediaService.storeImage(photo));
+            }
+        }
+
+        return new CommentDto(commentRepository.save(comment));
     }
 
 
@@ -83,17 +105,6 @@ public class CommentServiceImpl implements ICommentService {
                         throw new AccessDeniedException("You can only modify your own comments.");
                     }
                     return comment;
-                });
-    }
-
-    @Override
-    @Transactional
-    public Optional<CommentDto> createReply(Long recipeId, Long parentCommentId, User author, String text) {
-        return commentRepository
-                .findByIdAndRecipe_IdAndRecipe_RemovedAtIsNull(parentCommentId, recipeId)
-                .map(parent -> {
-                    Comment reply = new Comment(parent, author, text.strip());
-                    return new CommentDto(commentRepository.save(reply));
                 });
     }
 }

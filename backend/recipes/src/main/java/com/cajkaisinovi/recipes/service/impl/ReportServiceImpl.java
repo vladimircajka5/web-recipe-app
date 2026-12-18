@@ -1,5 +1,6 @@
 package com.cajkaisinovi.recipes.service.impl;
 
+import com.cajkaisinovi.recipes.domain.NotificationType;
 import com.cajkaisinovi.recipes.domain.recipe.Recipe;
 import com.cajkaisinovi.recipes.domain.Report;
 import com.cajkaisinovi.recipes.domain.ReportStatus;
@@ -11,6 +12,7 @@ import com.cajkaisinovi.recipes.exception.ReportDecisionConflictException;
 import com.cajkaisinovi.recipes.repository.CommentRepository;
 import com.cajkaisinovi.recipes.repository.recipe.RecipeRepository;
 import com.cajkaisinovi.recipes.repository.ReportRepository;
+import com.cajkaisinovi.recipes.service.INotificationService;
 import com.cajkaisinovi.recipes.service.IReportService;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,6 +40,9 @@ public class ReportServiceImpl implements IReportService {
 	
 	@Autowired
 	private CommentRepository commentRepository;
+
+    @Autowired
+    private INotificationService notificationService;
 
 	@Override
 	public Optional<Report> submitRecipeReport(long recipeId, User reporter, String reason) {
@@ -210,7 +215,10 @@ public class ReportServiceImpl implements IReportService {
         );
 
         if (updated == 1) {
-            return reportRepository.findById(id);
+            return reportRepository.findById(id).map(report -> {
+                notifyReporterOfDecision(report, status);
+                return report;
+            });
         }
 
         if (reportRepository.existsById(id)) {
@@ -220,6 +228,27 @@ public class ReportServiceImpl implements IReportService {
         }
 
         return Optional.empty();
+    }
+
+    private void notifyReporterOfDecision(Report report, ReportStatus status) {
+        Long reportId = report.getId();
+        Long reporterId = report.getReporter().getId();
+        boolean accepted = status == ReportStatus.ACCEPTED;
+
+        String title = accepted ? "Report accepted" : "Report rejected";
+        String message = "Your report #" + reportId
+                + (accepted ? " was accepted." : " was rejected.");
+        String targetUrl = "/users/" + reporterId + "/reports?reportId=" + reportId;
+        String eventKey = "report:" + reportId + ":decision";
+
+        notificationService.createNotificationInCurrentTransaction(
+                reporterId,
+                NotificationType.REPORT_DECIDED,
+                title,
+                message,
+                targetUrl,
+                eventKey
+        );
     }
 
     private void removeReportedContent(Report report) {

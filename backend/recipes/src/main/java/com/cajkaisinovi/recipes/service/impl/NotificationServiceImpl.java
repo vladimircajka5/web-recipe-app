@@ -41,6 +41,30 @@ public class NotificationServiceImpl implements INotificationService {
             String targetUrl,
             String eventKey) {
 
+        return persistNotification(recipientId, type, title, message, targetUrl, eventKey);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public NotificationDto createNotificationInCurrentTransaction(
+            Long recipientId,
+            NotificationType type,
+            String title,
+            String message,
+            String targetUrl,
+            String eventKey) {
+
+        return persistNotification(recipientId, type, title, message, targetUrl, eventKey);
+    }
+
+    private NotificationDto persistNotification(
+            Long recipientId,
+            NotificationType type,
+            String title,
+            String message,
+            String targetUrl,
+            String eventKey) {
+
         if (recipientId == null || recipientId <= 0) {
             throw new IllegalArgumentException("A valid recipient ID is required.");
         }

@@ -5,10 +5,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
-public interface RecipeIngredientRepository
-        extends JpaRepository<RecipeIngredient, Long> {
+// Database access for ingredients belonging to a recipe
+public interface RecipeIngredientRepository extends JpaRepository<RecipeIngredient, Long> {
 
-    List<RecipeIngredient> findByRecipeIdOrderByPositionAsc(
-            Long recipeId
-    );
+    List<RecipeIngredient> findByRecipeIdOrderByPositionAsc(Long recipeId);
 }

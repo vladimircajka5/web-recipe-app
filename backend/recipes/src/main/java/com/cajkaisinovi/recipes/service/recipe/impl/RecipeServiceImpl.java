@@ -17,6 +17,7 @@ import com.cajkaisinovi.recipes.service.recipe.IRecipeMediaService;
 import com.cajkaisinovi.recipes.service.recipe.IRecipeService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -24,6 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +35,11 @@ import java.util.Optional;
 // Handles recipe retrieval, saving and ratings
 @Service
 public class RecipeServiceImpl implements IRecipeService {
+
+    // ===== Constants =====
+
+    private static final List<Integer> PAGE_SIZES = List.of(6, 12, 21);
+
 
     // ===== Dependencies =====
 
@@ -75,15 +82,15 @@ public class RecipeServiceImpl implements IRecipeService {
     @Override
     @Transactional(readOnly = true)
     public RecipeDetailDto findById(Long recipeId) {
-        Optional<Recipe> found = recipeRepository.findById(recipeId);
+        Recipe recipe = recipeRepository.findById(recipeId).orElse(null);
 
         // NOT_FOUND
-        if (found.isEmpty()) {
+        if (recipe == null) {
             return null;
         }
 
         // OK
-        return toDetailDto(found.get());
+        return toDetailDto(recipe);
     }
 
     @Override
@@ -108,40 +115,61 @@ public class RecipeServiceImpl implements IRecipeService {
     // ===== Recipe discovery =====
 
     @Override
-    public Page<RecipeCardDto> getAll(Pageable pageable) {
-        Pageable sortedPage = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by("id"));
+    @Transactional(readOnly = true)
+    public PageResponseDto<RecipeCardDto> getRecipes(String sort, int page, int size, List<Long> ingredientIds) {
+        validatePage(page, size);
+
+        Pageable pageable = PageRequest.of(page, size);
+        Page<Recipe> recipes = findRecipePage(sort, pageable, ingredientIds);
 
         // OK
-        return recipeRepository.findAll(sortedPage).map(this::toCardDto);
+        return toRecipePageDto(recipes);
     }
 
-    @Override
-    public Page<RecipeCardDto> getNewest(Pageable pageable) {
-        Sort newestFirst = Sort.by(Sort.Direction.DESC, "creationDate", "id");
-
-        Pageable sortedPage = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), newestFirst);
-
-        // OK
-        return recipeRepository.findAll(sortedPage).map(this::toCardDto);
+    // BAD_REQUEST if the page number or size is invalid
+    private void validatePage(int page, int size) {
+        if (!PAGE_SIZES.contains(size) || page < 0 || page > Integer.MAX_VALUE / size) {
+            throw new IllegalArgumentException("Invalid page number or size.");
+        }
     }
 
-    @Override
-    public Page<RecipeCardDto> getPopular(Pageable pageable) {
-        LocalDateTime now = LocalDateTime.now();
-
-        // OK
-        return recipeRepository.findPopularRecipes(now.minusMonths(1), now, pageable).map(this::toCardDto);
-    }
-
-    @Override
-    public Page<RecipeCardDto> getRecipesICanPrepare(List<Long> ingredientIds, Pageable pageable) {
-        // OK: no available ingredients means an empty result
-        if (ingredientIds == null || ingredientIds.isEmpty()) {
-            return Page.empty(pageable);
+    // BAD_REQUEST if the requested sort or ingredient identifiers are invalid
+    private Page<Recipe> findRecipePage(String sort, Pageable pageable, List<Long> ingredientIds) {
+        if (sort == null) {
+            Pageable sorted = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by("id"));
+            return recipeRepository.findAll(sorted);
         }
 
-        // OK
-        return recipeRepository.findRecipesICanPrepare(ingredientIds, pageable).map(this::toCardDto);
+        if (sort.equals("newest")) {
+            Sort newestFirst = Sort.by(Sort.Direction.DESC, "creationDate", "id");
+            Pageable sorted = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), newestFirst);
+            return recipeRepository.findAll(sorted);
+        }
+
+        if (sort.equals("popular")) {
+            LocalDateTime now = LocalDateTime.now();
+            return recipeRepository.findPopularRecipes(now.minusMonths(1), now, pageable);
+        }
+
+        if (sort.equals("can-prepare")) {
+            if (ingredientIds == null || ingredientIds.isEmpty()) {
+                return Page.empty(pageable);
+            }
+
+            validateIngredientIds(ingredientIds);
+            return recipeRepository.findRecipesICanPrepare(ingredientIds, pageable);
+        }
+
+        throw new IllegalArgumentException("Invalid recipe sort.");
+    }
+
+    // BAD_REQUEST if an ingredient identifier is invalid
+    private void validateIngredientIds(List<Long> ingredientIds) {
+        for (Long id : ingredientIds) {
+            if (id == null || id <= 0) {
+                throw new IllegalArgumentException("Invalid ingredient identifier.");
+            }
+        }
     }
 
 
@@ -149,22 +177,19 @@ public class RecipeServiceImpl implements IRecipeService {
 
     @Override
     @Transactional
-    public RecipeDetailDto createRecipe(CreateRecipeDto dto, Long authorId) {
-        // CREATED
-        return createRecipe(dto, authorId, null, List.of(), null, List.of());
-    }
-
-    @Override
-    @Transactional
     public RecipeDetailDto createRecipe(
-            CreateRecipeDto dto,
+            SaveRecipeDto dto,
             Long authorId,
             MultipartFile mainPhoto,
             List<MultipartFile> additionalPhotos,
             MultipartFile video,
             List<MultipartFile> stepPhotos) {
+        User author = userRepository.findById(authorId).orElse(null);
+
         // NOT_FOUND
-        User author = userRepository.findById(authorId).orElseThrow(() -> new NoSuchElementException("Author not found."));
+        if (author == null) {
+            throw new NoSuchElementException("Author not found.");
+        }
 
         Recipe recipe = new Recipe();
 
@@ -181,7 +206,7 @@ public class RecipeServiceImpl implements IRecipeService {
     public RecipeDetailDto updateRecipe(
             Long recipeId,
             Long authorId,
-            CreateRecipeDto dto,
+            SaveRecipeDto dto,
             MultipartFile mainPhoto,
             List<MultipartFile> additionalPhotos,
             MultipartFile video,
@@ -203,7 +228,11 @@ public class RecipeServiceImpl implements IRecipeService {
 
     // NOT_FOUND if the recipe is missing; FORBIDDEN if it belongs to another user
     private Recipe findOwnedRecipe(Long recipeId, Long authorId) {
-        Recipe recipe = recipeRepository.findOneById(recipeId).orElseThrow(() -> new NoSuchElementException("Recipe not found."));
+        Recipe recipe = recipeRepository.findOneById(recipeId).orElse(null);
+
+        if (recipe == null) {
+            throw new NoSuchElementException("Recipe not found.");
+        }
 
         if (!recipe.getAuthor().getId().equals(authorId)) {
             throw new SecurityException("You do not own this recipe.");
@@ -215,29 +244,12 @@ public class RecipeServiceImpl implements IRecipeService {
     // NOT_FOUND for missing referenced entities; BAD_REQUEST for invalid recipe data
     private RecipeDetailDto saveRecipe(
             Recipe recipe,
-            CreateRecipeDto dto,
+            SaveRecipeDto dto,
             MultipartFile mainPhoto,
             List<MultipartFile> additionalPhotos,
             MultipartFile video,
             List<MultipartFile> stepPhotos) {
-        MealType mealType = mealTypeRepository.findById(dto.getMealTypeId())
-                .orElseThrow(() -> new NoSuchElementException("Meal type not found."));
-
-        DishType dishType = dishTypeRepository.findById(dto.getDishTypeId())
-                .orElseThrow(() -> new NoSuchElementException("Dish type not found."));
-
-        DietaryType dietaryType = dietaryTypeRepository.findById(dto.getDietaryTypeId())
-                .orElseThrow(() -> new NoSuchElementException("Dietary type not found."));
-
-        recipe.setName(dto.getName().trim());
-        recipe.setDescription(dto.getDescription().trim());
-        recipe.setMealType(mealType);
-        recipe.setDishType(dishType);
-        recipe.setDietaryType(dietaryType);
-        recipe.setServings(dto.getServings());
-        recipe.setPreparationTime(dto.getPreparationTime());
-        recipe.setOrigin(dto.getOrigin());
-        recipe.setOriginStory(dto.getOriginStory());
+        applyRecipeData(recipe, dto);
 
         Recipe saved = recipeRepository.saveAndFlush(recipe);
 
@@ -252,11 +264,42 @@ public class RecipeServiceImpl implements IRecipeService {
         return toDetailDto(saved);
     }
 
+    // NOT_FOUND if a referenced classification does not exist
+    private void applyRecipeData(Recipe recipe, SaveRecipeDto dto) {
+        MealType mealType = mealTypeRepository.findById(dto.getMealTypeId()).orElse(null);
+
+        if (mealType == null) {
+            throw new NoSuchElementException("Meal type not found.");
+        }
+
+        DishType dishType = dishTypeRepository.findById(dto.getDishTypeId()).orElse(null);
+
+        if (dishType == null) {
+            throw new NoSuchElementException("Dish type not found.");
+        }
+
+        DietaryType dietaryType = dietaryTypeRepository.findById(dto.getDietaryTypeId()).orElse(null);
+
+        if (dietaryType == null) {
+            throw new NoSuchElementException("Dietary type not found.");
+        }
+
+        recipe.setName(dto.getName().trim());
+        recipe.setDescription(dto.getDescription().trim());
+        recipe.setMealType(mealType);
+        recipe.setDishType(dishType);
+        recipe.setDietaryType(dietaryType);
+        recipe.setServings(dto.getServings());
+        recipe.setPreparationTime(dto.getPreparationTime());
+        recipe.setOrigin(dto.getOrigin());
+        recipe.setOriginStory(dto.getOriginStory());
+    }
+
 
     // ===== Ingredients =====
 
     // NOT_FOUND for missing ingredients or units; BAD_REQUEST for invalid quantities or units
-    private void saveIngredients(Recipe recipe, List<CreateRecipeIngredientDto> entries) {
+    private void saveIngredients(Recipe recipe, List<SaveRecipeIngredientDto> entries) {
         List<RecipeIngredient> oldIngredients = recipeIngredientRepository.findByRecipeIdOrderByPositionAsc(recipe.getId());
 
         recipeIngredientRepository.deleteAll(oldIngredients);
@@ -266,42 +309,57 @@ public class RecipeServiceImpl implements IRecipeService {
 
         int position = 1;
 
-        for (CreateRecipeIngredientDto entry : entries) {
-            Ingredient ingredient = ingredientRepository.findById(entry.getIngredientId())
-                    .orElseThrow(() -> new NoSuchElementException("Ingredient not found."));
-
-            Double quantity = entry.getQuantity();
-
-            if (quantity != null) {
-                if (!Double.isFinite(quantity) || quantity <= 0) {
-                    throw new IllegalArgumentException("Ingredient quantity must be positive.");
-                }
-
-                if (entry.getUnitId() == null) {
-                    throw new IllegalArgumentException("A measurement unit is required when quantity is specified.");
-                }
-            }
-
-            MeasurementUnit unit = null;
-
-            if (entry.getUnitId() != null) {
-                unit = measurementUnitRepository.findById(entry.getUnitId())
-                        .orElseThrow(() -> new NoSuchElementException("Measurement unit not found."));
-            }
-
-            ingredients.add(new RecipeIngredient(recipe, ingredient, quantity, unit, position));
-
+        for (SaveRecipeIngredientDto entry : entries) {
+            ingredients.add(toRecipeIngredient(recipe, entry, position));
             position++;
         }
 
         recipeIngredientRepository.saveAllAndFlush(ingredients);
     }
 
+    // NOT_FOUND for a missing ingredient or unit; BAD_REQUEST for an invalid quantity
+    private RecipeIngredient toRecipeIngredient(Recipe recipe, SaveRecipeIngredientDto entry, int position) {
+        Ingredient ingredient = ingredientRepository.findById(entry.getIngredientId()).orElse(null);
+
+        if (ingredient == null) {
+            throw new NoSuchElementException("Ingredient not found.");
+        }
+
+        validateIngredientQuantity(entry.getQuantity(), entry.getUnitId());
+
+        MeasurementUnit unit = null;
+
+        if (entry.getUnitId() != null) {
+            unit = measurementUnitRepository.findById(entry.getUnitId()).orElse(null);
+
+            if (unit == null) {
+                throw new NoSuchElementException("Measurement unit not found.");
+            }
+        }
+
+        return new RecipeIngredient(recipe, ingredient, entry.getQuantity(), unit, position);
+    }
+
+    // BAD_REQUEST if a specified quantity is invalid or has no measurement unit
+    private void validateIngredientQuantity(Double quantity, Long unitId) {
+        if (quantity == null) {
+            return;
+        }
+
+        if (!Double.isFinite(quantity) || quantity <= 0) {
+            throw new IllegalArgumentException("Ingredient quantity must be positive.");
+        }
+
+        if (unitId == null) {
+            throw new IllegalArgumentException("A measurement unit is required when quantity is specified.");
+        }
+    }
+
 
     // ===== Preparation steps =====
 
     // BAD_REQUEST if step data or its photographs are invalid
-    private void saveSteps(Recipe recipe, List<CreateRecipeStepDto> entries, List<MultipartFile> photos) {
+    private void saveSteps(Recipe recipe, List<SaveRecipeStepDto> entries, List<MultipartFile> photos) {
         if (photos == null) {
             photos = List.of();
         }
@@ -322,21 +380,8 @@ public class RecipeServiceImpl implements IRecipeService {
         int position = 1;
         int photoIndex = 0;
 
-        for (CreateRecipeStepDto entry : entries) {
-            PreparationType type = entry.getPreparationType();
-            Integer duration = entry.getDuration();
-
-            if (type == null) {
-                throw new IllegalArgumentException("Preparation type is required.");
-            }
-
-            if (duration == null && type != PreparationType.NO_HEAT && type != PreparationType.OTHER) {
-                throw new IllegalArgumentException("Duration is required for this preparation type.");
-            }
-
-            if (duration != null && duration <= 0) {
-                throw new IllegalArgumentException("Step duration must be positive.");
-            }
+        for (SaveRecipeStepDto entry : entries) {
+            validateStep(entry);
 
             int photoCount = entry.getPhotoCount();
 
@@ -344,7 +389,8 @@ public class RecipeServiceImpl implements IRecipeService {
                 throw new IllegalArgumentException("Invalid number of step photographs.");
             }
 
-            RecipeStep step = new RecipeStep(recipe, entry.getTitle(), entry.getDescription(), type, duration, position);
+            RecipeStep step = new RecipeStep(
+                    recipe, entry.getTitle(), entry.getDescription(), entry.getPreparationType(), entry.getDuration(), position);
 
             List<MultipartFile> stepPhotos = photos.subList(photoIndex, photoIndex + photoCount);
             List<String> photoUrls = recipeMediaService.prepareStepPhotos(
@@ -364,14 +410,32 @@ public class RecipeServiceImpl implements IRecipeService {
         recipeStepRepository.saveAllAndFlush(steps);
     }
 
+    // BAD_REQUEST if the preparation type or duration is invalid
+    private void validateStep(SaveRecipeStepDto entry) {
+        PreparationType type = entry.getPreparationType();
+        Integer duration = entry.getDuration();
+
+        if (type == null) {
+            throw new IllegalArgumentException("Preparation type is required.");
+        }
+
+        if (duration == null && type != PreparationType.NO_HEAT && type != PreparationType.OTHER) {
+            throw new IllegalArgumentException("Duration is required for this preparation type.");
+        }
+
+        if (duration != null && duration <= 0) {
+            throw new IllegalArgumentException("Step duration must be positive.");
+        }
+    }
+
 
     // ===== Recipe ratings =====
 
     @Override
     @Transactional
-    public boolean rateRecipe(Long recipeId, Long userId, int value) {
+    public boolean rateRecipe(Long recipeId, Long userId, BigDecimal value) {
         // NO_CONTENT if saved; NOT_FOUND otherwise
-        return ratingRepository.saveRating(recipeId, userId, value, LocalDateTime.now()) == 1;
+        return ratingRepository.saveRating(recipeId, userId, value.intValueExact(), LocalDateTime.now()) == 1;
     }
 
     @Override
@@ -381,7 +445,12 @@ public class RecipeServiceImpl implements IRecipeService {
             return Optional.empty();
         }
 
-        Integer value = ratingRepository.findByRecipe_IdAndUser_Id(recipeId, userId).map(Rating::getValue).orElse(null);
+        Rating rating = ratingRepository.findByRecipe_IdAndUser_Id(recipeId, userId).orElse(null);
+        Integer value = null;
+
+        if (rating != null) {
+            value = rating.getValue();
+        }
 
         // OK
         return Optional.of(new MyRecipeRatingDto(value));
@@ -389,6 +458,18 @@ public class RecipeServiceImpl implements IRecipeService {
 
 
     // ===== DTO mapping =====
+
+    private PageResponseDto<RecipeCardDto> toRecipePageDto(Page<Recipe> recipes) {
+        List<RecipeCardDto> content = new ArrayList<>();
+
+        for (Recipe recipe : recipes.getContent()) {
+            content.add(toCardDto(recipe));
+        }
+
+        Page<RecipeCardDto> result = new PageImpl<>(content, recipes.getPageable(), recipes.getTotalElements());
+
+        return new PageResponseDto<>(result);
+    }
 
     private RecipeCardDto toCardDto(Recipe recipe) {
         RatingSummaryDto summary = ratingRepository.findSummaryByRecipeId(recipe.getId());

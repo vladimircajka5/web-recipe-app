@@ -3,7 +3,7 @@ package com.cajkaisinovi.recipes.service.recipe.impl;
 import com.cajkaisinovi.recipes.domain.media.MediaFile;
 import com.cajkaisinovi.recipes.domain.recipe.Recipe;
 import com.cajkaisinovi.recipes.domain.recipe.RecipeStep;
-import com.cajkaisinovi.recipes.dto.recipe.CreateRecipeDto;
+import com.cajkaisinovi.recipes.dto.recipe.SaveRecipeDto;
 import com.cajkaisinovi.recipes.repository.recipe.RecipeRepository;
 import com.cajkaisinovi.recipes.repository.recipe.RecipeStepRepository;
 import com.cajkaisinovi.recipes.service.media.IMediaService;
@@ -97,7 +97,7 @@ public class RecipeMediaServiceImpl implements IRecipeMediaService {
     @Override
     public void applyMedia(
             Recipe recipe,
-            CreateRecipeDto dto,
+            SaveRecipeDto dto,
             MultipartFile mainPhoto,
             List<MultipartFile> additionalPhotos,
             MultipartFile video) {

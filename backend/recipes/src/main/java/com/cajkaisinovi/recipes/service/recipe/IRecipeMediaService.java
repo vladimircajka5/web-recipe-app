@@ -2,7 +2,7 @@ package com.cajkaisinovi.recipes.service.recipe;
 
 import com.cajkaisinovi.recipes.domain.media.MediaFile;
 import com.cajkaisinovi.recipes.domain.recipe.Recipe;
-import com.cajkaisinovi.recipes.dto.recipe.CreateRecipeDto;
+import com.cajkaisinovi.recipes.dto.recipe.SaveRecipeDto;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
@@ -14,7 +14,7 @@ public interface IRecipeMediaService {
 
     void applyMedia(
             Recipe recipe,
-            CreateRecipeDto dto,
+            SaveRecipeDto dto,
             MultipartFile mainPhoto,
             List<MultipartFile> additionalPhotos,
             MultipartFile video);

@@ -1,13 +1,13 @@
 package com.cajkaisinovi.recipes.service.recipe;
 
 import com.cajkaisinovi.recipes.dto.MyRecipeRatingDto;
-import com.cajkaisinovi.recipes.dto.recipe.CreateRecipeDto;
+import com.cajkaisinovi.recipes.dto.PageResponseDto;
 import com.cajkaisinovi.recipes.dto.recipe.RecipeCardDto;
 import com.cajkaisinovi.recipes.dto.recipe.RecipeDetailDto;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import com.cajkaisinovi.recipes.dto.recipe.SaveRecipeDto;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -23,21 +23,13 @@ public interface IRecipeService {
 
     // ===== Recipe discovery =====
 
-    Page<RecipeCardDto> getAll(Pageable pageable);
-
-    Page<RecipeCardDto> getNewest(Pageable pageable);
-
-    Page<RecipeCardDto> getPopular(Pageable pageable);
-
-    Page<RecipeCardDto> getRecipesICanPrepare(List<Long> ingredientIds, Pageable pageable);
+    PageResponseDto<RecipeCardDto> getRecipes(String sort, int page, int size, List<Long> ingredientIds);
 
 
     // ===== Recipe creation and modification =====
 
-    RecipeDetailDto createRecipe(CreateRecipeDto dto, Long authorId);
-
     RecipeDetailDto createRecipe(
-            CreateRecipeDto dto,
+            SaveRecipeDto dto,
             Long authorId,
             MultipartFile mainPhoto,
             List<MultipartFile> additionalPhotos,
@@ -47,7 +39,7 @@ public interface IRecipeService {
     RecipeDetailDto updateRecipe(
             Long recipeId,
             Long authorId,
-            CreateRecipeDto dto,
+            SaveRecipeDto dto,
             MultipartFile mainPhoto,
             List<MultipartFile> additionalPhotos,
             MultipartFile video,
@@ -58,7 +50,7 @@ public interface IRecipeService {
 
     // ===== Recipe ratings =====
 
-    boolean rateRecipe(Long recipeId, Long userId, int value);
+    boolean rateRecipe(Long recipeId, Long userId, BigDecimal value);
 
     Optional<MyRecipeRatingDto> findMyRating(Long recipeId, Long userId);
 }

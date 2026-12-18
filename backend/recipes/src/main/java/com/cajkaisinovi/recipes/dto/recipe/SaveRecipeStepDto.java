@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 // Preparation step data included in a recipe creation or update request
-public class CreateRecipeStepDto {
+public class SaveRecipeStepDto {
 
     // ===== Attributes =====
 

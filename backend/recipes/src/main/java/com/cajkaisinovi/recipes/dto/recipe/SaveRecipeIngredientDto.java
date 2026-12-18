@@ -4,7 +4,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
 // Ingredient data included in a recipe creation or update request
-public class CreateRecipeIngredientDto {
+public class SaveRecipeIngredientDto {
 
     // ===== Attributes =====
 

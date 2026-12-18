@@ -39,13 +39,15 @@
             } @else {
               {{ name }} <span>(removed)</span>
             }
+          } @else if (report.targetType === 'COMMENT') {
+            Comment #{{ report.targetId }} (unavailable)
           } @else {
             Recipe unavailable
           }
 
           @if (report.targetType === 'PHOTO') {
             <span>&nbsp;- Main Photo</span>
-          } @else if (report.targetType === 'COMMENT') {
+          } @else if (report.targetType === 'COMMENT' && report.targetName) {
             <span>&nbsp;- Comment #{{ report.targetId }}</span>
           }
         </h2>

@@ -105,3 +105,57 @@
     />
   }
 </section>
+
+<dialog
+  #reportDialog
+  class="my-report-dialog"
+  aria-labelledby="my-report-dialog-title"
+  (close)="closeReportDetails()"
+>
+  <h2 id="my-report-dialog-title">Report details</h2>
+
+  @if (reportDetails.isLoading()) {
+    <p role="status">Loading report…</p>
+  } @else if (reportDetails.error()) {
+    <p role="alert">Could not load this report.</p>
+  } @else if (reportDetails.hasValue()) {
+    @let report = reportDetails.value();
+
+    <dl class="report-detail-meta">
+      <div>
+        <dt>Report</dt>
+        <dd>#{{ report.id }}</dd>
+      </div>
+      <div>
+        <dt>Status</dt>
+        <dd>{{ report.status | titlecase }}</dd>
+      </div>
+      <div>
+        <dt>Submitted</dt>
+        <dd>{{ report.createdAt | date: 'medium' }}</dd>
+      </div>
+    </dl>
+
+    <p>
+      <strong>Reported content</strong><br />
+      {{ report.targetName ?? 'Content unavailable' }}
+      · {{ report.targetType | titlecase }}
+    </p>
+
+    <p class="reported-comment-text">
+      <strong>Reason for reporting</strong><br />
+      {{ report.reason }}
+    </p>
+
+    @if (report.status === 'REJECTED' && report.rejectionReason) {
+      <p class="reported-comment-text">
+        <strong>Rejection reason</strong><br />
+        {{ report.rejectionReason }}
+      </p>
+    }
+  }
+
+  <form class="my-report-dialog-actions" method="dialog">
+    <button class="report-action-button" type="submit" autofocus>Close</button>
+  </form>
+</dialog>

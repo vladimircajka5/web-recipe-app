@@ -80,12 +80,6 @@
           </p>
         }
 
-        @if (report.targetType === 'PHOTO' && report.photoKey) {
-          <a [routerLink]="[]" [queryParams]="{ reportId: report.id }" queryParamsHandling="merge">
-            View details
-          </a>
-        }
-        
         @if (report.status === 'NEW') {
           <button
             class="withdraw-button"

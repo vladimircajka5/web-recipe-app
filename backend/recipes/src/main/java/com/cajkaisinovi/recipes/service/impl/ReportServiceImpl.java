@@ -94,7 +94,9 @@ public class ReportServiceImpl implements IReportService {
         Map<Long, ReportedRecipeDetails> recipesById = findReportedRecipes(reports.getContent());
         Map<Long, ReportedCommentDetails> commentsById = findReportedComments(reports.getContent());
 
-        Page<MyReportDto> myReportDto = reports.map(report -> toMyReportDto(report, recipesById, commentsById));
+        Page<MyReportDto> myReportDto = reports.map(
+                report -> toMyReportDto(report, recipesById, commentsById, null)
+        );
 
         return new PageResponseDto<>(myReportDto);
     }
@@ -103,8 +105,20 @@ public class ReportServiceImpl implements IReportService {
     public Optional<MyReportDto> findMyReport(Long reportId, Long reporterId) {
         return reportRepository.findByIdAndReporter_Id(reportId, reporterId)
                 .map(report -> {
+                    Boolean photoAvailable = null;
+                    if (report.getTargetType() == ReportTargetType.PHOTO && !report.getPhotoKey().isEmpty()) {
+                        photoAvailable = recipeMediaService
+                                .findGalleryPhotoUrl(report.getTargetId(), report.getPhotoKey())
+                                .isPresent();
+                    }
+
                     List<Report> reports = List.of(report);
-                    return toMyReportDto(report, findReportedRecipes(reports), findReportedComments(reports));
+                    return toMyReportDto(
+                            report,
+                            findReportedRecipes(reports),
+                            findReportedComments(reports),
+                            photoAvailable
+                    );
                 });
     }
 
@@ -142,7 +156,12 @@ public class ReportServiceImpl implements IReportService {
         return commentsById;
     }
 
-    private MyReportDto toMyReportDto(Report report, Map<Long, ReportedRecipeDetails> recipesById, Map<Long, ReportedCommentDetails> commentsById) {
+    private MyReportDto toMyReportDto(
+            Report report,
+            Map<Long, ReportedRecipeDetails> recipesById,
+            Map<Long, ReportedCommentDetails> commentsById,
+            Boolean photoAvailable
+    ) {
         Long targetId = report.getTargetId();
 
         if (usesRecipeId(report)) {
@@ -154,13 +173,14 @@ public class ReportServiceImpl implements IReportService {
                     recipe == null ? null : recipe.getName(),
                     null,
                     null,
-                    recipe != null && recipe.isPubliclyVisible()
+                    recipe != null && recipe.isPubliclyVisible(),
+                    photoAvailable
             );
         }
 
         ReportedCommentDetails comment = commentsById.get(targetId);
         if (comment == null) {
-            return new MyReportDto(report, null, null, null, null, false);
+            return new MyReportDto(report, null, null, null, null, false, null);
         }
 
         return new MyReportDto(
@@ -169,7 +189,8 @@ public class ReportServiceImpl implements IReportService {
                 comment.getRecipeName(),
                 comment.getAuthorUsername(),
                 comment.getText(),
-                comment.isRecipeVisible()
+                comment.isRecipeVisible(),
+                null
         );
     }
 

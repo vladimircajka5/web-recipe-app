@@ -1,12 +1,12 @@
 package com.cajkaisinovi.recipes.repository.recipe;
 
 import com.cajkaisinovi.recipes.domain.recipe.Recipe;
-import jakarta.persistence.LockModeType;
-import org.springframework.data.jpa.repository.Lock;
 import com.cajkaisinovi.recipes.dto.ReportedRecipeDetails;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -15,15 +15,25 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+// Database access for recipes, recipe discovery and content moderation
 public interface RecipeRepository extends JpaRepository<Recipe, Long> {
 
-    List<Recipe> findByAuthorId(Long userId);
+    // ===== Recipe retrieval =====
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Recipe> findOneById(Long id);
 
+
+    // ===== Author recipes =====
+
+    List<Recipe> findByAuthorId(Long userId);
+
     long countByAuthorId(Long userId);
 
+
+    // ===== Recipe discovery =====
+
+    // Ranks recipes by their average rating within the selected time period
     @Query(value = """
         SELECT recipe
         FROM Rating rating
@@ -37,10 +47,12 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
         JOIN rating.recipe recipe
         WHERE rating.createdAt BETWEEN :cutoff AND :asOf
         """)
-    Page<Recipe> findPopularRecipes(@Param("cutoff") LocalDateTime cutoff,
-                                    @Param("asOf") LocalDateTime asOf,
-                                    Pageable pageable);
+    Page<Recipe> findPopularRecipes(
+            @Param("cutoff") LocalDateTime cutoff,
+            @Param("asOf") LocalDateTime asOf,
+            Pageable pageable);
 
+    // Returns recipes that have ingredients and require no unavailable ingredients
     @Query("""
             SELECT recipe
             FROM Recipe recipe
@@ -57,22 +69,25 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
             )
             ORDER BY recipe.creationDate DESC, recipe.id DESC
             """)
-    Page<Recipe> findRecipesICanPrepare(
-            @Param("ingredientIds") List<Long> ingredientIds,
-            Pageable pageable);
+    Page<Recipe> findRecipesICanPrepare(@Param("ingredientIds") List<Long> ingredientIds, Pageable pageable);
 
-    @Query(value = "SELECT EXISTS (SELECT 1 FROM recipes WHERE meal_type_id = :id)",
-            nativeQuery = true)
+
+    // ===== Classification usage checks =====
+
+    // Native queries also check references from soft-deleted recipes
+    @Query(value = "SELECT EXISTS (SELECT 1 FROM recipes WHERE meal_type_id = :id)", nativeQuery = true)
     boolean existsByMealTypeId(@Param("id") Long id);
 
-    @Query(value = "SELECT EXISTS (SELECT 1 FROM recipes WHERE dish_type_id = :id)",
-            nativeQuery = true)
+    @Query(value = "SELECT EXISTS (SELECT 1 FROM recipes WHERE dish_type_id = :id)", nativeQuery = true)
     boolean existsByDishTypeId(@Param("id") Long id);
 
-    @Query(value = "SELECT EXISTS (SELECT 1 FROM recipes WHERE dietary_type_id = :id)",
-            nativeQuery = true)
+    @Query(value = "SELECT EXISTS (SELECT 1 FROM recipes WHERE dietary_type_id = :id)", nativeQuery = true)
     boolean existsByDietaryTypeId(@Param("id") Long id);
 
+
+    // ===== Recipe allergens =====
+
+    // Collects unique allergens from all ingredients used in the recipe
     @Query("""
             SELECT DISTINCT allergen.name
             FROM RecipeIngredient entry
@@ -81,7 +96,10 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
             WHERE entry.recipe.id = :recipeId
             ORDER BY allergen.name
             """)
-    List<String> findAllergenNamesByRecipeId( @Param("recipeId") Long recipeId);
+    List<String> findAllergenNamesByRecipeId(@Param("recipeId") Long recipeId);
+
+
+    // ===== Content moderation =====
 
     @Modifying
     @Query(value = """
@@ -92,6 +110,7 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
         """, nativeQuery = true)
     void removeMainPhoto(@Param("id") Long id, @Param("removedAt") LocalDateTime removedAt);
 
+    // Retrieves reported recipe details even if the recipe has been soft-deleted
     @Query(value = """
         SELECT r.id,
                r.name,
@@ -104,6 +123,4 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
         WHERE r.id IN (:ids)
         """, nativeQuery = true)
     List<ReportedRecipeDetails> findReportDetailsByIds(@Param("ids") List<Long> ids);
-
-
 }

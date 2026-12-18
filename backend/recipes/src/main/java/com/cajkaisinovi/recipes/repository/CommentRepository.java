@@ -47,4 +47,18 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
         WHERE reportedComment.id = :id
         """)
 	void deleteReportedComment(@Param("id") Long id);
+
+	@Query("""
+    SELECT 
+    CASE 
+   		WHEN COUNT(c) > 0 THEN true ELSE false 
+    END
+    FROM Comment c
+    JOIN c.photoIds photoId
+    WHERE c.recipe.id = :recipeId
+      AND photoId = :mediaId
+    """)
+	boolean existsPhotoOnRecipe(
+			@Param("recipeId") Long recipeId,
+			@Param("mediaId") String mediaId);
 }

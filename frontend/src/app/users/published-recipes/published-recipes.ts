@@ -35,7 +35,7 @@ export class PublishedRecipes {
 
   protected readonly recipesRequest = this.userService.loadPublishedRecipes(this.id);
 
-  protected readonly notFound = computed(() => {
+  protected readonly notFound = computed<boolean>(() => {
     const error = this.recipesRequest.error();
     return error instanceof HttpErrorResponse && error.status === 404;
   });
@@ -45,8 +45,6 @@ export class PublishedRecipes {
       return [];
     }
 
-    return this.recipesRequest.value().map(
-      (dto) => this.recipeService.toRecipeDetail(dto)
-    );
+    return this.recipesRequest.value().map((dto) => this.recipeService.toRecipeDetail(dto));
   });
 }

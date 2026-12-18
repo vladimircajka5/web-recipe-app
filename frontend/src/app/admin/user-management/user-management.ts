@@ -7,10 +7,7 @@ import { finalize } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
 import { AdminUserService } from '../admin-user.service';
 
-import type {
-  AdminUserData,
-  AdminUserQuery,
-} from '../admin-user.model';
+import type { AdminUserData, AdminUserQuery } from '../admin-user.model';
 
 // Manages user searches, pagination and administrator roles.
 @Component({
@@ -31,22 +28,18 @@ export class UserManagement {
 
   protected readonly confirmingId = signal<number | null>(null);
 
-  protected readonly currentUser =
-    inject(AuthService).currentUser;
+  protected readonly currentUser = inject(AuthService).currentUser;
 
   protected readonly query = signal<AdminUserQuery>({
     search: '',
     page: 0,
   });
 
-  protected readonly users =
-    this.adminUserService.loadUsers(this.query);
+  protected readonly users = this.adminUserService.loadUsers(this.query);
 
-  protected readonly updatingId =
-    signal<number | null>(null);
+  protected readonly updatingId = signal<number | null>(null);
 
-  protected readonly actionError =
-    signal<string | null>(null);
+  protected readonly actionError = signal<string | null>(null);
 
 
   // ===== Search and pagination =====
@@ -109,23 +102,16 @@ export class UserManagement {
 
     const request = this.adminUserService.updateAdminRole(user.id, !isAdmin);
 
-    request.pipe(
-      takeUntilDestroyed(this.destroyRef),
-      finalize(() => this.updatingId.set(null))
-    ).subscribe({
+    request.pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.updatingId.set(null))).subscribe({
       next: () => {
         this.users.reload();
       },
 
       error: (error: HttpErrorResponse) => {
         if (error.status === 403) {
-          this.actionError.set(
-            'Administrator privileges are required.'
-          );
+          this.actionError.set('Administrator privileges are required.');
         } else {
-          this.actionError.set(
-            'Could not update the user role. Please try again.'
-          );
+          this.actionError.set('Could not update the user role. Please try again.');
         }
       },
     });

@@ -29,7 +29,7 @@ export class UserProfile {
 
   protected readonly profile = this.userService.loadProfile(this.id);
 
-  protected readonly notFound = computed(() => {
+  protected readonly notFound = computed<boolean>(() => {
     const error = this.profile.error();
     return error instanceof HttpErrorResponse && error.status === 404;
   });

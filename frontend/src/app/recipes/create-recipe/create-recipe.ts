@@ -1,30 +1,15 @@
 import { AuthService } from '../../auth/auth.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  Component,
-  inject,
-  input,
-  signal,
-  computed,
-  viewChildren,
-  type OnInit,
-} from '@angular/core';
+import { Component, inject, input, signal, computed, viewChildren, type OnInit } from '@angular/core';
 
-import {
-  FormField,
-  form,
-  applyEach,
-  maxLength,
-  min,
-  required,
-  validate,
-} from '@angular/forms/signals';
+import { FormField, form, applyEach, maxLength, min, required, validate } from '@angular/forms/signals';
 
 import { Router, RouterLink } from '@angular/router';
 
 import { RecipeMediaEditor } from '../recipe-media-editor/recipe-media-editor';
 import { RecipeService } from '../recipe.service';
 import { IngredientService } from '../../ingredients/ingredient.service';
+import type { IngredientOption } from '../../ingredients/ingredient.model';
 
 import type {
   CreateRecipeData,
@@ -33,6 +18,7 @@ import type {
   PreparationType,
   RecipeDetailDto,
 } from '../recipe.model';
+import { getHttpErrorMessage } from '../../shared/http-error-message';
 
 interface RecipeIngredientFormData {
   ingredientId: string;
@@ -47,6 +33,20 @@ interface RecipeStepFormData {
   preparationType: PreparationType;
   duration: number | null;
   photoUrls: string[];
+}
+
+interface RecipeFormData {
+  name: string;
+  description: string;
+  mealTypeId: string;
+  dishTypeId: string;
+  dietaryTypeId: string;
+  servings: number;
+  preparationTime: number;
+  origin: string;
+  originStory: string;
+  ingredients: RecipeIngredientFormData[];
+  steps: RecipeStepFormData[];
 }
 
 // Handles recipe creation and editing, including ingredients, steps and media.
@@ -72,13 +72,13 @@ export class CreateRecipe implements OnInit {
 
   readonly id = input<string>();
 
-  protected readonly editing = computed(() => !!this.id());
+  protected readonly editing = computed<boolean>(() => !!this.id());
 
   protected readonly existingRecipe = signal<RecipeDetailDto | null>(null);
-  protected readonly loadingRecipe = signal(false);
+  protected readonly loadingRecipe = signal<boolean>(false);
   protected readonly loadError = signal<string | null>(null);
 
-  protected readonly initialPhotos = computed(() => {
+  protected readonly initialPhotos = computed<string[]>(() => {
     const recipe = this.existingRecipe();
     const photos: string[] = [];
 
@@ -100,11 +100,9 @@ export class CreateRecipe implements OnInit {
   protected readonly dishTypes = this.recipeService.loadDishTypes();
   protected readonly dietaryTypes = this.recipeService.loadDietaryTypes();
 
-  protected readonly ingredients =
-    this.ingredientService.loadIngredients(signal(true));
+  protected readonly ingredients = this.ingredientService.loadIngredients(signal<boolean>(true));
 
-  protected readonly measurementUnits =
-    this.ingredientService.loadMeasurementUnits();
+  protected readonly measurementUnits = this.ingredientService.loadMeasurementUnits();
 
   protected readonly preparationTypes: PreparationType[] = [
     'BOILING',
@@ -123,10 +121,9 @@ export class CreateRecipe implements OnInit {
 
   private nextStepKey = 0;
 
-  private readonly stepEditors =
-    viewChildren<RecipeMediaEditor>('stepMedia');
+  private readonly stepEditors = viewChildren<RecipeMediaEditor>('stepMedia');
 
-  private readonly model = signal({
+  private readonly model = signal<RecipeFormData>({
     name: '',
     description: '',
     mealTypeId: '',
@@ -136,8 +133,8 @@ export class CreateRecipe implements OnInit {
     preparationTime: 1,
     origin: '',
     originStory: '',
-    ingredients: [] as RecipeIngredientFormData[],
-    steps: [] as RecipeStepFormData[],
+    ingredients: [],
+    steps: [],
   });
 
   protected readonly recipeForm = form(this.model, (path) => {
@@ -183,17 +180,12 @@ export class CreateRecipe implements OnInit {
     });
 
     applyEach(path.ingredients, (item) => {
-      required(item.ingredientId, {
-        message: 'Select an ingredient.',
-      });
+      required(item.ingredientId, { message: 'Select an ingredient.' });
 
       validate(item.quantity, ({ value }) => {
         const quantity = value();
 
-        if (
-          quantity !== null &&
-          (!Number.isFinite(quantity) || quantity <= 0)
-        ) {
+        if (quantity !== null && (!Number.isFinite(quantity) || quantity <= 0)) {
           return {
             kind: 'invalidQuantity',
             message: 'Quantity must be positive.',
@@ -216,18 +208,14 @@ export class CreateRecipe implements OnInit {
       required(step.preparationType);
 
       required(step.duration, {
-        when: ({ valueOf }) =>
-          this.requiresDuration(valueOf(step.preparationType)),
+        when: ({ valueOf }) => this.requiresDuration(valueOf(step.preparationType)),
         message: 'Duration is required for this preparation type.',
       });
 
       validate(step.duration, ({ value }) => {
         const duration = value();
 
-        if (
-          duration !== null &&
-          (!Number.isInteger(duration) || duration <= 0)
-        ) {
+        if (duration !== null && (!Number.isInteger(duration) || duration <= 0)) {
           return {
             kind: 'invalidDuration',
             message: 'Enter a positive whole number of minutes.',
@@ -242,7 +230,7 @@ export class CreateRecipe implements OnInit {
 
   // ===== Submission state =====
 
-  protected readonly pending = signal(false);
+  protected readonly pending = signal<boolean>(false);
   protected readonly saveError = signal<string | null>(null);
 
 
@@ -275,11 +263,7 @@ export class CreateRecipe implements OnInit {
       },
 
       error: (error: HttpErrorResponse) => {
-        this.loadError.set(
-          error.status === 404
-            ? 'Recipe not found.'
-            : 'Could not load recipe.'
-        );
+        this.loadError.set(error.status === 404 ? 'Recipe not found.' : 'Could not load recipe.');
 
         this.loadingRecipe.set(false);
       },
@@ -294,9 +278,7 @@ export class CreateRecipe implements OnInit {
       ingredients.push({
         ingredientId: String(ingredient.ingredientId),
         quantity: ingredient.quantity,
-        unitId: ingredient.unitId === null
-          ? ''
-          : String(ingredient.unitId),
+        unitId: ingredient.unitId === null ? '' : String(ingredient.unitId),
       });
     }
 
@@ -356,36 +338,29 @@ export class CreateRecipe implements OnInit {
     });
   }
 
-  protected selectDefaultUnit(
-    index: number,
-    ingredientId: string
-  ): void {
-    let unitId = '';
-
-    if (this.ingredients.hasValue()) {
-      for (const ingredient of this.ingredients.value()) {
-        if (ingredient.id === Number(ingredientId)) {
-          unitId = String(ingredient.defaultUnitId);
-          break;
-        }
-      }
-    }
+  protected selectDefaultUnit(index: number, ingredientId: string): void {
+    const ingredient = this.findIngredient(ingredientId);
+    const unitId = ingredient ? String(ingredient.defaultUnitId) : '';
 
     this.recipeForm.ingredients[index].unitId().value.set(unitId);
   }
 
   protected isBranded(ingredientId: string): boolean {
+    return this.findIngredient(ingredientId)?.kind === 'BRANDED';
+  }
+
+  private findIngredient(ingredientId: string): IngredientOption | undefined {
     if (!this.ingredients.hasValue()) {
-      return false;
+      return undefined;
     }
 
     for (const ingredient of this.ingredients.value()) {
       if (ingredient.id === Number(ingredientId)) {
-        return ingredient.kind === 'BRANDED';
+        return ingredient;
       }
     }
 
-    return false;
+    return undefined;
   }
 
 
@@ -449,18 +424,10 @@ export class CreateRecipe implements OnInit {
 
   // ===== Save recipe =====
 
-  protected submit(
-    event: Event,
-    media: RecipeMediaEditor,
-    dialog: HTMLDialogElement
-  ): void {
+  protected submit(event: Event, media: RecipeMediaEditor, dialog: HTMLDialogElement): void {
     event.preventDefault();
 
-    if (
-      !this.recipeForm().valid() ||
-      !media.valid() ||
-      this.pending()
-    ) {
+    if (!this.canSave(media)) {
       return;
     }
 
@@ -472,11 +439,7 @@ export class CreateRecipe implements OnInit {
   }
 
   protected saveRecipe(media: RecipeMediaEditor): void {
-    if (
-      !this.recipeForm().valid() ||
-      !media.valid() ||
-      this.pending()
-    ) {
+    if (!this.canSave(media)) {
       return;
     }
 
@@ -486,19 +449,68 @@ export class CreateRecipe implements OnInit {
       return;
     }
 
+    const ingredients = this.buildIngredients();
+    const preparation = this.buildPreparationSteps();
+
+    if (preparation === null) {
+      return;
+    }
+
+    const data = this.buildRecipeData(media, ingredients, preparation.steps);
+    const stepPhotos = preparation.stepPhotos;
+
+    this.pending.set(true);
+    this.saveError.set(null);
+
+    const request = id
+      ? this.recipeService.updateRecipe(id, data, media.files(), stepPhotos)
+      : this.recipeService.createRecipe(data, media.files(), stepPhotos);
+
+    request.subscribe({
+      next: recipe => {
+        this.router.navigate(['/recipes', recipe.id]);
+      },
+
+      error: (error: HttpErrorResponse) => {
+        if (error.status === 400) {
+          this.saveError.set(getHttpErrorMessage(error, 'Invalid recipe data.'));
+        } else if (error.status === 403) {
+          this.saveError.set('You cannot edit this recipe.');
+        } else if (error.status === 404) {
+          this.saveError.set('Recipe or referenced entity not found.');
+        } else if (error.status === 413) {
+          this.saveError.set('The uploaded files are too large.');
+        } else {
+          this.saveError.set('Could not save recipe.');
+        }
+
+        this.pending.set(false);
+      },
+    });
+  }
+
+  protected canSave(media: RecipeMediaEditor): boolean {
+    return this.recipeForm().valid() && media.valid() && !this.pending();
+  }
+
+
+  // ===== Request mapping =====
+
+  private buildIngredients(): CreateRecipeIngredientData[] {
     const ingredients: CreateRecipeIngredientData[] = [];
 
     for (const ingredient of this.model().ingredients) {
       ingredients.push({
         ingredientId: Number(ingredient.ingredientId),
         quantity: ingredient.quantity,
-        unitId: ingredient.quantity === null ||
-          ingredient.unitId === ''
-          ? null
-          : Number(ingredient.unitId),
+        unitId: ingredient.quantity === null || ingredient.unitId === '' ? null : Number(ingredient.unitId),
       });
     }
 
+    return ingredients;
+  }
+
+  private buildPreparationSteps(): { steps: CreateRecipeStepData[]; stepPhotos: File[] } | null {
     const steps: CreateRecipeStepData[] = [];
     const stepPhotos: File[] = [];
 
@@ -507,7 +519,7 @@ export class CreateRecipe implements OnInit {
 
     if (editors.length !== formSteps.length) {
       this.saveError.set('Could not read preparation steps.');
-      return;
+      return null;
     }
 
     for (let i = 0; i < formSteps.length; i++) {
@@ -526,54 +538,31 @@ export class CreateRecipe implements OnInit {
       stepPhotos.push(...photos);
     }
 
-    const data: CreateRecipeData = {
-      name: this.model().name.trim(),
-      description: this.model().description.trim(),
-      mealTypeId: Number(this.model().mealTypeId),
-      dishTypeId: Number(this.model().dishTypeId),
-      dietaryTypeId: Number(this.model().dietaryTypeId),
-      servings: this.model().servings,
-      preparationTime: this.model().preparationTime,
-      origin: this.model().origin.trim() || null,
-      originStory: this.model().originStory.trim() || null,
-      ingredients: ingredients,
-      steps: steps,
+    return { steps, stepPhotos };
+  }
+
+  private buildRecipeData(
+    media: RecipeMediaEditor,
+    ingredients: CreateRecipeIngredientData[],
+    steps: CreateRecipeStepData[]
+  ): CreateRecipeData {
+    const model = this.model();
+
+    return {
+      name: model.name.trim(),
+      description: model.description.trim(),
+      mealTypeId: Number(model.mealTypeId),
+      dishTypeId: Number(model.dishTypeId),
+      dietaryTypeId: Number(model.dietaryTypeId),
+      servings: model.servings,
+      preparationTime: model.preparationTime,
+      origin: model.origin.trim() || null,
+      originStory: model.originStory.trim() || null,
+      ingredients,
+      steps,
       videoUrl: media.videoUrl(),
       retainedPhotoUrls: media.retainedPhotoUrls(),
       retainedVideoUrl: media.retainedVideoUrl(),
     };
-
-    this.pending.set(true);
-    this.saveError.set(null);
-
-    const request = id
-      ? this.recipeService.updateRecipe(id, data, media.files(), stepPhotos)
-      : this.recipeService.createRecipe(data, media.files(), stepPhotos);
-
-    request.subscribe({
-      next: recipe => {
-        this.router.navigate(['/recipes', recipe.id]);
-      },
-
-      error: (error: HttpErrorResponse) => {
-        if (error.status === 400) {
-          this.saveError.set(
-            error.error?.message || 'Invalid recipe data.'
-          );
-        } else if (error.status === 403) {
-          this.saveError.set('You cannot edit this recipe.');
-        } else if (error.status === 404) {
-          this.saveError.set(
-            'Recipe or referenced entity not found.'
-          );
-        } else if (error.status === 413) {
-          this.saveError.set('The uploaded files are too large.');
-        } else {
-          this.saveError.set('Could not save recipe.');
-        }
-
-        this.pending.set(false);
-      },
-    });
   }
 }

@@ -20,15 +20,19 @@ export const roleGuard: CanActivateFn = (route) => {
   const authService = inject(AuthService);
   const router = inject(Router);
 
-  const roles: string[] = route.data['roles'] ?? [];
+  const roles: unknown = route.data['roles'] ?? [];
   const user = authService.currentUser();
 
   if (user === null) {
     return router.createUrlTree(['/login']);
   }
 
-  for (const role of roles) {
-    if (user.roles.includes(role)) {
+  if (!Array.isArray(roles)) {
+    return router.createUrlTree(['/']);
+  }
+
+  for (const role of roles as unknown[]) {
+    if (typeof role === 'string' && user.roles.includes(role)) {
       return true;
     }
   }

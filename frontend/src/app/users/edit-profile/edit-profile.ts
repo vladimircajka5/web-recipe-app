@@ -7,6 +7,12 @@ import { AuthService } from '../../auth/auth.service';
 import { UserService } from '../user.service';
 import type { UpdateUserProfileData } from '../user.model';
 
+interface ProfileFormData {
+  profilePictureUrl: string;
+  region: string;
+  biography: string;
+}
+
 // Loads and updates the current user profile.
 @Component({
   selector: 'app-edit-profile',
@@ -32,7 +38,7 @@ export class EditProfile {
 
   // ===== Form data and validation =====
 
-  private readonly model = signal({
+  private readonly model = signal<ProfileFormData>({
     profilePictureUrl: '',
     region: '',
     biography: '',
@@ -48,10 +54,10 @@ export class EditProfile {
 
   // ===== View state =====
 
-  protected readonly pending = signal(false);
+  protected readonly pending = signal<boolean>(false);
   protected readonly saveError = signal<string | null>(null);
 
-  protected readonly notFound = computed(() => {
+  protected readonly notFound = computed<boolean>(() => {
     const error = this.profile.error();
     return error instanceof HttpErrorResponse && error.status === 404;
   });
@@ -94,9 +100,7 @@ export class EditProfile {
 
     this.userService.updateProfile(this.id(), data).subscribe({
       next: (updatedUser) => {
-        this.authService.updateProfilePicture(
-          updatedUser.profilePictureUrl
-        );
+        this.authService.updateProfilePicture(updatedUser.profilePictureUrl);
 
         this.router.navigate(['/users', updatedUser.id]);
       },

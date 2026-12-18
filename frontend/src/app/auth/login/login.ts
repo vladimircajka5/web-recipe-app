@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../auth.service';
 import type { LoginData } from '../auth.model';
+import { getHttpErrorMessage } from '../../shared/http-error-message';
 
 // Handles sign-in and redirects authenticated users.
 @Component({
@@ -29,19 +30,15 @@ export class Login {
   });
 
   protected readonly loginForm = form(this.model, (path) => {
-    required(path.username, {
-      message: 'Username or email is required.',
-    });
+    required(path.username, { message: 'Username or email is required.' });
 
-    required(path.password, {
-      message: 'Password is required.',
-    });
+    required(path.password, { message: 'Password is required.' });
   });
 
 
   // ===== View state =====
 
-  protected readonly pending = signal(false);
+  protected readonly pending = signal<boolean>(false);
   protected readonly loginError = signal<string | null>(null);
 
 
@@ -75,9 +72,7 @@ export class Login {
       },
       error: (error: HttpErrorResponse) => {
         if (error.status === 401 || error.status === 400) {
-          this.loginError.set(
-            error.error?.message || 'Invalid login credentials.'
-          );
+          this.loginError.set(getHttpErrorMessage(error, 'Invalid login credentials.'));
         } else {
           this.loginError.set('Could not sign in.');
         }

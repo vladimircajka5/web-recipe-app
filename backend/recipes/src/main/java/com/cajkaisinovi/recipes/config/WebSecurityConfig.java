@@ -25,10 +25,15 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.Arrays;
 
+// Configures authentication, endpoint access and CORS
+// Adapted from the Spring Security exercise with injected authentication dependencies
+// and access rules for application-specific endpoints
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
 public class WebSecurityConfig {
+
+    // ===== Dependencies =====
 
     @Autowired
     private RestAuthenticationEntryPoint restAuthenticationEntryPoint;
@@ -42,11 +47,12 @@ public class WebSecurityConfig {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+
+    // ===== Authentication configuration =====
+
     @Bean
     public DaoAuthenticationProvider authenticationProvider() {
-
-        DaoAuthenticationProvider authProvider =
-                new DaoAuthenticationProvider(userDetailsService);
+        DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider(userDetailsService);
 
         authProvider.setPasswordEncoder(passwordEncoder);
 
@@ -54,26 +60,19 @@ public class WebSecurityConfig {
     }
 
     @Bean
-    public AuthenticationManager authenticationManager(
-            AuthenticationConfiguration authConfig) throws Exception {
-
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration authConfig) throws Exception {
         return authConfig.getAuthenticationManager();
     }
 
+
+    // ===== Security filter chain =====
+
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http)
-            throws Exception {
-
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http.cors(Customizer.withDefaults());
-
         http.csrf(csrf -> csrf.disable());
-
-        http.sessionManagement(session ->
-                session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
-
-        http.exceptionHandling(exceptionHandling ->
-                exceptionHandling.authenticationEntryPoint(
-                        restAuthenticationEntryPoint));
+        http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+        http.exceptionHandling(exceptionHandling -> exceptionHandling.authenticationEntryPoint(restAuthenticationEntryPoint));
 
         http.authorizeHttpRequests(request -> {
 
@@ -93,9 +92,7 @@ public class WebSecurityConfig {
                     "/api/auth/check-email"
             ).permitAll();
 
-            request.requestMatchers(
-                    "/error"
-            ).permitAll();
+            request.requestMatchers("/error").permitAll();
 
             // Public recipe and profile endpoints
             request.requestMatchers(HttpMethod.GET,
@@ -108,9 +105,7 @@ public class WebSecurityConfig {
             ).permitAll();
 
             // Administrator-only endpoints
-            request.requestMatchers(
-                    "/api/admin/**"
-            ).hasRole("ADMIN");
+            request.requestMatchers("/api/admin/**").hasRole("ADMIN");
 
             // Public classification and ingredient data
             request.requestMatchers(HttpMethod.GET,
@@ -139,9 +134,7 @@ public class WebSecurityConfig {
             ).hasRole("ADMIN");
 
             // WebSocket handshake
-            request.requestMatchers(HttpMethod.GET,
-                    "/ws/notifications"
-            ).permitAll();
+            request.requestMatchers(HttpMethod.GET, "/ws/notifications").permitAll();
 
             // All other endpoints require authentication
             request.anyRequest().authenticated();
@@ -156,21 +149,18 @@ public class WebSecurityConfig {
         return http.build();
     }
 
+
+    // ===== CORS configuration =====
+
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
-
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(
-                Arrays.asList("http://localhost:4200"));
-
-        configuration.setAllowedMethods(
-                Arrays.asList("POST", "PUT", "GET", "OPTIONS", "DELETE", "PATCH"));
-
+        configuration.setAllowedOrigins(Arrays.asList("http://localhost:4200"));
+        configuration.setAllowedMethods(Arrays.asList("POST", "PUT", "GET", "OPTIONS", "DELETE", "PATCH"));
         configuration.setAllowedHeaders(Arrays.asList("*"));
 
-        UrlBasedCorsConfigurationSource source =
-                new UrlBasedCorsConfigurationSource();
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
 
         source.registerCorsConfiguration("/**", configuration);
 

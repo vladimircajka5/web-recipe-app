@@ -1,4 +1,4 @@
-package com.cajkaisinovi.recipes.util;
+package com.cajkaisinovi.recipes.security.jwt;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;

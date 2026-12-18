@@ -1,4 +1,4 @@
-package com.cajkaisinovi.recipes.repository;
+package com.cajkaisinovi.recipes.repository.user;
 
 import com.cajkaisinovi.recipes.domain.user.RefreshSession;
 import org.springframework.data.jpa.repository.JpaRepository;

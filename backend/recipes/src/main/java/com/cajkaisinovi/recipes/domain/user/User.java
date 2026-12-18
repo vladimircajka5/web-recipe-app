@@ -1,4 +1,4 @@
-package com.cajkaisinovi.recipes.domain;
+package com.cajkaisinovi.recipes.domain.user;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
@@ -10,11 +10,17 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
+// Represents a registered user, their profile and account security data
 @Entity
 @Table(name = "app_users")
 public class User implements UserDetails {
 
+    // ===== Constants =====
+
     private static final long serialVersionUID = 1L;
+
+
+    // ===== Attributes =====
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -22,6 +28,7 @@ public class User implements UserDetails {
 
     @Column(nullable = false, unique = true)
     private String username;
+
     @Column(nullable = false, unique = true)
     private String email;
 
@@ -35,31 +42,12 @@ public class User implements UserDetails {
     @Column(name = "last_password_reset_date")
     private Timestamp lastPasswordResetDate;
 
-
     @JsonIgnore
     @Column(unique = true, length = 64)
     private String activationTokenHash;
 
     @JsonIgnore
     private Timestamp activationExpiresAt;
-
-
-    @ManyToMany(fetch = FetchType.EAGER)
-    @JoinTable(name = "user_role",
-            joinColumns = @JoinColumn(
-                    name = "user_id",
-                    referencedColumnName = "id"),
-            inverseJoinColumns = @JoinColumn(
-                    name = "role_id",
-                    referencedColumnName = "id"))
-    private List<Role> roles = new ArrayList<>();
-
-    private String profilePictureUrl;
-
-    private String region;
-
-    @Column(length = 2000)
-    private String biography;
 
     @JsonIgnore
     @Column(unique = true, length = 64)
@@ -68,102 +56,37 @@ public class User implements UserDetails {
     @JsonIgnore
     private Timestamp passwordResetExpiresAt;
 
+    private String profilePictureUrl;
+
+    private String region;
+
+    @Column(length = 2000)
+    private String biography;
+
+
+    // ===== Relationships =====
+
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(name = "user_role",
+            joinColumns = @JoinColumn(name = "user_id", referencedColumnName = "id"),
+            inverseJoinColumns = @JoinColumn(name = "role_id", referencedColumnName = "id"))
+    private List<Role> roles = new ArrayList<>();
+
+
+    // ===== Constructors =====
+
     public User() {
     }
 
-    public User(String username, String profilePictureUrl,
-                String region, String biography) {
+    public User(String username, String profilePictureUrl, String region, String biography) {
         this.username = username;
         this.profilePictureUrl = profilePictureUrl;
         this.region = region;
         this.biography = biography;
     }
 
-    public Long getId() {
-        return id;
-    }
 
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    @Override
-    public String getUsername() {
-        return username;
-    }
-
-    public void setUsername(String username) {
-        this.username = username;
-    }
-
-    public String getProfilePictureUrl() {
-        return profilePictureUrl;
-    }
-
-    public void setProfilePictureUrl(String profilePictureUrl) {
-        this.profilePictureUrl = profilePictureUrl;
-    }
-
-    public String getRegion() {
-        return region;
-    }
-
-    public void setRegion(String region) {
-        this.region = region;
-    }
-
-    public String getBiography() {
-        return biography;
-    }
-
-    public void setBiography(String biography) {
-        this.biography = biography;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    @JsonIgnore
-    @Override
-    public String getPassword() {
-        return password;
-    }
-
-    public void setPassword(String password) {
-        this.lastPasswordResetDate =
-                new Timestamp(System.currentTimeMillis());
-        this.password = password;
-    }
-
-    @Override
-    public boolean isEnabled() {
-        return enabled;
-    }
-
-    public void setEnabled(boolean enabled) {
-        this.enabled = enabled;
-    }
-
-    public Timestamp getLastPasswordResetDate() {
-        return lastPasswordResetDate;
-    }
-
-    public void setLastPasswordResetDate(Timestamp lastPasswordResetDate) {
-        this.lastPasswordResetDate = lastPasswordResetDate;
-    }
-
-    public List<Role> getRoles() {
-        return roles;
-    }
-
-    public void setRoles(List<Role> roles) {
-        this.roles = roles;
-    }
+    // ===== Spring Security methods =====
 
     @JsonIgnore
     @Override
@@ -190,34 +113,126 @@ public class User implements UserDetails {
     }
 
 
-    public String getActivationTokenHash() {
-        return activationTokenHash;
+    // ===== Getters =====
+
+    public Long getId() {
+        return id;
     }
 
-    public void setActivationTokenHash(String activationTokenHash) {
-        this.activationTokenHash = activationTokenHash;
+    @Override
+    public String getUsername() {
+        return username;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    @JsonIgnore
+    @Override
+    public String getPassword() {
+        return password;
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    public Timestamp getLastPasswordResetDate() {
+        return lastPasswordResetDate;
+    }
+
+    public String getActivationTokenHash() {
+        return activationTokenHash;
     }
 
     public Timestamp getActivationExpiresAt() {
         return activationExpiresAt;
     }
 
-    public void setActivationExpiresAt(Timestamp activationExpiresAt) {
-        this.activationExpiresAt = activationExpiresAt;
-    }
     public String getPasswordResetTokenHash() {
         return passwordResetTokenHash;
-    }
-
-    public void setPasswordResetTokenHash(String passwordResetTokenHash) {
-        this.passwordResetTokenHash = passwordResetTokenHash;
     }
 
     public Timestamp getPasswordResetExpiresAt() {
         return passwordResetExpiresAt;
     }
 
+    public String getProfilePictureUrl() {
+        return profilePictureUrl;
+    }
+
+    public String getRegion() {
+        return region;
+    }
+
+    public String getBiography() {
+        return biography;
+    }
+
+    public List<Role> getRoles() {
+        return roles;
+    }
+
+
+    // ===== Setters =====
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public void setUsername(String username) {
+        this.username = username;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    // Records the password change time so older access tokens can be rejected
+    public void setPassword(String password) {
+        this.lastPasswordResetDate = new Timestamp(System.currentTimeMillis());
+        this.password = password;
+    }
+
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
+    }
+
+    public void setLastPasswordResetDate(Timestamp lastPasswordResetDate) {
+        this.lastPasswordResetDate = lastPasswordResetDate;
+    }
+
+    public void setActivationTokenHash(String activationTokenHash) {
+        this.activationTokenHash = activationTokenHash;
+    }
+
+    public void setActivationExpiresAt(Timestamp activationExpiresAt) {
+        this.activationExpiresAt = activationExpiresAt;
+    }
+
+    public void setPasswordResetTokenHash(String passwordResetTokenHash) {
+        this.passwordResetTokenHash = passwordResetTokenHash;
+    }
+
     public void setPasswordResetExpiresAt(Timestamp passwordResetExpiresAt) {
         this.passwordResetExpiresAt = passwordResetExpiresAt;
+    }
+
+    public void setProfilePictureUrl(String profilePictureUrl) {
+        this.profilePictureUrl = profilePictureUrl;
+    }
+
+    public void setRegion(String region) {
+        this.region = region;
+    }
+
+    public void setBiography(String biography) {
+        this.biography = biography;
+    }
+
+    public void setRoles(List<Role> roles) {
+        this.roles = roles;
     }
 }

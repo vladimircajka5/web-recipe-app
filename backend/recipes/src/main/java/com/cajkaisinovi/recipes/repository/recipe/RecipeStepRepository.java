@@ -1,4 +1,4 @@
-package com.cajkaisinovi.recipes.repository;
+package com.cajkaisinovi.recipes.repository.recipe;
 
 import com.cajkaisinovi.recipes.domain.recipe.RecipeStep;
 import org.springframework.data.jpa.repository.JpaRepository;

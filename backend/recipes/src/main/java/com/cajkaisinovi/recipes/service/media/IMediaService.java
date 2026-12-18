@@ -1,4 +1,4 @@
-package com.cajkaisinovi.recipes.service;
+package com.cajkaisinovi.recipes.service.media;
 
 import com.cajkaisinovi.recipes.domain.media.MediaFile;
 import org.springframework.web.multipart.MultipartFile;

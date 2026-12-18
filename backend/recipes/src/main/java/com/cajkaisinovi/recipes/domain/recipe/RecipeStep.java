@@ -1,21 +1,20 @@
-package com.cajkaisinovi.recipes.domain;
+package com.cajkaisinovi.recipes.domain.recipe;
 
 import jakarta.persistence.*;
 
 import java.util.ArrayList;
 import java.util.List;
 
+// Represents an ordered preparation step with instructions, duration and photos
 @Entity
 @Table(name = "recipe_steps")
 public class RecipeStep {
 
+    // ===== Attributes =====
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "recipe_id", nullable = false)
-    private Recipe recipe;
 
     private String title;
 
@@ -32,21 +31,31 @@ public class RecipeStep {
     private int position;
 
     @ElementCollection
-    @CollectionTable(
-            name = "recipe_step_photos",
-            joinColumns = @JoinColumn(name = "step_id")
-    )
+    @CollectionTable(name = "recipe_step_photos", joinColumns = @JoinColumn(name = "step_id"))
     @OrderColumn(name = "photo_position")
     @Column(name = "photo_url", nullable = false, length = 2048)
     private List<String> photoUrls = new ArrayList<>();
 
+
+    // ===== Relationships =====
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "recipe_id", nullable = false)
+    private Recipe recipe;
+
+
+    // ===== Constructors =====
+
     protected RecipeStep() {
     }
 
-    public RecipeStep(Recipe recipe, String title,
-                      String description,
-                      PreparationType preparationType,
-                      Integer duration, int position) {
+    public RecipeStep(
+            Recipe recipe,
+            String title,
+            String description,
+            PreparationType preparationType,
+            Integer duration,
+            int position) {
 
         this.recipe = recipe;
         this.title = title;
@@ -56,12 +65,11 @@ public class RecipeStep {
         this.position = position;
     }
 
+
+    // ===== Getters =====
+
     public Long getId() {
         return id;
-    }
-
-    public Recipe getRecipe() {
-        return recipe;
     }
 
     public String getTitle() {
@@ -86,5 +94,9 @@ public class RecipeStep {
 
     public List<String> getPhotoUrls() {
         return photoUrls;
+    }
+
+    public Recipe getRecipe() {
+        return recipe;
     }
 }

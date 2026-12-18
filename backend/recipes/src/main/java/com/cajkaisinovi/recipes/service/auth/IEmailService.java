@@ -1,4 +1,4 @@
-package com.cajkaisinovi.recipes.service;
+package com.cajkaisinovi.recipes.service.auth;
 
 public interface IEmailService {
 

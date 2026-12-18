@@ -2,12 +2,11 @@ package com.cajkaisinovi.recipes.service;
 
 import com.cajkaisinovi.recipes.domain.Report;
 import com.cajkaisinovi.recipes.domain.ReportStatus;
-import com.cajkaisinovi.recipes.domain.User;
+import com.cajkaisinovi.recipes.domain.user.User;
 import com.cajkaisinovi.recipes.dto.AdminReportDetailDto;
 import com.cajkaisinovi.recipes.dto.AdminReportDto;
 import com.cajkaisinovi.recipes.dto.MyReportDto;
 
-import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;

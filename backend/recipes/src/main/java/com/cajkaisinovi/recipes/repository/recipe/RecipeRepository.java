@@ -1,4 +1,4 @@
-package com.cajkaisinovi.recipes.repository;
+package com.cajkaisinovi.recipes.repository.recipe;
 
 import com.cajkaisinovi.recipes.domain.recipe.Recipe;
 import jakarta.persistence.LockModeType;

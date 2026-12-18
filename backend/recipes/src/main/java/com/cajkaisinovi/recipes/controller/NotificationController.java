@@ -1,6 +1,6 @@
 package com.cajkaisinovi.recipes.controller;
 
-import com.cajkaisinovi.recipes.domain.User;
+import com.cajkaisinovi.recipes.domain.user.User;
 import com.cajkaisinovi.recipes.dto.NotificationDto;
 import com.cajkaisinovi.recipes.dto.PageResponseDto;
 import com.cajkaisinovi.recipes.dto.UpdateNotificationReadDto;

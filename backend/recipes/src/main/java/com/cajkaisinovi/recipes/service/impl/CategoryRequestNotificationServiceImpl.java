@@ -1,7 +1,7 @@
 package com.cajkaisinovi.recipes.service.impl;
 
 import com.cajkaisinovi.recipes.domain.NotificationType;
-import com.cajkaisinovi.recipes.repository.UserRepository;
+import com.cajkaisinovi.recipes.repository.user.UserRepository;
 import com.cajkaisinovi.recipes.service.INotificationService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

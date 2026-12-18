@@ -2,7 +2,7 @@ package com.cajkaisinovi.recipes.config;
 
 import com.cajkaisinovi.recipes.security.auth.RestAuthenticationEntryPoint;
 import com.cajkaisinovi.recipes.security.auth.TokenAuthenticationFilter;
-import com.cajkaisinovi.recipes.util.TokenUtils;
+import com.cajkaisinovi.recipes.security.jwt.TokenUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

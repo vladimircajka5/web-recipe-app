@@ -1,4 +1,4 @@
-package com.cajkaisinovi.recipes.util;
+package com.cajkaisinovi.recipes.security.jwt;
 
 import com.cajkaisinovi.recipes.domain.user.User;
 import io.jsonwebtoken.Claims;

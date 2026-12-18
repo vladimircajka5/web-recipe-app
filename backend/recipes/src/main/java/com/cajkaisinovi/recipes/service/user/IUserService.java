@@ -1,4 +1,4 @@
-package com.cajkaisinovi.recipes.service;
+package com.cajkaisinovi.recipes.service.user;
 
 import com.cajkaisinovi.recipes.dto.auth.ChangePasswordDto;
 import com.cajkaisinovi.recipes.dto.auth.RegisterUserDto;

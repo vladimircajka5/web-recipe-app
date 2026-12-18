@@ -1,4 +1,4 @@
-package com.cajkaisinovi.recipes.dto;
+package com.cajkaisinovi.recipes.dto.recipe;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;

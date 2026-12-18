@@ -1,7 +1,7 @@
 package com.cajkaisinovi.recipes.controller;
 
 import com.cajkaisinovi.recipes.domain.ReportStatus;
-import com.cajkaisinovi.recipes.domain.User;
+import com.cajkaisinovi.recipes.domain.user.User;
 import com.cajkaisinovi.recipes.dto.CreateReportDto;
 import com.cajkaisinovi.recipes.dto.MyReportDto;
 import com.cajkaisinovi.recipes.dto.PageResponseDto;

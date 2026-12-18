@@ -1,11 +1,15 @@
-package com.cajkaisinovi.recipes.domain;
+package com.cajkaisinovi.recipes.domain.user;
 
 import jakarta.persistence.*;
+
 import java.sql.Timestamp;
 
+// Stores hashed refresh tokens used for persistent authentication
 @Entity
 @Table(name = "refresh_sessions")
 public class RefreshSession {
+
+    // ===== Attributes =====
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -14,12 +18,18 @@ public class RefreshSession {
     @Column(nullable = false, unique = true, length = 64)
     private String tokenHash;
 
+    @Column(nullable = false)
+    private Timestamp createdAt;
+
+
+    // ===== Relationships =====
+
     @ManyToOne(optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    @Column(nullable = false)
-    private Timestamp createdAt;
+
+    // ===== Constructors =====
 
     public RefreshSession() {
     }
@@ -30,6 +40,9 @@ public class RefreshSession {
         this.createdAt = new Timestamp(System.currentTimeMillis());
     }
 
+
+    // ===== Getters =====
+
     public Long getId() {
         return id;
     }
@@ -38,11 +51,11 @@ public class RefreshSession {
         return tokenHash;
     }
 
-    public User getUser() {
-        return user;
-    }
-
     public Timestamp getCreatedAt() {
         return createdAt;
+    }
+
+    public User getUser() {
+        return user;
     }
 }

@@ -1,6 +1,6 @@
 package com.cajkaisinovi.recipes.security.auth;
 
-import com.cajkaisinovi.recipes.util.TokenUtils;
+import com.cajkaisinovi.recipes.security.jwt.TokenUtils;
 import io.jsonwebtoken.JwtException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.Message;

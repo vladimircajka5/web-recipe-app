@@ -498,10 +498,12 @@ SELECT reporter.id, 'COMMENT', demo_comment.id,
 FROM demo_comment
     JOIN app_users AS reporter ON reporter.username = 'HollowKnight'
     )
-INSERT INTO reports (reporter_id, target_type, target_id, reason, status, rejection_reason, created_at)
-SELECT reporter_id, target_type, target_id, reason, status, rejection_reason, CURRENT_TIMESTAMP
+INSERT INTO reports (
+    reporter_id, target_type, target_id, photo_key, reason, status, rejection_reason, created_at
+)
+SELECT reporter_id, target_type, target_id, '', reason, status, rejection_reason, CURRENT_TIMESTAMP
 FROM demo_reports
-    ON CONFLICT (reporter_id, target_type, target_id) DO NOTHING;
+ON CONFLICT (reporter_id, target_type, target_id, photo_key) DO NOTHING;
 
 -- Preserve the author's region for existing demo recipes
 UPDATE recipes r

@@ -11,6 +11,7 @@ import com.cajkaisinovi.recipes.service.IReportService;
 import jakarta.validation.Valid;
 
 import java.util.Map;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
@@ -63,6 +64,22 @@ public class ReportController {
             @AuthenticationPrincipal User reporter) {
 
         return reportService.submitRecipePhotoReport(recipeId, reporter, dto.getReason())
+                .map(report -> new ResponseEntity<>(new ReportDto(report), HttpStatus.CREATED))
+                .orElseGet(() -> new ResponseEntity<>(HttpStatus.NOT_FOUND));
+    }
+
+    @PostMapping(
+            value = "/recipes/{recipeId}/photos/{photoId}/reports",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    public ResponseEntity<ReportDto> submitAdditionalRecipePhotoReport(
+            @PathVariable("recipeId") long recipeId,
+            @PathVariable("photoId") UUID photoId,
+            @Valid @RequestBody CreateReportDto dto,
+            @AuthenticationPrincipal User reporter) {
+
+        return reportService.submitAdditionalRecipePhotoReport(recipeId, photoId, reporter, dto.getReason())
                 .map(report -> new ResponseEntity<>(new ReportDto(report), HttpStatus.CREATED))
                 .orElseGet(() -> new ResponseEntity<>(HttpStatus.NOT_FOUND));
     }

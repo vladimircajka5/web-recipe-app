@@ -16,6 +16,8 @@ public class ReportDto {
     private final String rejectionReason;
     private final LocalDateTime createdAt;
 
+    private final String photoKey;
+
     public ReportDto(Report report) {
         this.id = report.getId();
         this.targetType = report.getTargetType();
@@ -24,6 +26,7 @@ public class ReportDto {
         this.status = report.getStatus();
         this.rejectionReason = report.getRejectionReason();
         this.createdAt = report.getCreatedAt();
+        this.photoKey = report.getPhotoKey();
     }
 
     public Long getId() {
@@ -52,5 +55,9 @@ public class ReportDto {
 
     public LocalDateTime getCreatedAt() {
         return createdAt;
+    }
+
+    public String getPhotoKey() {
+        return photoKey;
     }
 }

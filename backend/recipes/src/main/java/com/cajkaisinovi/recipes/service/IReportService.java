@@ -8,6 +8,7 @@ import com.cajkaisinovi.recipes.dto.AdminReportDto;
 import com.cajkaisinovi.recipes.dto.MyReportDto;
 
 import java.util.Optional;
+import java.util.UUID;
 
 import com.cajkaisinovi.recipes.dto.PageResponseDto;
 import org.springframework.data.domain.Page;
@@ -34,6 +35,8 @@ public interface IReportService {
     Optional<AdminReportDto> acceptReport(Long id, boolean removeContent);
 
     Optional<MyReportDto> findMyReport(Long reportId, Long reporterId);
+
+    Optional<Report> submitAdditionalRecipePhotoReport(long recipeId, UUID photoId, User reporter, String reason);
 
     enum WithdrawalResult {
         WITHDRAWN,

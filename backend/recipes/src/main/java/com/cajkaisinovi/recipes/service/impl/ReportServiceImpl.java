@@ -14,6 +14,7 @@ import com.cajkaisinovi.recipes.repository.recipe.RecipeRepository;
 import com.cajkaisinovi.recipes.repository.ReportRepository;
 import com.cajkaisinovi.recipes.service.INotificationService;
 import com.cajkaisinovi.recipes.service.IReportService;
+import com.cajkaisinovi.recipes.service.recipe.IRecipeMediaService;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -28,6 +29,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class ReportServiceImpl implements IReportService {
@@ -44,6 +46,9 @@ public class ReportServiceImpl implements IReportService {
     @Autowired
     private INotificationService notificationService;
 
+    @Autowired
+    private IRecipeMediaService recipeMediaService;
+
 	@Override
 	public Optional<Report> submitRecipeReport(long recipeId, User reporter, String reason) {
 	    return submitReport(ReportTargetType.RECIPE, recipeId, reporter, reason);
@@ -53,6 +58,11 @@ public class ReportServiceImpl implements IReportService {
 	public Optional<Report> submitRecipePhotoReport(long recipeId, User reporter, String reason) {
 	    return submitReport(ReportTargetType.PHOTO, recipeId, reporter, reason);
 	}
+
+    @Override
+    public Optional<Report> submitAdditionalRecipePhotoReport(long recipeId, UUID photoId, User reporter, String reason) {
+        return submitReport(ReportTargetType.PHOTO, recipeId, reporter, reason, photoId.toString());
+    }
 	
 	@Override
 	public Optional<Report> submitCommentReport(long commentId, User reporter, String reason) {
@@ -257,67 +267,95 @@ public class ReportServiceImpl implements IReportService {
         switch (report.getTargetType()) {
             case RECIPE -> recipeRepository.findById(targetId)
                     .ifPresent(recipeRepository::delete);
-            case PHOTO -> recipeRepository.removeMainPhoto(targetId, LocalDateTime.now());
+            case PHOTO -> {
+                if (report.getPhotoKey().isEmpty()) {
+                    recipeRepository.removeMainPhoto(targetId, LocalDateTime.now());
+                } else {
+                    recipeMediaService.removeGalleryPhoto(targetId, report.getPhotoKey());
+                }
+            }
             case COMMENT -> commentRepository.deleteReportedComment(targetId);
         }
     }
 
     private AdminReportDetailDto toAdminReportDetail(Report report) {
         AdminReportDto reportDto = new AdminReportDto(report);
-        Long targetId = report.getTargetId();
 
-        ReportTargetType targetType = report.getTargetType();
-        Optional<AdminReportDetailDto> detail =
-                switch (targetType) {
-                    case RECIPE, PHOTO -> recipeRepository.findReportDetailsByIds(List.of(targetId))
-                            .stream()
-                            .findFirst()
-                            .filter(recipe -> targetType == ReportTargetType.RECIPE
-                                    || StringUtils.hasText(recipe.getMainPhotoUrl()))
-                            .map(recipe -> new AdminReportDetailDto(
-                                    reportDto,
-                                    recipe.getId(),
-                                    recipe.getName(),
-                                    recipe.getAuthorUsername(),
-                                    targetType == ReportTargetType.RECIPE ? recipe.getDescription() : null,
-                                    recipe.getMainPhotoUrl(),
-                                    recipe.isPubliclyVisible()
-                            ));
-
-                    case COMMENT -> commentRepository.findReportDetailsByIds(List.of(targetId))
-                            .stream()
-                            .findFirst()
-                            .map(comment -> new AdminReportDetailDto(
-                                    reportDto,
-                                    comment.getRecipeId(),
-                                    comment.getRecipeName(),
-                                    comment.getAuthorUsername(),
-                                    comment.getText(),
-                                    null,
-                                    comment.isRecipeVisible()
-                            ));
-                };
+        Optional<AdminReportDetailDto> detail = switch (report.getTargetType()) {
+            case RECIPE, PHOTO -> findAdminRecipeOrPhotoDetail(reportDto);
+            case COMMENT -> findAdminCommentDetail(reportDto);
+        };
 
         return detail.orElseGet(() ->
                 new AdminReportDetailDto(reportDto, null, null, null, null, null, false)
         );
     }
-    
+
+    private Optional<AdminReportDetailDto> findAdminRecipeOrPhotoDetail(AdminReportDto report) {
+        Long recipeId = report.getTargetId();
+        ReportedRecipeDetails recipe = recipeRepository.findReportDetailsByIds(List.of(recipeId))
+                .stream()
+                .findFirst()
+                .orElse(null);
+
+        if (recipe == null) {
+            return Optional.empty();
+        }
+
+        boolean photoReport = report.getTargetType() == ReportTargetType.PHOTO;
+        String photoKey = report.getPhotoKey();
+        String photoUrl = recipe.getMainPhotoUrl();
+
+        if (photoReport && !photoKey.isEmpty()) {
+            photoUrl = recipeMediaService.findGalleryPhotoUrl(recipeId, photoKey).orElse(null);
+        } else if (photoReport && !StringUtils.hasText(photoUrl)) {
+            return Optional.empty();
+        }
+
+        return Optional.of(new AdminReportDetailDto(
+                report,
+                recipe.getId(),
+                recipe.getName(),
+                recipe.getAuthorUsername(),
+                photoReport ? null : recipe.getDescription(),
+                photoUrl,
+                recipe.isPubliclyVisible()
+        ));
+    }
+
+    private Optional<AdminReportDetailDto> findAdminCommentDetail(AdminReportDto report) {
+        return commentRepository.findReportDetailsByIds(List.of(report.getTargetId()))
+                .stream()
+                .findFirst()
+                .map(comment -> new AdminReportDetailDto(
+                        report,
+                        comment.getRecipeId(),
+                        comment.getRecipeName(),
+                        comment.getAuthorUsername(),
+                        comment.getText(),
+                        null,
+                        comment.isRecipeVisible()
+                ));
+    }
+
     private boolean alreadyReported(Report report) {
-        return reportRepository.existsByReporter_IdAndTargetTypeAndTargetId(
+        return reportRepository.existsByReporter_IdAndTargetTypeAndTargetIdAndPhotoKey(
                 report.getReporter().getId(),
                 report.getTargetType(),
-                report.getTargetId()
+                report.getTargetId(),
+                report.getPhotoKey()
         );
     }
 
-    private boolean targetExists(ReportTargetType targetType, long targetId) {
+    private boolean targetExists(ReportTargetType targetType, long targetId, String photoKey) {
         return switch (targetType) {
             case RECIPE -> recipeRepository.existsById(targetId);
-            case PHOTO -> recipeRepository.findById(targetId)
+            case PHOTO -> photoKey.isEmpty()
+                    ? recipeRepository.findById(targetId)
                     .map(Recipe::getMainPhotoUrl)
                     .filter(StringUtils::hasText)
-                    .isPresent();
+                    .isPresent()
+                    : recipeMediaService.hasAdditionalPhoto(targetId, photoKey);
             case COMMENT -> commentRepository.existsByIdAndRecipe_RemovedAtIsNull(targetId);
         };
     }
@@ -329,16 +367,21 @@ public class ReportServiceImpl implements IReportService {
 
     private Optional<Report> submitReport(
             ReportTargetType targetType, long targetId, User reporter, String reason) {
+        return submitReport(targetType, targetId, reporter, reason, "");
+    }
+
+    private Optional<Report> submitReport(
+            ReportTargetType targetType, long targetId, User reporter, String reason, String photoKey) {
 
         if (reason == null || reason.isBlank()) {
             throw new IllegalArgumentException("A report reason is required.");
         }
 
-        if (!targetExists(targetType, targetId)) {
+        if (!targetExists(targetType, targetId, photoKey)) {
             return Optional.empty();
         }
 
-        Report report = new Report(reporter, targetType, targetId, reason.strip());
+        Report report = new Report(reporter, targetType, targetId, reason.strip(), photoKey);
 
         if (alreadyReported(report)) {
             throw new DuplicateReportException();

@@ -14,7 +14,12 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ReportRepository extends JpaRepository<Report, Long> {
-	boolean existsByReporter_IdAndTargetTypeAndTargetId(Long reporterId, ReportTargetType targetType, Long targetId);
+	boolean existsByReporter_IdAndTargetTypeAndTargetIdAndPhotoKey(
+			Long reporterId,
+			ReportTargetType targetType,
+			Long targetId,
+			String photoKey
+	);
 	
 	Page<Report> findByReporter_Id(Long reporterId, Pageable pageable);
 

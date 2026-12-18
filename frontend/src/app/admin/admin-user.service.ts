@@ -34,18 +34,12 @@ export class AdminUserService {
     });
   }
 
-  assignAdminRole(id: number): Observable<AdminUserData> {
+  updateAdminRole(id: number, admin: boolean): Observable<AdminUserData> {
 
     return this.http.patch<AdminUserData>(
       `${this.apiUrl}/${id}/role`,
-      {}
-    );
-  }
-
-  removeAdminRole(id: number): Observable<AdminUserData> {
-
-    return this.http.delete<AdminUserData>(
-      `${this.apiUrl}/${id}/role`
+      {},
+      { params: { admin } }
     );
   }
 }

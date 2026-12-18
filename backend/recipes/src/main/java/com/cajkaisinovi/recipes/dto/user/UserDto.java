@@ -7,12 +7,12 @@ public class UserDto {
 
     // ===== Attributes =====
 
-    private Long id;
-    private String username;
-    private String profilePictureUrl;
-    private String region;
-    private String biography;
-    private long publishedRecipeCount;
+    private final Long id;
+    private final String username;
+    private final String profilePictureUrl;
+    private final String region;
+    private final String biography;
+    private final long publishedRecipeCount;
 
 
     // ===== Constructors =====

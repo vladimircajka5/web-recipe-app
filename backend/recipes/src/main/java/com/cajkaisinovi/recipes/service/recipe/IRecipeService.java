@@ -1,6 +1,5 @@
 package com.cajkaisinovi.recipes.service.recipe;
 
-import com.cajkaisinovi.recipes.domain.media.MediaFile;
 import com.cajkaisinovi.recipes.dto.MyRecipeRatingDto;
 import com.cajkaisinovi.recipes.dto.recipe.CreateRecipeDto;
 import com.cajkaisinovi.recipes.dto.recipe.RecipeCardDto;
@@ -12,7 +11,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
 import java.util.Optional;
 
-// Manages recipe retrieval, creation, modification, media and ratings
+// Manages recipe retrieval, creation, modification and ratings
 public interface IRecipeService {
 
     // ===== Recipe retrieval =====
@@ -55,11 +54,6 @@ public interface IRecipeService {
             List<MultipartFile> stepPhotos);
 
     void deleteRecipe(Long recipeId, Long authorId);
-
-
-    // ===== Recipe media =====
-
-    MediaFile findRecipeMedia(Long recipeId, String mediaId);
 
 
     // ===== Recipe ratings =====

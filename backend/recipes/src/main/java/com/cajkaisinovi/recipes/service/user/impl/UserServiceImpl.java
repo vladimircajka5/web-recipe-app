@@ -2,6 +2,7 @@ package com.cajkaisinovi.recipes.service.user.impl;
 
 import com.cajkaisinovi.recipes.domain.user.Role;
 import com.cajkaisinovi.recipes.domain.user.User;
+import com.cajkaisinovi.recipes.dto.PageResponseDto;
 import com.cajkaisinovi.recipes.dto.user.AdminUserDto;
 import com.cajkaisinovi.recipes.dto.user.UpdateUserProfileDto;
 import com.cajkaisinovi.recipes.dto.user.UserDto;
@@ -11,17 +12,28 @@ import com.cajkaisinovi.recipes.repository.user.UserRepository;
 import com.cajkaisinovi.recipes.service.user.IUserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.Optional;
+import java.util.ArrayList;
+import java.util.List;
 
 // Manages user profiles and administrator roles
 @Service
 public class UserServiceImpl implements IUserService {
+
+    // ===== Constants =====
+
+    private static final String ADMIN_ROLE = "ROLE_ADMIN";
+    private static final int PAGE_SIZE = 5;
+
 
     // ===== Dependencies =====
 
@@ -39,30 +51,27 @@ public class UserServiceImpl implements IUserService {
 
     @Override
     public UserDto findById(Long userId) {
-
-        Optional<User> found = this.userRepository.findById(userId);
+        User user = this.userRepository.findById(userId).orElse(null);
 
         // NOT_FOUND
-        if (found.isEmpty()) {
+        if (user == null) {
             return null;
         }
 
         // OK
-        long recipeCount = this.recipeRepository.countByAuthorId(userId);
-        return new UserDto(found.get(), recipeCount);
+        return toUserDto(user);
     }
 
     @Override
-    public UserDto updateProfile(Long userId, UpdateUserProfileDto dto) {
+    public UserDto updateProfile(Long userId, Long currentUserId, UpdateUserProfileDto dto) {
+        validateProfileOwner(userId, currentUserId);
 
-        Optional<User> found = this.userRepository.findById(userId);
+        User user = this.userRepository.findById(userId).orElse(null);
 
         // NOT_FOUND
-        if (found.isEmpty()) {
+        if (user == null) {
             return null;
         }
-
-        User user = found.get();
 
         user.setProfilePictureUrl(dto.getProfilePictureUrl());
         user.setRegion(dto.getRegion());
@@ -71,8 +80,14 @@ public class UserServiceImpl implements IUserService {
         User saved = this.userRepository.save(user);
 
         // OK
-        long recipeCount = this.recipeRepository.countByAuthorId(userId);
-        return new UserDto(saved, recipeCount);
+        return toUserDto(saved);
+    }
+
+    // FORBIDDEN if the authenticated user does not own the profile
+    private void validateProfileOwner(Long userId, Long currentUserId) {
+        if (currentUserId == null || !currentUserId.equals(userId)) {
+            throw new AccessDeniedException("You do not own this profile.");
+        }
     }
 
 
@@ -80,96 +95,120 @@ public class UserServiceImpl implements IUserService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<AdminUserDto> findAllForAdministration(String search, Pageable pageable) {
+    public PageResponseDto<AdminUserDto> findAllForAdministration(String search, int page) {
+        validatePage(page);
+
+        Pageable pageable = PageRequest.of(page, PAGE_SIZE, Sort.by("username").ascending());
+        Page<User> users = this.userRepository.findByEnabledTrueAndUsernameContainingIgnoreCase(search.trim(), pageable);
 
         // OK
-        return this.userRepository.findByEnabledTrueAndUsernameContainingIgnoreCase(search.trim(), pageable)
-                .map(AdminUserDto::new);
+        return toAdminUserPageDto(users);
+    }
+
+    // BAD_REQUEST if the page number is invalid or the database offset would overflow
+    private void validatePage(int page) {
+        if (page < 0 || page > Integer.MAX_VALUE / PAGE_SIZE) {
+            throw new IllegalArgumentException("Invalid page number.");
+        }
     }
 
     @Override
     @Transactional
-    public AdminUserDto assignAdminRole(Long userId, Long administratorId) {
-
+    public AdminUserDto updateAdminRole(Long userId, Long administratorId, boolean admin) {
         Role adminRole = lockAdminRole(administratorId);
+        validateSelfDemotion(userId, administratorId, admin);
 
-        Optional<User> found = this.userRepository.findById(userId);
+        User user = this.userRepository.findById(userId).orElse(null);
 
         // NOT_FOUND
-        if (found.isEmpty()) {
+        if (user == null) {
             return null;
         }
 
-        User user = found.get();
+        validateRoleAssignment(user, admin);
 
-        // CONFLICT
-        if (!user.isEnabled()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "The account is not active.");
+        if (applyAdminRole(user, adminRole, admin)) {
+            user = this.userRepository.save(user);
         }
 
         // OK
-        for (Role role : user.getRoles()) {
-            if (role.getName().equals("ROLE_ADMIN")) {
-                return new AdminUserDto(user);
-            }
-        }
-
-        // OK
-        user.getRoles().add(adminRole);
-
-        User saved = this.userRepository.save(user);
-
-        return new AdminUserDto(saved);
+        return new AdminUserDto(user);
     }
 
-    @Override
-    @Transactional
-    public AdminUserDto removeAdminRole(Long userId, Long administratorId) {
-
-        lockAdminRole(administratorId);
-
-        // CONFLICT
-        if (userId.equals(administratorId)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "You cannot remove your own administrator role.");
-        }
-
-        Optional<User> found = this.userRepository.findById(userId);
-
-        // NOT_FOUND
-        if (found.isEmpty()) {
-            return null;
-        }
-
-        User user = found.get();
-
-        // Iterates backwards to avoid skipping elements when removing roles
-        for (int i = user.getRoles().size() - 1; i >= 0; i--) {
-
-            Role role = user.getRoles().get(i);
-
-            if (role.getName().equals("ROLE_ADMIN")) {
-                user.getRoles().remove(i);
-            }
-        }
-
-        // OK
-        User saved = this.userRepository.save(user);
-
-        return new AdminUserDto(saved);
-    }
-
+    // INTERNAL_SERVER_ERROR if the role is missing; FORBIDDEN if the actor is no longer an administrator
     // Serializes administrator role changes and checks permissions after acquiring the lock
     private Role lockAdminRole(Long administratorId) {
+        Role adminRole = this.roleRepository.findOneByName(ADMIN_ROLE).orElse(null);
 
-        // INTERNAL_SERVER_ERROR
-        Role adminRole = this.roleRepository.findOneByName("ROLE_ADMIN")
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Administrator role is not configured."));
+        if (adminRole == null) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Administrator role is not configured.");
+        }
 
-        // FORBIDDEN
-        if (!this.userRepository.existsByIdAndEnabledTrueAndRoles_Name(administratorId, "ROLE_ADMIN")) {
+        if (!this.userRepository.existsByIdAndEnabledTrueAndRoles_Name(administratorId, ADMIN_ROLE)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Administrator privileges are required.");
         }
 
         return adminRole;
+    }
+
+    // CONFLICT if an administrator attempts to remove their own role
+    private void validateSelfDemotion(Long userId, Long administratorId, boolean admin) {
+        if (!admin && userId.equals(administratorId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "You cannot remove your own administrator role.");
+        }
+    }
+
+    // CONFLICT if an administrator role is assigned to an inactive account
+    private void validateRoleAssignment(User user, boolean admin) {
+        if (admin && !user.isEnabled()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The account is not active.");
+        }
+    }
+
+    // Returns whether the user's roles have changed
+    private boolean applyAdminRole(User user, Role adminRole, boolean admin) {
+        if (admin) {
+            if (user.getRoleNames().contains(ADMIN_ROLE)) {
+                return false;
+            }
+
+            user.getRoles().add(adminRole);
+            return true;
+        }
+
+        boolean changed = false;
+
+        // Iterates backwards to avoid skipping elements when removing roles
+        for (int i = user.getRoles().size() - 1; i >= 0; i--) {
+            Role role = user.getRoles().get(i);
+
+            if (ADMIN_ROLE.equals(role.getName())) {
+                user.getRoles().remove(i);
+                changed = true;
+            }
+        }
+
+        return changed;
+    }
+
+
+    // ===== DTO mapping =====
+
+    private UserDto toUserDto(User user) {
+        long recipeCount = this.recipeRepository.countByAuthorId(user.getId());
+
+        return new UserDto(user, recipeCount);
+    }
+
+    private PageResponseDto<AdminUserDto> toAdminUserPageDto(Page<User> users) {
+        List<AdminUserDto> content = new ArrayList<>();
+
+        for (User user : users.getContent()) {
+            content.add(new AdminUserDto(user));
+        }
+
+        Page<AdminUserDto> result = new PageImpl<>(content, users.getPageable(), users.getTotalElements());
+
+        return new PageResponseDto<>(result);
     }
 }

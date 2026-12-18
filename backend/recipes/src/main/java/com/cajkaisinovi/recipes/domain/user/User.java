@@ -78,13 +78,6 @@ public class User implements UserDetails {
     public User() {
     }
 
-    public User(String username, String profilePictureUrl, String region, String biography) {
-        this.username = username;
-        this.profilePictureUrl = profilePictureUrl;
-        this.region = region;
-        this.biography = biography;
-    }
-
 
     // ===== Spring Security methods =====
 
@@ -110,6 +103,20 @@ public class User implements UserDetails {
     @Override
     public boolean isCredentialsNonExpired() {
         return true;
+    }
+
+
+    // ===== Role representation =====
+
+    @JsonIgnore
+    public List<String> getRoleNames() {
+        List<String> names = new ArrayList<>();
+
+        for (Role role : this.roles) {
+            names.add(role.getName());
+        }
+
+        return names;
     }
 
 
@@ -198,10 +205,6 @@ public class User implements UserDetails {
 
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
-    }
-
-    public void setLastPasswordResetDate(Timestamp lastPasswordResetDate) {
-        this.lastPasswordResetDate = lastPasswordResetDate;
     }
 
     public void setActivationTokenHash(String activationTokenHash) {

@@ -1,7 +1,6 @@
 package com.cajkaisinovi.recipes.service.recipe.impl;
 
 import com.cajkaisinovi.recipes.domain.*;
-import com.cajkaisinovi.recipes.domain.media.MediaFile;
 import com.cajkaisinovi.recipes.domain.recipe.PreparationType;
 import com.cajkaisinovi.recipes.domain.recipe.Recipe;
 import com.cajkaisinovi.recipes.domain.recipe.RecipeIngredient;
@@ -14,10 +13,9 @@ import com.cajkaisinovi.recipes.repository.recipe.RecipeIngredientRepository;
 import com.cajkaisinovi.recipes.repository.recipe.RecipeRepository;
 import com.cajkaisinovi.recipes.repository.recipe.RecipeStepRepository;
 import com.cajkaisinovi.recipes.repository.user.UserRepository;
-import com.cajkaisinovi.recipes.service.media.IMediaService;
+import com.cajkaisinovi.recipes.service.recipe.IRecipeMediaService;
 import com.cajkaisinovi.recipes.service.recipe.IRecipeService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -26,21 +24,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.net.URI;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 
-// Handles recipe retrieval, saving, media and ratings
+// Handles recipe retrieval, saving and ratings
 @Service
 public class RecipeServiceImpl implements IRecipeService {
-
-    // ===== Constants =====
-
-    private static final int MAX_PHOTOS = 11;
-
 
     // ===== Dependencies =====
 
@@ -75,13 +67,7 @@ public class RecipeServiceImpl implements IRecipeService {
     private RecipeStepRepository recipeStepRepository;
 
     @Autowired
-    private IMediaService mediaService;
-
-
-    // ===== Configuration =====
-
-    @Value("${app.backend-url}")
-    private String backendUrl;
+    private IRecipeMediaService recipeMediaService;
 
 
     // ===== Recipe retrieval =====
@@ -259,7 +245,7 @@ public class RecipeServiceImpl implements IRecipeService {
 
         saveSteps(saved, dto.getSteps(), stepPhotos);
 
-        applyMedia(saved, dto, mainPhoto, additionalPhotos, video);
+        recipeMediaService.applyMedia(saved, dto, mainPhoto, additionalPhotos, video);
 
         recipeRepository.saveAndFlush(saved);
 
@@ -360,21 +346,12 @@ public class RecipeServiceImpl implements IRecipeService {
 
             RecipeStep step = new RecipeStep(recipe, entry.getTitle(), entry.getDescription(), type, duration, position);
 
-            for (String url : entry.getRetainedPhotoUrls()) {
-                if (!oldPhotoUrls.remove(url)) {
-                    throw new IllegalArgumentException("Invalid existing step photograph.");
-                }
+            List<MultipartFile> stepPhotos = photos.subList(photoIndex, photoIndex + photoCount);
+            List<String> photoUrls = recipeMediaService.prepareStepPhotos(
+                    recipe.getId(), entry.getRetainedPhotoUrls(), oldPhotoUrls, stepPhotos);
 
-                step.getPhotoUrls().add(url);
-            }
-
-            for (int i = 0; i < photoCount; i++) {
-                String mediaId = mediaService.storeImage(photos.get(photoIndex));
-
-                step.getPhotoUrls().add(buildMediaUrl(recipe.getId(), mediaId));
-
-                photoIndex++;
-            }
+            step.getPhotoUrls().addAll(photoUrls);
+            photoIndex += photoCount;
 
             steps.add(step);
             position++;
@@ -385,162 +362,6 @@ public class RecipeServiceImpl implements IRecipeService {
         }
 
         recipeStepRepository.saveAllAndFlush(steps);
-    }
-
-
-    // ===== Recipe media =====
-
-    @Override
-    @Transactional(readOnly = true)
-    public MediaFile findRecipeMedia(Long recipeId, String mediaId) {
-        // NOT_FOUND
-        Recipe recipe = recipeRepository.findById(recipeId).orElseThrow(() -> new NoSuchElementException("Recipe not found."));
-
-        String url = buildMediaUrl(recipeId, mediaId);
-
-        // Media must belong to this recipe, including its preparation steps
-        boolean belongsToRecipe =
-                url.equals(recipe.getMainPhotoUrl())
-                        || recipe.getAdditionalPhotoUrls().contains(url)
-                        || url.equals(recipe.getUploadedVideoUrl());
-
-        if (!belongsToRecipe) {
-            List<RecipeStep> steps = recipeStepRepository.findByRecipeIdOrderByPositionAsc(recipeId);
-
-            for (RecipeStep step : steps) {
-                if (step.getPhotoUrls().contains(url)) {
-                    belongsToRecipe = true;
-                    break;
-                }
-            }
-        }
-
-        // NOT_FOUND
-        if (!belongsToRecipe) {
-            throw new NoSuchElementException("Media not found.");
-        }
-
-        // OK if the file exists; NOT_FOUND otherwise
-        return mediaService.findById(mediaId).orElseThrow(() -> new NoSuchElementException("Media not found."));
-    }
-
-    // BAD_REQUEST if media validation fails or retained media does not belong to the recipe
-    private void applyMedia(
-            Recipe recipe,
-            CreateRecipeDto dto,
-            MultipartFile mainPhoto,
-            List<MultipartFile> additionalPhotos,
-            MultipartFile video) {
-        List<String> oldPhotoUrls = new ArrayList<>();
-
-        if (recipe.getMainPhotoUrl() != null) {
-            oldPhotoUrls.add(recipe.getMainPhotoUrl());
-        }
-
-        oldPhotoUrls.addAll(recipe.getAdditionalPhotoUrls());
-
-        List<String> photoUrls = new ArrayList<>();
-
-        for (String url : dto.getRetainedPhotoUrls()) {
-            if (!oldPhotoUrls.remove(url)) {
-                throw new IllegalArgumentException("Invalid existing recipe photograph.");
-            }
-
-            photoUrls.add(url);
-        }
-
-        int photoCount = photoUrls.size();
-
-        if (mainPhoto != null) {
-            photoCount++;
-        }
-
-        if (additionalPhotos != null) {
-            photoCount += additionalPhotos.size();
-        }
-
-        if (photoCount > MAX_PHOTOS) {
-            throw new IllegalArgumentException("A recipe can contain up to 11 photographs.");
-        }
-
-        if (mainPhoto != null) {
-            String mediaId = mediaService.storeImage(mainPhoto);
-
-            photoUrls.add(buildMediaUrl(recipe.getId(), mediaId));
-        }
-
-        if (additionalPhotos != null) {
-            for (MultipartFile photo : additionalPhotos) {
-                String mediaId = mediaService.storeImage(photo);
-
-                photoUrls.add(buildMediaUrl(recipe.getId(), mediaId));
-            }
-        }
-
-        recipe.getAdditionalPhotoUrls().clear();
-        recipe.setMainPhotoUrl(null);
-
-        if (!photoUrls.isEmpty()) {
-            recipe.setMainPhotoUrl(photoUrls.get(0));
-
-            for (int i = 1; i < photoUrls.size(); i++) {
-                recipe.getAdditionalPhotoUrls().add(photoUrls.get(i));
-            }
-        }
-
-        String link = validateVideoUrl(dto.getVideoUrl());
-
-        String retainedVideoUrl = dto.getRetainedVideoUrl();
-
-        if (retainedVideoUrl != null && !retainedVideoUrl.equals(recipe.getUploadedVideoUrl())) {
-            throw new IllegalArgumentException("Invalid existing video.");
-        }
-
-        if ((video != null && link != null)
-                || (retainedVideoUrl != null && video != null)
-                || (retainedVideoUrl != null && link != null)) {
-            throw new IllegalArgumentException("Choose only one preparation video.");
-        }
-
-        recipe.setVideoUrl(link);
-        recipe.setUploadedVideoUrl(retainedVideoUrl);
-
-        if (video != null) {
-            String mediaId = mediaService.storeVideo(video);
-
-            recipe.setUploadedVideoUrl(buildMediaUrl(recipe.getId(), mediaId));
-        }
-    }
-
-    private String buildMediaUrl(Long recipeId, String mediaId) {
-        String base = backendUrl;
-
-        if (base.endsWith("/")) {
-            base = base.substring(0, base.length() - 1);
-        }
-
-        return base + "/api/recipes/" + recipeId + "/media/" + mediaId;
-    }
-
-    // BAD_REQUEST if a supplied video link is invalid
-    private String validateVideoUrl(String videoUrl) {
-        if (videoUrl == null || videoUrl.isBlank()) {
-            return null;
-        }
-
-        String link = videoUrl.trim();
-
-        URI uri = URI.create(link);
-
-        if (link.length() > 2048
-                || uri.getHost() == null
-                || uri.getUserInfo() != null
-                || !("http".equalsIgnoreCase(uri.getScheme())
-                || "https".equalsIgnoreCase(uri.getScheme()))) {
-            throw new IllegalArgumentException("Enter a valid HTTP or HTTPS video link.");
-        }
-
-        return link;
     }
 
 

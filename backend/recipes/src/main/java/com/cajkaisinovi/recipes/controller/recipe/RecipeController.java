@@ -6,6 +6,7 @@ import com.cajkaisinovi.recipes.dto.*;
 import com.cajkaisinovi.recipes.dto.recipe.CreateRecipeDto;
 import com.cajkaisinovi.recipes.dto.recipe.RecipeCardDto;
 import com.cajkaisinovi.recipes.dto.recipe.RecipeDetailDto;
+import com.cajkaisinovi.recipes.service.recipe.IRecipeMediaService;
 import com.cajkaisinovi.recipes.service.recipe.IRecipeService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,6 +43,9 @@ public class RecipeController {
 
     @Autowired
     private IRecipeService recipeService;
+
+    @Autowired
+    private IRecipeMediaService recipeMediaService;
 
 
     // ===== Recipe retrieval =====
@@ -217,7 +221,7 @@ public class RecipeController {
     @GetMapping("/{id}/media/{mediaId}")
     public ResponseEntity<Resource> getMedia(@PathVariable("id") Long id, @PathVariable("mediaId") String mediaId) {
         try {
-            MediaFile media = recipeService.findRecipeMedia(id, mediaId);
+            MediaFile media = recipeMediaService.findRecipeMedia(id, mediaId);
 
             Resource resource = new ByteArrayResource(media.getContent());
 

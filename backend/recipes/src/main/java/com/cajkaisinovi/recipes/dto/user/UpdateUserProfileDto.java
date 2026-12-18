@@ -19,12 +19,6 @@ public class UpdateUserProfileDto {
     private String biography;
 
 
-    // ===== Constructors =====
-
-    public UpdateUserProfileDto() {
-    }
-
-
     // ===== Getters =====
 
     public String getProfilePictureUrl() {

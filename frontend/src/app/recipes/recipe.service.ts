@@ -21,6 +21,8 @@ export class RecipeService {
 
   private readonly http = inject(HttpClient);
 
+  private readonly apiUrl = `${environment.apiHost}/api/recipes`;
+
 
   // ===== Recipe retrieval =====
 
@@ -46,7 +48,7 @@ export class RecipeService {
       }
 
       return {
-        url: `${environment.apiHost}/api/recipes`,
+        url: this.apiUrl,
         params,
       };
     });
@@ -55,7 +57,7 @@ export class RecipeService {
   getRecipe(id: string): Observable<RecipeDetailDto> {
 
     return this.http.get<RecipeDetailDto>(
-      `${environment.apiHost}/api/recipes/${id}`
+      `${this.apiUrl}/${id}`
     );
   }
 
@@ -127,7 +129,7 @@ export class RecipeService {
   rateRecipe(recipeId: string, value: number): Observable<void> {
 
     return this.http.put<void>(
-      `${environment.apiHost}/api/recipes/${recipeId}/rating`,
+      `${this.apiUrl}/${recipeId}/rating`,
       { value },
     );
   }
@@ -141,16 +143,8 @@ export class RecipeService {
     stepPhotos: File[] = []
   ): Observable<RecipeDetailDto> {
 
-    if (!files && stepPhotos.length === 0) {
-
-      return this.http.post<RecipeDetailDto>(
-        `${environment.apiHost}/api/recipes`,
-        data
-      );
-    }
-
     return this.http.post<RecipeDetailDto>(
-      `${environment.apiHost}/api/recipes`,
+      this.apiUrl,
       this.buildFormData(data, files, stepPhotos)
     );
   }
@@ -163,7 +157,7 @@ export class RecipeService {
   ): Observable<RecipeDetailDto> {
 
     return this.http.put<RecipeDetailDto>(
-      `${environment.apiHost}/api/recipes/${id}`,
+      `${this.apiUrl}/${id}`,
       this.buildFormData(data, files, stepPhotos)
     );
   }
@@ -171,7 +165,7 @@ export class RecipeService {
   deleteRecipe(id: string): Observable<void> {
 
     return this.http.delete<void>(
-      `${environment.apiHost}/api/recipes/${id}`
+      `${this.apiUrl}/${id}`
     );
   }
 

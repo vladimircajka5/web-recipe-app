@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 // Request body for creating or updating a recipe
-public class CreateRecipeDto {
+public class SaveRecipeDto {
 
     // ===== Attributes =====
 
@@ -45,11 +45,11 @@ public class CreateRecipeDto {
 
     @NotNull
     @Valid
-    private List<@NotNull CreateRecipeIngredientDto> ingredients = new ArrayList<>();
+    private List<@NotNull SaveRecipeIngredientDto> ingredients = new ArrayList<>();
 
     @NotNull
     @Valid
-    private List<@NotNull CreateRecipeStepDto> steps = new ArrayList<>();
+    private List<@NotNull SaveRecipeStepDto> steps = new ArrayList<>();
 
     @Size(max = 255)
     private String origin;
@@ -98,11 +98,11 @@ public class CreateRecipeDto {
         return preparationTime;
     }
 
-    public List<CreateRecipeIngredientDto> getIngredients() {
+    public List<SaveRecipeIngredientDto> getIngredients() {
         return ingredients;
     }
 
-    public List<CreateRecipeStepDto> getSteps() {
+    public List<SaveRecipeStepDto> getSteps() {
         return steps;
     }
 
@@ -157,11 +157,11 @@ public class CreateRecipeDto {
         this.preparationTime = preparationTime;
     }
 
-    public void setIngredients(List<CreateRecipeIngredientDto> ingredients) {
+    public void setIngredients(List<SaveRecipeIngredientDto> ingredients) {
         this.ingredients = ingredients;
     }
 
-    public void setSteps(List<CreateRecipeStepDto> steps) {
+    public void setSteps(List<SaveRecipeStepDto> steps) {
         this.steps = steps;
     }
 

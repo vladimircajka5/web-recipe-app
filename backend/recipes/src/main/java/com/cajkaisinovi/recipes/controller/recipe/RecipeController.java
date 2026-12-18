@@ -2,24 +2,22 @@ package com.cajkaisinovi.recipes.controller.recipe;
 
 import com.cajkaisinovi.recipes.domain.media.MediaFile;
 import com.cajkaisinovi.recipes.domain.user.User;
-import com.cajkaisinovi.recipes.dto.*;
-import com.cajkaisinovi.recipes.dto.recipe.CreateRecipeDto;
+import com.cajkaisinovi.recipes.dto.MyRecipeRatingDto;
+import com.cajkaisinovi.recipes.dto.PageResponseDto;
+import com.cajkaisinovi.recipes.dto.RateRecipeDto;
 import com.cajkaisinovi.recipes.dto.recipe.RecipeCardDto;
 import com.cajkaisinovi.recipes.dto.recipe.RecipeDetailDto;
+import com.cajkaisinovi.recipes.dto.recipe.SaveRecipeDto;
 import com.cajkaisinovi.recipes.service.recipe.IRecipeMediaService;
 import com.cajkaisinovi.recipes.service.recipe.IRecipeService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -33,11 +31,6 @@ import java.util.Optional;
 @RestController
 @RequestMapping("/api/recipes")
 public class RecipeController {
-
-    // ===== Constants =====
-
-    private static final List<Integer> PAGE_SIZES = List.of(6, 12, 21);
-
 
     // ===== Dependencies =====
 
@@ -73,73 +66,24 @@ public class RecipeController {
             @RequestParam(value = "size", defaultValue = "6") int size,
             @RequestParam(value = "ingredientIds", required = false) List<Long> ingredientIds) {
 
-        // BAD_REQUEST
-        if (!PAGE_SIZES.contains(size) || page < 0 || page > Integer.MAX_VALUE / size) {
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
-        }
+        try {
+            PageResponseDto<RecipeCardDto> recipes = recipeService.getRecipes(sort, page, size, ingredientIds);
 
-        Pageable pageable = PageRequest.of(page, size);
+            // OK
+            return new ResponseEntity<>(recipes, HttpStatus.OK);
 
-        Page<RecipeCardDto> recipePage;
-
-        if (sort == null) {
-            recipePage = recipeService.getAll(pageable);
-
-        } else if (sort.equals("newest")) {
-            recipePage = recipeService.getNewest(pageable);
-
-        } else if (sort.equals("popular")) {
-            recipePage = recipeService.getPopular(pageable);
-
-        } else if (sort.equals("can-prepare")) {
-            if (ingredientIds != null) {
-                for (Long id : ingredientIds) {
-                    // BAD_REQUEST
-                    if (id == null || id <= 0) {
-                        return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
-                    }
-                }
-            }
-
-            recipePage = recipeService.getRecipesICanPrepare(ingredientIds, pageable);
-
-        } else {
+        } catch (IllegalArgumentException exception) {
             // BAD_REQUEST
             return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
         }
-
-        PageResponseDto<RecipeCardDto> response = new PageResponseDto<>(recipePage);
-
-        // OK
-        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
 
     // ===== Recipe creation and modification =====
 
-    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<?> createRecipe(@Valid @RequestBody CreateRecipeDto dto, Authentication authentication) {
-        User user = (User) authentication.getPrincipal();
-
-        try {
-            RecipeDetailDto created = recipeService.createRecipe(dto, user.getId());
-
-            // CREATED
-            return new ResponseEntity<>(created, HttpStatus.CREATED);
-
-        } catch (NoSuchElementException exception) {
-            // NOT_FOUND
-            return new ResponseEntity<>(Map.of("message", exception.getMessage()), HttpStatus.NOT_FOUND);
-
-        } catch (IllegalArgumentException exception) {
-            // BAD_REQUEST
-            return new ResponseEntity<>(Map.of("message", exception.getMessage()), HttpStatus.BAD_REQUEST);
-        }
-    }
-
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<?> createRecipeWithMedia(
-            @Valid @RequestPart("recipe") CreateRecipeDto dto,
+    public ResponseEntity<?> createRecipe(
+            @Valid @RequestPart("recipe") SaveRecipeDto dto,
             @RequestPart(value = "mainPhoto", required = false) MultipartFile mainPhoto,
             @RequestPart(value = "additionalPhotos", required = false) List<MultipartFile> additionalPhotos,
             @RequestPart(value = "video", required = false) MultipartFile video,
@@ -169,7 +113,7 @@ public class RecipeController {
     )
     public ResponseEntity<?> updateRecipe(
             @PathVariable("id") Long id,
-            @Valid @RequestPart("recipe") CreateRecipeDto dto,
+            @Valid @RequestPart("recipe") SaveRecipeDto dto,
             @RequestPart(value = "mainPhoto", required = false) MultipartFile mainPhoto,
             @RequestPart(value = "additionalPhotos", required = false) List<MultipartFile> additionalPhotos,
             @RequestPart(value = "video", required = false) MultipartFile video,
@@ -260,7 +204,7 @@ public class RecipeController {
             @Valid @RequestBody RateRecipeDto request,
             @AuthenticationPrincipal User user) {
 
-        boolean saved = recipeService.rateRecipe(id, user.getId(), request.value().intValueExact());
+        boolean saved = recipeService.rateRecipe(id, user.getId(), request.value());
 
         // NO_CONTENT or NOT_FOUND
         return new ResponseEntity<>(saved ? HttpStatus.NO_CONTENT : HttpStatus.NOT_FOUND);

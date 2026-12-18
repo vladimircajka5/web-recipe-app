@@ -40,6 +40,18 @@ export class ReportService {
     });
   }
 
+  loadMyReport(reportId: Signal<number | null>) {
+    return httpResource<MyReportDto>(() => {
+      const id = reportId();
+
+      if (id === null) {
+        return undefined;
+      }
+
+      return `${environment.apiHost}/api/reports/me/${id}`;
+    });
+  }
+
   withdrawReport(reportId: number): Observable<void> {
     return this.http.patch<void>(
       `${environment.apiHost}/api/reports/${reportId}/withdraw`,

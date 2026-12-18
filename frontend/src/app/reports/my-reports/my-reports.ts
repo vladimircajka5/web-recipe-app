@@ -1,6 +1,15 @@
 import { DatePipe, TitleCasePipe } from '@angular/common';
-import { Component, inject, input, signal, DestroyRef } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import {
+  afterNextRender,
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
@@ -20,6 +29,13 @@ export class MyReports {
 
   private readonly reportService = inject(ReportService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly selectedReportId = signal<number | null>(null);
+
+  private readonly reportDialog = viewChild.required<ElementRef<HTMLDialogElement>>('reportDialog');
+
+  protected readonly reportDetails = this.reportService.loadMyReport(this.selectedReportId);
   protected readonly withdrawingId = signal<number | null>(null);
   protected readonly withdrawalError = signal<string | null>(null);
 
@@ -33,6 +49,42 @@ export class MyReports {
   });
 
   protected readonly reportsRequest = this.reportService.loadMyReports(this.query);
+  
+  constructor() {
+    afterNextRender(() => {
+      this.route.queryParamMap
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((params) => {
+          const value = params.get('reportId');
+          const id = value !== null && /^[1-9]\d*$/.test(value) ? Number(value) : NaN;
+          const selectedId = Number.isSafeInteger(id) ? id : null;
+          const dialog = this.reportDialog().nativeElement;
+
+          this.selectedReportId.set(selectedId);
+
+          if (selectedId === null && dialog.open) {
+            dialog.close();
+          } else if (selectedId !== null && !dialog.open) {
+            dialog.showModal();
+          }
+        });
+    });
+  }
+
+  protected closeReportDetails(): void {
+    if (this.selectedReportId() === null || this.reportDialog().nativeElement.open) {
+      return;
+    }
+
+    this.selectedReportId.set(null);
+
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { reportId: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
 
   protected changeStatus(value: string): void {
     const status = this.statuses.find((option) => option === value) ?? null;

@@ -46,7 +46,7 @@
           }
 
           @if (report.targetType === 'PHOTO') {
-            <span>&nbsp;- Main Photo</span>
+            <span> – {{ report.photoKey ? 'Additional Photo' : 'Main Photo' }}</span>
           } @else if (report.targetType === 'COMMENT' && report.targetName) {
             <span>&nbsp;- Comment #{{ report.targetId }}</span>
           }
@@ -78,6 +78,12 @@
             <strong>Comment text</strong><br />
             {{ report.commentText }}
           </p>
+        }
+
+        @if (report.targetType === 'PHOTO' && report.photoKey) {
+          <a [routerLink]="[]" [queryParams]="{ reportId: report.id }" queryParamsHandling="merge">
+            View details
+          </a>
         }
         
         @if (report.status === 'NEW') {
@@ -141,8 +147,14 @@
     <p>
       <strong>Reported content</strong><br />
       {{ report.targetName ?? 'Content unavailable' }}
-      · {{ report.targetType | titlecase }}
+      · {{ report.targetType === 'PHOTO'
+        ? (report.photoKey ? 'Additional Photo' : 'Main Photo')
+        : (report.targetType | titlecase) }}
     </p>
+
+    @if (report.photoAvailable === false) {
+      <p>Photo unavailable.</p>
+    }
 
     <p class="reported-comment-text">
       <strong>Reason for reporting</strong><br />

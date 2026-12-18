@@ -17,7 +17,7 @@ import { ReportTargetType } from '../report.model';
 export class ReportRecipe {
   readonly targetId = input.required<number>();
   readonly targetType = input<ReportTargetType>('RECIPE');
-
+  readonly photoId = input<string | null>(null);
 
   protected readonly targetLabel = computed(() => this.targetType().toLowerCase());
   private readonly reportService = inject(ReportService);
@@ -47,7 +47,7 @@ export class ReportRecipe {
     const data = { reason: this.model().reason.trim() };
 
     this.reportService
-      .submitReport(this.targetType(), this.targetId(), data)
+      .submitReport(this.targetType(), this.targetId(), data, this.photoId())
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.pending.set(false)),

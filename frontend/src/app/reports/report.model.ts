@@ -13,6 +13,7 @@ export interface ReportDto {
   status: ReportStatus;
   createdAt: string;
   rejectionReason: string | null;
+  photoKey: string;
 }
 
 export interface MyReportDto extends ReportDto {
@@ -21,6 +22,7 @@ export interface MyReportDto extends ReportDto {
   commentAuthorUsername: string | null;
   commentText: string | null;
   recipeVisible: boolean;
+  photoAvailable: boolean | null;
 }
 
 export interface MyReportsQuery {

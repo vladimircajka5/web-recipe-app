@@ -1,11 +1,14 @@
 package com.cajkaisinovi.recipes.dto.recipe;
 
+import com.cajkaisinovi.recipes.domain.recipe.Recipe;
+
 import java.time.LocalDateTime;
 import java.util.List;
 
-import com.cajkaisinovi.recipes.domain.recipe.Recipe;
-
+// Basic recipe information displayed on recipe cards
 public class RecipeCardDto {
+
+    // ===== Attributes =====
 
     private final Long id;
     private final String name;
@@ -13,6 +16,7 @@ public class RecipeCardDto {
     private final Long authorId;
     private final String authorUsername;
     private final String authorRegion;
+
     private final Long mealTypeId;
     private final String mealTypeName;
 
@@ -28,6 +32,9 @@ public class RecipeCardDto {
     private final LocalDateTime creationDate;
     private final Double averageRating;
     private final List<String> allergens;
+
+
+    // ===== Constructors =====
 
     public RecipeCardDto(Recipe recipe, Double averageRating, List<String> allergens) {
         this.id = recipe.getId();
@@ -54,6 +61,9 @@ public class RecipeCardDto {
         this.allergens = List.copyOf(allergens);
     }
 
+
+    // ===== Getters =====
+
     public Long getId() {
         return id;
     }
@@ -68,6 +78,10 @@ public class RecipeCardDto {
 
     public String getAuthorUsername() {
         return authorUsername;
+    }
+
+    public String getAuthorRegion() {
+        return authorRegion;
     }
 
     public Long getMealTypeId() {
@@ -113,10 +127,8 @@ public class RecipeCardDto {
     public Double getAverageRating() {
         return averageRating;
     }
-    
+
     public List<String> getAllergens() {
         return allergens;
     }
-
-    public String getAuthorRegion() { return authorRegion; }
 }

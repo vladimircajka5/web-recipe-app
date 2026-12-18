@@ -3,7 +3,10 @@ package com.cajkaisinovi.recipes.dto.auth;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+// Request body for changing the password of a logged-in user
 public class ChangePasswordDto {
+
+    // ===== Attributes =====
 
     @NotBlank
     @Size(max = 72)
@@ -16,27 +19,36 @@ public class ChangePasswordDto {
     @NotBlank
     private String confirmPassword;
 
+
+    // ===== Constructors =====
+
     public ChangePasswordDto() {
     }
 
+
+    // ===== Getters =====
+
     public String getCurrentPassword() {
         return currentPassword;
-    }
-
-    public void setCurrentPassword(String currentPassword) {
-        this.currentPassword = currentPassword;
     }
 
     public String getNewPassword() {
         return newPassword;
     }
 
-    public void setNewPassword(String newPassword) {
-        this.newPassword = newPassword;
-    }
-
     public String getConfirmPassword() {
         return confirmPassword;
+    }
+
+
+    // ===== Setters =====
+
+    public void setCurrentPassword(String currentPassword) {
+        this.currentPassword = currentPassword;
+    }
+
+    public void setNewPassword(String newPassword) {
+        this.newPassword = newPassword;
     }
 
     public void setConfirmPassword(String confirmPassword) {

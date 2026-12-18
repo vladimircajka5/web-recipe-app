@@ -6,13 +6,19 @@ import org.springframework.security.core.GrantedAuthority;
 import java.util.ArrayList;
 import java.util.List;
 
+// Response body containing information about the currently logged-in user
 public class CurrentUserDto {
+
+    // ===== Attributes =====
 
     private Long id;
     private String username;
     private String email;
     private List<String> roles;
     private String profilePictureUrl;
+
+
+    // ===== Constructors =====
 
     public CurrentUserDto(User user) {
         this.id = user.getId();
@@ -25,6 +31,9 @@ public class CurrentUserDto {
             this.roles.add(authority.getAuthority());
         }
     }
+
+
+    // ===== Getters =====
 
     public Long getId() {
         return id;

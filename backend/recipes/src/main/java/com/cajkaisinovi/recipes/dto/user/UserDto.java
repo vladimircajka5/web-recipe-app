@@ -2,7 +2,10 @@ package com.cajkaisinovi.recipes.dto.user;
 
 import com.cajkaisinovi.recipes.domain.user.User;
 
+// Response body containing publicly visible user profile information
 public class UserDto {
+
+    // ===== Attributes =====
 
     private Long id;
     private String username;
@@ -10,6 +13,9 @@ public class UserDto {
     private String region;
     private String biography;
     private long publishedRecipeCount;
+
+
+    // ===== Constructors =====
 
     public UserDto(User user, long publishedRecipeCount) {
         this.id = user.getId();
@@ -19,6 +25,9 @@ public class UserDto {
         this.biography = user.getBiography();
         this.publishedRecipeCount = publishedRecipeCount;
     }
+
+
+    // ===== Getters =====
 
     public Long getId() {
         return id;

@@ -17,9 +17,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     // ===== User retrieval =====
 
-    User findByUsername(String username);
-
-    User findByEmail(String email);
+    List<User> findByUsernameOrEmail(String username, String email);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<User> findOneById(Long id);
@@ -30,9 +28,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     // ===== User existence checks =====
 
-    boolean existsByUsername(String username);
-
-    boolean existsByEmail(String email);
+    boolean existsByUsernameOrEmail(String username, String email);
 
 
     // ===== Account activation and password reset =====

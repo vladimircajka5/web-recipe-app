@@ -84,7 +84,7 @@ export class AuthService {
     if (refreshToken !== null) {
       this.http.post<void>(
         `${environment.apiHost}/api/auth/logout`,
-        { refreshToken }
+        { token: refreshToken }
       ).subscribe({
         error: () => {
           console.warn('Could not revoke the server session.');
@@ -181,7 +181,7 @@ export class AuthService {
 
     const request: Observable<string> = this.http.post<UserTokenState>(
       `${environment.apiHost}/api/auth/refresh`,
-      { refreshToken }
+      { token: refreshToken }
     ).pipe(
       timeout(10000),
       map((response) => {
@@ -277,17 +277,10 @@ export class AuthService {
     );
   }
 
-  checkUsername(username: string): Observable<boolean> {
+  checkIdentifier(identifier: string): Observable<boolean> {
     return this.http.get<boolean>(
-      `${environment.apiHost}/api/auth/check-username`,
-      { params: { username } }
-    );
-  }
-
-  checkEmail(email: string): Observable<boolean> {
-    return this.http.get<boolean>(
-      `${environment.apiHost}/api/auth/check-email`,
-      { params: { email } }
+      `${environment.apiHost}/api/auth/check-identifier`,
+      { params: { identifier } }
     );
   }
 

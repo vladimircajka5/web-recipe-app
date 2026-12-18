@@ -8,6 +8,8 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 // Loads user details required for authentication
 // Adapted from the Spring Security exercise to support login by username or email
 // and reject ambiguous user identifiers
@@ -24,21 +26,16 @@ public class CustomUserDetailsService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        User byUsername = this.userRepository.findByUsername(username);
-        User byEmail = this.userRepository.findByEmail(username);
+        List<User> users = this.userRepository.findByUsernameOrEmail(username, username);
 
-        if (byUsername != null && byEmail != null && !byUsername.getId().equals(byEmail.getId())) {
+        if (users.isEmpty()) {
+            throw new UsernameNotFoundException("User not found.");
+        }
+
+        if (users.size() > 1) {
             throw new UsernameNotFoundException("Ambiguous user identifier.");
         }
 
-        if (byUsername != null) {
-            return byUsername;
-        }
-
-        if (byEmail != null) {
-            return byEmail;
-        }
-
-        throw new UsernameNotFoundException("User not found.");
+        return users.get(0);
     }
 }

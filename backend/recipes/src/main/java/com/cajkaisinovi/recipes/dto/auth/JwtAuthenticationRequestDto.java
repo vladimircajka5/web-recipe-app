@@ -14,17 +14,6 @@ public class JwtAuthenticationRequestDto {
     private String password;
 
 
-    // ===== Constructors =====
-
-    public JwtAuthenticationRequestDto() {
-    }
-
-    public JwtAuthenticationRequestDto(String username, String password) {
-        this.username = username;
-        this.password = password;
-    }
-
-
     // ===== Getters =====
 
     public String getUsername() {

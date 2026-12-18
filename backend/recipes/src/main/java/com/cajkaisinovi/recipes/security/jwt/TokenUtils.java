@@ -27,27 +27,24 @@ public class TokenUtils {
     // ===== Constants =====
 
     private static final String AUDIENCE_WEB = "web";
-
+    private static final String AUTH_HEADER = "Authorization";
 
     // ===== Configuration =====
 
     @Value("${spring.application.name}")
-    private String APP_NAME;
+    private String appName;
 
     @Value("${jwt.secret}")
-    private String SECRET;
+    private String secret;
 
     @Value("${jwt.expiration}")
-    private int EXPIRES_IN;
-
-    @Value("Authorization")
-    private String AUTH_HEADER;
-
+    private int expiresIn;
 
     // ===== Token generation =====
 
     public String generateToken(User user) {
         Date created = new Date();
+        Date expiration = new Date(created.getTime() + expiresIn);
 
         List<String> roles = new ArrayList<>();
 
@@ -56,31 +53,22 @@ public class TokenUtils {
         }
 
         return Jwts.builder()
-                .issuer(APP_NAME)
+                .issuer(appName)
                 .subject(user.getUsername())
-                .audience().add(generateAudience()).and()
+                .audience().add(AUDIENCE_WEB).and()
                 .issuedAt(created)
                 .claim("userId", user.getId())
                 .claim("roles", roles)
                 .claim("issuedAtMillis", created.getTime())
-                .expiration(generateExpirationDate())
+                .expiration(expiration)
                 .signWith(getSigningKey())
                 .compact();
     }
 
-    private String generateAudience() {
-        return AUDIENCE_WEB;
-    }
-
-    private Date generateExpirationDate() {
-        return new Date(new Date().getTime() + EXPIRES_IN);
-    }
-
-
     // ===== Token reading =====
 
     public String getToken(HttpServletRequest request) {
-        String authHeader = getAuthHeaderFromHeader(request);
+        String authHeader = request.getHeader(AUTH_HEADER);
 
         if (authHeader != null && authHeader.startsWith("Bearer ")) {
             return authHeader.substring(7);
@@ -90,7 +78,7 @@ public class TokenUtils {
     }
 
     public String getUsernameFromToken(String token) {
-        Claims claims = this.getAllClaimsFromToken(token);
+        Claims claims = parseClaims(token);
 
         if (claims == null) {
             return null;
@@ -99,25 +87,12 @@ public class TokenUtils {
         return claims.getSubject();
     }
 
-    public Date getIssuedAtDateFromToken(String token) {
-        Claims claims = this.getAllClaimsFromToken(token);
-
-        if (claims == null) {
-            return null;
-        }
-
-        return claims.getIssuedAt();
-    }
-
-    public String getAuthHeaderFromHeader(HttpServletRequest request) {
-        return request.getHeader(AUTH_HEADER);
-    }
-
-    private Claims getAllClaimsFromToken(String token) {
+    // Verifies the signature, expiration, issuer and audience before returning claims
+    public Claims parseClaims(String token) {
         try {
             return Jwts.parser()
                     .verifyWith(getSigningKey())
-                    .requireIssuer(APP_NAME)
+                    .requireIssuer(appName)
                     .requireAudience(AUDIENCE_WEB)
                     .build()
                     .parseSignedClaims(token)
@@ -131,48 +106,62 @@ public class TokenUtils {
         }
     }
 
-
     // ===== Token validation =====
 
     public Boolean validateToken(String token, UserDetails userDetails) {
-        User user = (User) userDetails;
-        Claims claims = getAllClaimsFromToken(token);
+        Claims claims = parseClaims(token);
 
+        return validateClaims(claims, userDetails);
+    }
+
+    // Accepts only claims obtained through parseClaims()
+    public boolean validateClaims(Claims claims, UserDetails userDetails) {
         if (claims == null) {
             return false;
         }
 
+        User user = (User) userDetails;
+
         String username = claims.getSubject();
         Long userId = claims.get("userId", Long.class);
         Long issuedAtMillis = claims.get("issuedAtMillis", Long.class);
+        Date expiration = claims.getExpiration();
 
-        if (username == null || issuedAtMillis == null || claims.getExpiration() == null) {
+        if (username == null || userId == null || issuedAtMillis == null || expiration == null) {
             return false;
         }
 
-        Date created = new Date(issuedAtMillis);
+        if (new Date().after(expiration)) {
+            return false;
+        }
 
-        return username.equals(user.getUsername())
-                && user.getId().equals(userId)
-                && user.isEnabled()
-                && !isCreatedBeforeLastPasswordReset(created, user.getLastPasswordResetDate());
+        if (!username.equals(user.getUsername()) || !userId.equals(user.getId())) {
+            return false;
+        }
+
+        if (!user.isEnabled()) {
+            return false;
+        }
+
+        Date lastPasswordReset = user.getLastPasswordResetDate();
+
+        // Rejects tokens issued before the user's last password change
+        if (lastPasswordReset != null && new Date(issuedAtMillis).before(lastPasswordReset)) {
+            return false;
+        }
+
+        return true;
     }
-
-    private Boolean isCreatedBeforeLastPasswordReset(Date created, Date lastPasswordReset) {
-        return lastPasswordReset != null && created.before(lastPasswordReset);
-    }
-
 
     // ===== Helper methods =====
 
     private SecretKey getSigningKey() {
-        return Keys.hmacShaKeyFor(Decoders.BASE64.decode(SECRET));
+        return Keys.hmacShaKeyFor(Decoders.BASE64.decode(secret));
     }
-
 
     // ===== Getters =====
 
     public int getExpiredIn() {
-        return EXPIRES_IN;
+        return expiresIn;
     }
 }

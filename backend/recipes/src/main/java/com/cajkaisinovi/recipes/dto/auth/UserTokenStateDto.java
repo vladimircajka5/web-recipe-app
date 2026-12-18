@@ -5,15 +5,12 @@ public class UserTokenStateDto {
 
     // ===== Attributes =====
 
-    private String accessToken;
-    private Long expiresIn;
-    private String refreshToken;
+    private final String accessToken;
+    private final long expiresIn;
+    private final String refreshToken;
 
 
     // ===== Constructors =====
-
-    public UserTokenStateDto() {
-    }
 
     public UserTokenStateDto(String accessToken, long expiresIn, String refreshToken) {
         this.accessToken = accessToken;
@@ -28,26 +25,11 @@ public class UserTokenStateDto {
         return accessToken;
     }
 
-    public Long getExpiresIn() {
+    public long getExpiresIn() {
         return expiresIn;
     }
 
     public String getRefreshToken() {
         return refreshToken;
-    }
-
-
-    // ===== Setters =====
-
-    public void setAccessToken(String accessToken) {
-        this.accessToken = accessToken;
-    }
-
-    public void setExpiresIn(Long expiresIn) {
-        this.expiresIn = expiresIn;
-    }
-
-    public void setRefreshToken(String refreshToken) {
-        this.refreshToken = refreshToken;
     }
 }

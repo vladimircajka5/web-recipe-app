@@ -18,7 +18,6 @@ import java.util.List;
 
 // Handles user profiles and their published recipes
 @RestController
-@CrossOrigin(origins = "http://localhost:4200", methods = {RequestMethod.GET, RequestMethod.PUT})
 @RequestMapping("/api/users")
 public class UserController {
 

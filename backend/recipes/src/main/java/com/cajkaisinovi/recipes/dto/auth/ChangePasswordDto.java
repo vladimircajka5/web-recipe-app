@@ -20,12 +20,6 @@ public class ChangePasswordDto {
     private String confirmPassword;
 
 
-    // ===== Constructors =====
-
-    public ChangePasswordDto() {
-    }
-
-
     // ===== Getters =====
 
     public String getCurrentPassword() {

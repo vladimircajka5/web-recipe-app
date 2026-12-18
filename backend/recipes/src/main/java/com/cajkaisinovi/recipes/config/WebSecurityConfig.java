@@ -4,6 +4,7 @@ import com.cajkaisinovi.recipes.security.auth.RestAuthenticationEntryPoint;
 import com.cajkaisinovi.recipes.security.auth.TokenAuthenticationFilter;
 import com.cajkaisinovi.recipes.security.jwt.TokenUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -23,7 +24,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import java.util.Arrays;
+import java.util.List;
 
 // Configures authentication, endpoint access and CORS
 // Adapted from the Spring Security exercise with injected authentication dependencies
@@ -46,6 +47,12 @@ public class WebSecurityConfig {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+
+    // ===== Configuration =====
+
+    @Value("${app.frontend-url}")
+    private String frontendUrl;
 
 
     // ===== Authentication configuration =====
@@ -74,6 +81,19 @@ public class WebSecurityConfig {
         http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
         http.exceptionHandling(exceptionHandling -> exceptionHandling.authenticationEntryPoint(restAuthenticationEntryPoint));
 
+        configureAuthorization(http);
+
+        http.addFilterBefore(
+                new TokenAuthenticationFilter(tokenUtils, userDetailsService),
+                UsernamePasswordAuthenticationFilter.class);
+
+        http.authenticationProvider(authenticationProvider());
+
+        return http.build();
+    }
+
+
+    private void configureAuthorization(HttpSecurity http) throws Exception {
         http.authorizeHttpRequests(request -> {
 
             // Public authentication endpoints
@@ -87,10 +107,7 @@ public class WebSecurityConfig {
                     "/api/auth/reset-password"
             ).permitAll();
 
-            request.requestMatchers(HttpMethod.GET,
-                    "/api/auth/check-username",
-                    "/api/auth/check-email"
-            ).permitAll();
+            request.requestMatchers(HttpMethod.GET, "/api/auth/check-identifier").permitAll();
 
             request.requestMatchers("/error").permitAll();
 
@@ -139,14 +156,6 @@ public class WebSecurityConfig {
             // All other endpoints require authentication
             request.anyRequest().authenticated();
         });
-
-        http.addFilterBefore(
-                new TokenAuthenticationFilter(tokenUtils, userDetailsService),
-                UsernamePasswordAuthenticationFilter.class);
-
-        http.authenticationProvider(authenticationProvider());
-
-        return http.build();
     }
 
 
@@ -156,9 +165,9 @@ public class WebSecurityConfig {
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(Arrays.asList("http://localhost:4200"));
-        configuration.setAllowedMethods(Arrays.asList("POST", "PUT", "GET", "OPTIONS", "DELETE", "PATCH"));
-        configuration.setAllowedHeaders(Arrays.asList("*"));
+        configuration.setAllowedOrigins(List.of(frontendUrl));
+        configuration.setAllowedMethods(List.of("POST", "PUT", "GET", "OPTIONS", "DELETE", "PATCH"));
+        configuration.setAllowedHeaders(List.of("*"));
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
 

@@ -1,11 +1,6 @@
 import { Routes } from '@angular/router';
 
 import { Home } from './home/home';
-import { RecipeDetail } from './recipes/recipe-detail/recipe-detail';
-import { EditProfile } from './users/edit-profile/edit-profile';
-import { UserProfile } from './users/user-profile/user-profile';
-import { PublishedRecipes } from './users/published-recipes/published-recipes';
-import { CreateRecipe } from './recipes/create-recipe/create-recipe';
 import { MyReports } from './reports/my-reports/my-reports';
 
 import { authGuard, roleGuard } from './auth/auth.guard';
@@ -18,27 +13,10 @@ export const routes: Routes = [
     component: Home
   },
   {
-    path: 'recipes/new',
-    component: CreateRecipe,
-    canActivate: [authGuard]
-  },
-  {
-    path: 'recipes/:id/edit',
-    component: CreateRecipe,
-    canActivate: [authGuard]
-  },
-  {
-    path: 'recipes/:id',
-    component: RecipeDetail
-  },
-  {
-    path: 'users/:id/edit',
-    component: EditProfile,
-    canActivate: [profileOwnerGuard]
-  },
-  {
-    path: 'users/:id/recipes',
-    component: PublishedRecipes
+    path: 'recipes',
+    loadChildren: () =>
+      import('./recipes/recipe-module')
+        .then((module) => module.RecipeModule),
   },
   {
     path: 'users/:id/reports',
@@ -46,8 +24,10 @@ export const routes: Routes = [
     canActivate: [profileOwnerGuard]
   },
   {
-    path: 'users/:id',
-    component: UserProfile
+    path: 'users',
+    loadChildren: () =>
+      import('./users/user-module')
+        .then((module) => module.UserModule),
   },
   {
     path: 'ingredient-category-requests',

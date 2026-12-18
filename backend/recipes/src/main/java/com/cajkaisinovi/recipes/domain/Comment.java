@@ -9,6 +9,9 @@ import org.hibernate.annotations.OnDeleteAction;
 
 import java.time.LocalDateTime;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Entity
 @Table(name = "comments")
 public class Comment {
@@ -28,6 +31,16 @@ public class Comment {
     @NotBlank
     @Column(nullable = false, columnDefinition = "text")
     private String text;
+
+    @ElementCollection
+    @CollectionTable(
+            name = "comment_photos",
+            joinColumns = @JoinColumn(name = "comment_id")
+    )
+    @OrderColumn(name = "photo_position")
+    @Column(name = "media_id", nullable = false, length = 36)
+    @OnDelete(action = OnDeleteAction.CASCADE)
+    private List<String> photoIds = new ArrayList<>();
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -95,5 +108,9 @@ public class Comment {
 
     public Comment getParent() {
         return parent;
+    }
+
+    public List<String> getPhotoIds() {
+        return photoIds;
     }
 }

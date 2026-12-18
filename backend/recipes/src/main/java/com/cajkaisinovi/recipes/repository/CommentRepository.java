@@ -19,11 +19,12 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
 	boolean existsByIdAndRecipe_RemovedAtIsNull(Long id);
 
 	@Query("""
-        SELECT c
-        FROM Comment c
-        JOIN FETCH c.author
-        WHERE c.recipe.id = :recipeId
-        """)
+    SELECT c
+    FROM Comment c
+    JOIN FETCH c.author
+    LEFT JOIN FETCH c.photoIds
+    WHERE c.recipe.id = :recipeId
+    """)
 	List<Comment> findByRecipeId(@Param("recipeId") Long recipeId, Sort sort);
 
 	@Query(value = """

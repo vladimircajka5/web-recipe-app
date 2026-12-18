@@ -18,8 +18,18 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
+// Generates, reads and validates JWT access tokens
+// Adapted from the Spring Security exercise with external configuration,
+// additional claims, issuer and audience verification and account validation
 @Component
 public class TokenUtils {
+
+    // ===== Constants =====
+
+    private static final String AUDIENCE_WEB = "web";
+
+
+    // ===== Configuration =====
 
     @Value("${spring.application.name}")
     private String APP_NAME;
@@ -33,13 +43,8 @@ public class TokenUtils {
     @Value("Authorization")
     private String AUTH_HEADER;
 
-    private static final String AUDIENCE_WEB = "web";
 
-    private SecretKey getSigningKey() {
-        return Keys.hmacShaKeyFor(Decoders.BASE64.decode(SECRET));
-    }
-
-    // Token generation
+    // ===== Token generation =====
 
     public String generateToken(User user) {
         Date created = new Date();
@@ -71,7 +76,8 @@ public class TokenUtils {
         return new Date(new Date().getTime() + EXPIRES_IN);
     }
 
-    // Reading token information
+
+    // ===== Token reading =====
 
     public String getToken(HttpServletRequest request) {
         String authHeader = getAuthHeaderFromHeader(request);
@@ -103,6 +109,10 @@ public class TokenUtils {
         return claims.getIssuedAt();
     }
 
+    public String getAuthHeaderFromHeader(HttpServletRequest request) {
+        return request.getHeader(AUTH_HEADER);
+    }
+
     private Claims getAllClaimsFromToken(String token) {
         try {
             return Jwts.parser()
@@ -121,7 +131,8 @@ public class TokenUtils {
         }
     }
 
-    // Token validation
+
+    // ===== Token validation =====
 
     public Boolean validateToken(String token, UserDetails userDetails) {
         User user = (User) userDetails;
@@ -135,8 +146,7 @@ public class TokenUtils {
         Long userId = claims.get("userId", Long.class);
         Long issuedAtMillis = claims.get("issuedAtMillis", Long.class);
 
-        if (username == null || issuedAtMillis == null
-                || claims.getExpiration() == null) {
+        if (username == null || issuedAtMillis == null || claims.getExpiration() == null) {
             return false;
         }
 
@@ -145,22 +155,24 @@ public class TokenUtils {
         return username.equals(user.getUsername())
                 && user.getId().equals(userId)
                 && user.isEnabled()
-                && !isCreatedBeforeLastPasswordReset(
-                created, user.getLastPasswordResetDate());
+                && !isCreatedBeforeLastPasswordReset(created, user.getLastPasswordResetDate());
     }
 
-    private Boolean isCreatedBeforeLastPasswordReset(
-            Date created, Date lastPasswordReset) {
-
-        return lastPasswordReset != null
-                && created.before(lastPasswordReset);
+    private Boolean isCreatedBeforeLastPasswordReset(Date created, Date lastPasswordReset) {
+        return lastPasswordReset != null && created.before(lastPasswordReset);
     }
+
+
+    // ===== Helper methods =====
+
+    private SecretKey getSigningKey() {
+        return Keys.hmacShaKeyFor(Decoders.BASE64.decode(SECRET));
+    }
+
+
+    // ===== Getters =====
 
     public int getExpiredIn() {
         return EXPIRES_IN;
-    }
-
-    public String getAuthHeaderFromHeader(HttpServletRequest request) {
-        return request.getHeader(AUTH_HEADER);
     }
 }

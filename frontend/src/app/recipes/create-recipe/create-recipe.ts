@@ -49,6 +49,7 @@ interface RecipeStepFormData {
   photoUrls: string[];
 }
 
+// Handles recipe creation and editing, including ingredients, steps and media.
 @Component({
   selector: 'app-create-recipe',
   imports: [FormField, RouterLink, RecipeMediaEditor],
@@ -57,10 +58,15 @@ interface RecipeStepFormData {
 })
 export class CreateRecipe implements OnInit {
 
+  // ===== Dependencies =====
+
   private readonly authService = inject(AuthService);
   private readonly recipeService = inject(RecipeService);
   private readonly ingredientService = inject(IngredientService);
   private readonly router = inject(Router);
+
+
+  // ===== Identity and recipe state =====
 
   protected readonly currentUser = this.authService.currentUser;
 
@@ -73,12 +79,10 @@ export class CreateRecipe implements OnInit {
   protected readonly loadError = signal<string | null>(null);
 
   protected readonly initialPhotos = computed(() => {
-
     const recipe = this.existingRecipe();
     const photos: string[] = [];
 
     if (recipe) {
-
       if (recipe.mainPhotoUrl) {
         photos.push(recipe.mainPhotoUrl);
       }
@@ -88,6 +92,9 @@ export class CreateRecipe implements OnInit {
 
     return photos;
   });
+
+
+  // ===== Reference data =====
 
   protected readonly mealTypes = this.recipeService.loadMealTypes();
   protected readonly dishTypes = this.recipeService.loadDishTypes();
@@ -111,6 +118,9 @@ export class CreateRecipe implements OnInit {
     'OTHER',
   ];
 
+
+  // ===== Form state and media editors =====
+
   private nextStepKey = 0;
 
   private readonly stepEditors =
@@ -131,7 +141,6 @@ export class CreateRecipe implements OnInit {
   });
 
   protected readonly recipeForm = form(this.model, (path) => {
-
     required(path.name);
     maxLength(path.name, 255);
 
@@ -152,7 +161,6 @@ export class CreateRecipe implements OnInit {
     maxLength(path.originStory, 2000);
 
     validate(path.name, ({ value }) => {
-
       if (value().length > 0 && value().trim().length === 0) {
         return {
           kind: 'blank',
@@ -164,7 +172,6 @@ export class CreateRecipe implements OnInit {
     });
 
     validate(path.description, ({ value }) => {
-
       if (value().length > 0 && value().trim().length === 0) {
         return {
           kind: 'blank',
@@ -176,13 +183,11 @@ export class CreateRecipe implements OnInit {
     });
 
     applyEach(path.ingredients, (item) => {
-
       required(item.ingredientId, {
         message: 'Select an ingredient.',
       });
 
       validate(item.quantity, ({ value }) => {
-
         const quantity = value();
 
         if (
@@ -205,7 +210,6 @@ export class CreateRecipe implements OnInit {
     });
 
     applyEach(path.steps, (step) => {
-
       maxLength(step.title, 255);
       maxLength(step.description, 2000);
 
@@ -218,7 +222,6 @@ export class CreateRecipe implements OnInit {
       });
 
       validate(step.duration, ({ value }) => {
-
         const duration = value();
 
         if (
@@ -236,6 +239,9 @@ export class CreateRecipe implements OnInit {
     });
   });
 
+
+  // ===== Submission state =====
+
   protected readonly pending = signal(false);
   protected readonly saveError = signal<string | null>(null);
 
@@ -243,7 +249,6 @@ export class CreateRecipe implements OnInit {
   // ===== Initialization =====
 
   ngOnInit(): void {
-
     const id = this.id();
 
     if (!id) {
@@ -258,9 +263,7 @@ export class CreateRecipe implements OnInit {
     this.loadingRecipe.set(true);
 
     this.recipeService.getRecipe(id).subscribe({
-
       next: recipe => {
-
         if (recipe.authorId !== this.currentUser()?.id) {
           this.loadError.set('You cannot edit this recipe.');
         } else {
@@ -272,7 +275,6 @@ export class CreateRecipe implements OnInit {
       },
 
       error: (error: HttpErrorResponse) => {
-
         this.loadError.set(
           error.status === 404
             ? 'Recipe not found.'
@@ -285,12 +287,10 @@ export class CreateRecipe implements OnInit {
   }
 
   private populateForm(recipe: RecipeDetailDto): void {
-
     const ingredients: RecipeIngredientFormData[] = [];
     const steps: RecipeStepFormData[] = [];
 
     for (const ingredient of recipe.ingredients) {
-
       ingredients.push({
         ingredientId: String(ingredient.ingredientId),
         quantity: ingredient.quantity,
@@ -301,7 +301,6 @@ export class CreateRecipe implements OnInit {
     }
 
     for (const step of recipe.steps) {
-
       steps.push({
         key: this.nextStepKey++,
         title: step.title ?? '',
@@ -331,7 +330,6 @@ export class CreateRecipe implements OnInit {
   // ===== Ingredients =====
 
   protected addIngredient(): void {
-
     this.model.update(model => ({
       ...model,
       ingredients: [
@@ -346,9 +344,7 @@ export class CreateRecipe implements OnInit {
   }
 
   protected removeIngredient(index: number): void {
-
     this.model.update(model => {
-
       const ingredients = [...model.ingredients];
 
       ingredients.splice(index, 1);
@@ -364,15 +360,11 @@ export class CreateRecipe implements OnInit {
     index: number,
     ingredientId: string
   ): void {
-
     let unitId = '';
 
     if (this.ingredients.hasValue()) {
-
       for (const ingredient of this.ingredients.value()) {
-
         if (ingredient.id === Number(ingredientId)) {
-
           unitId = String(ingredient.defaultUnitId);
           break;
         }
@@ -383,13 +375,11 @@ export class CreateRecipe implements OnInit {
   }
 
   protected isBranded(ingredientId: string): boolean {
-
     if (!this.ingredients.hasValue()) {
       return false;
     }
 
     for (const ingredient of this.ingredients.value()) {
-
       if (ingredient.id === Number(ingredientId)) {
         return ingredient.kind === 'BRANDED';
       }
@@ -406,7 +396,6 @@ export class CreateRecipe implements OnInit {
   }
 
   protected addStep(): void {
-
     const step: RecipeStepFormData = {
       key: this.nextStepKey++,
       title: '',
@@ -423,9 +412,7 @@ export class CreateRecipe implements OnInit {
   }
 
   protected removeStep(index: number): void {
-
     this.model.update(model => {
-
       const steps = [...model.steps];
 
       steps.splice(index, 1);
@@ -438,7 +425,6 @@ export class CreateRecipe implements OnInit {
   }
 
   protected moveStep(index: number, direction: number): void {
-
     const target = index + direction;
 
     if (target < 0 || target >= this.model().steps.length) {
@@ -446,7 +432,6 @@ export class CreateRecipe implements OnInit {
     }
 
     this.model.update(model => {
-
       const steps = [...model.steps];
 
       const step = steps[index];
@@ -469,7 +454,6 @@ export class CreateRecipe implements OnInit {
     media: RecipeMediaEditor,
     dialog: HTMLDialogElement
   ): void {
-
     event.preventDefault();
 
     if (
@@ -488,7 +472,6 @@ export class CreateRecipe implements OnInit {
   }
 
   protected saveRecipe(media: RecipeMediaEditor): void {
-
     if (
       !this.recipeForm().valid() ||
       !media.valid() ||
@@ -506,12 +489,11 @@ export class CreateRecipe implements OnInit {
     const ingredients: CreateRecipeIngredientData[] = [];
 
     for (const ingredient of this.model().ingredients) {
-
       ingredients.push({
         ingredientId: Number(ingredient.ingredientId),
         quantity: ingredient.quantity,
         unitId: ingredient.quantity === null ||
-                ingredient.unitId === ''
+          ingredient.unitId === ''
           ? null
           : Number(ingredient.unitId),
       });
@@ -529,7 +511,6 @@ export class CreateRecipe implements OnInit {
     }
 
     for (let i = 0; i < formSteps.length; i++) {
-
       const step = formSteps[i];
       const photos = editors[i].photoFiles();
 
@@ -570,36 +551,24 @@ export class CreateRecipe implements OnInit {
       : this.recipeService.createRecipe(data, media.files(), stepPhotos);
 
     request.subscribe({
-
       next: recipe => {
-
         this.router.navigate(['/recipes', recipe.id]);
       },
 
       error: (error: HttpErrorResponse) => {
-
         if (error.status === 400) {
-
           this.saveError.set(
             error.error?.message || 'Invalid recipe data.'
           );
-
         } else if (error.status === 403) {
-
           this.saveError.set('You cannot edit this recipe.');
-
         } else if (error.status === 404) {
-
           this.saveError.set(
             'Recipe or referenced entity not found.'
           );
-
         } else if (error.status === 413) {
-
           this.saveError.set('The uploaded files are too large.');
-
         } else {
-
           this.saveError.set('Could not save recipe.');
         }
 

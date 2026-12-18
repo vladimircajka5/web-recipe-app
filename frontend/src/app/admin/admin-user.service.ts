@@ -10,18 +10,25 @@ import type {
   AdminUserQuery,
 } from './admin-user.model';
 
+// Loads users and updates administrator roles.
 @Injectable({ providedIn: 'root' })
 export class AdminUserService {
 
+  // ===== Dependencies =====
+
   private readonly http = inject(HttpClient);
+
+
+  // ===== Configuration =====
 
   private readonly apiUrl =
     `${environment.apiHost}/api/admin/users`;
 
+
+  // ===== User retrieval =====
+
   loadUsers(query: Signal<AdminUserQuery>) {
-
     return httpResource<PageResponse<AdminUserData>>(() => {
-
       const { search, page } = query();
 
       return {
@@ -34,8 +41,10 @@ export class AdminUserService {
     });
   }
 
-  updateAdminRole(id: number, admin: boolean): Observable<AdminUserData> {
 
+  // ===== Administrator role management =====
+
+  updateAdminRole(id: number, admin: boolean): Observable<AdminUserData> {
     return this.http.patch<AdminUserData>(
       `${this.apiUrl}/${id}/role`,
       {},

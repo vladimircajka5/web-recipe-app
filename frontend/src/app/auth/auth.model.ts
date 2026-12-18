@@ -1,3 +1,4 @@
+// Data contracts for authentication and account management.
 export interface RegisterUserData {
   username: string;
   email: string;

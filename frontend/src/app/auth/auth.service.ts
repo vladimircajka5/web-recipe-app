@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+
 import { ChangePasswordData } from './auth.model';
 import {
   Observable,
@@ -28,11 +29,17 @@ import type {
 
 import type { UserProfileData } from '../users/user.model';
 
+// Manages authentication, tokens and account operations.
 @Injectable({ providedIn: 'root' })
 export class AuthService {
 
+  // ===== Dependencies =====
+
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+
+
+  // ===== Session state =====
 
   private readonly accessToken = signal<string | null>(null);
 
@@ -49,10 +56,9 @@ export class AuthService {
   private refreshRequest: Observable<string> | null = null;
 
 
-  // Login and logout
+  // ===== Login and logout =====
 
   login(data: LoginData): Observable<CurrentUserData> {
-
     this.logout();
 
     return this.http.post<UserTokenState>(
@@ -76,7 +82,6 @@ export class AuthService {
   }
 
   logout(): void {
-
     const refreshToken = this.getRefreshToken();
 
     this.clearSession();
@@ -94,7 +99,7 @@ export class AuthService {
   }
 
 
-  // Token management
+  // ===== Token management =====
 
   getToken(): string | null {
     return this.accessToken();
@@ -109,7 +114,6 @@ export class AuthService {
   }
 
   private saveTokens(response: UserTokenState): void {
-
     localStorage.setItem('accessToken', response.accessToken);
     localStorage.setItem('refreshToken', response.refreshToken);
 
@@ -125,7 +129,6 @@ export class AuthService {
   }
 
   private clearSession(): void {
-
     if (this.refreshTimer !== null) {
       clearTimeout(this.refreshTimer);
       this.refreshTimer = null;
@@ -141,10 +144,9 @@ export class AuthService {
   }
 
 
-  // Persistent authentication
+  // ===== Persistent authentication =====
 
   restoreSession(): Observable<CurrentUserData | null> {
-
     const refreshToken = this.getRefreshToken();
 
     if (refreshToken === null) {
@@ -168,7 +170,6 @@ export class AuthService {
   }
 
   refreshAccessToken(): Observable<string> {
-
     if (this.refreshRequest !== null) {
       return this.refreshRequest;
     }
@@ -185,7 +186,6 @@ export class AuthService {
     ).pipe(
       timeout(10000),
       map((response) => {
-
         if (this.getRefreshToken() !== refreshToken) {
           throw new Error('Session has changed.');
         }
@@ -213,7 +213,6 @@ export class AuthService {
   }
 
   private scheduleRefresh(delay: number): void {
-
     if (this.refreshTimer !== null) {
       clearTimeout(this.refreshTimer);
     }
@@ -227,7 +226,6 @@ export class AuthService {
     error: unknown,
     refreshToken: string
   ): void {
-
     if (this.getRefreshToken() !== refreshToken) {
       return;
     }
@@ -235,8 +233,8 @@ export class AuthService {
     if (
       error instanceof HttpErrorResponse &&
       (error.status === 400 ||
-       error.status === 401 ||
-       error.status === 403)
+        error.status === 401 ||
+        error.status === 403)
     ) {
       const wasLoggedIn = this.currentUser() !== null;
 
@@ -261,7 +259,7 @@ export class AuthService {
   }
 
 
-  // Registration
+  // ===== Registration =====
 
   register(data: RegisterUserData): Observable<UserProfileData> {
     return this.http.post<UserProfileData>(
@@ -285,10 +283,9 @@ export class AuthService {
   }
 
 
-  // Profile synchronization
+  // ===== Profile synchronization =====
 
   updateProfilePicture(profilePictureUrl: string | null): void {
-
     const user = this.currentUserState();
 
     if (user !== null) {
@@ -299,6 +296,8 @@ export class AuthService {
     }
   }
 
+
+  // ===== Password management =====
 
   changePassword(data: ChangePasswordData): Observable<void> {
     return this.http.post<void>(

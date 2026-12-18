@@ -13,6 +13,7 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../auth.service';
 import type { ChangePasswordData } from '../auth.model';
 
+// Handles password changes for authenticated users.
 @Component({
   selector: 'app-change-password',
   imports: [FormField, RouterLink],
@@ -21,9 +22,14 @@ import type { ChangePasswordData } from '../auth.model';
 })
 export class ChangePassword {
 
+  // ===== Dependencies =====
+
   private readonly authService = inject(AuthService);
 
   protected readonly currentUser = this.authService.currentUser;
+
+
+  // ===== Form data and validation =====
 
   private readonly model = signal<ChangePasswordData>({
     currentPassword: '',
@@ -32,7 +38,6 @@ export class ChangePassword {
   });
 
   protected readonly passwordForm = form(this.model, (path) => {
-
     required(path.currentPassword, {
       message: 'Current password is required.',
     });
@@ -58,7 +63,6 @@ export class ChangePassword {
     });
 
     validate(path.newPassword, ({ value, valueOf }) => {
-
       if (value().length > 0 && value().trim().length === 0) {
         return {
           kind: 'blank',
@@ -87,7 +91,6 @@ export class ChangePassword {
     });
 
     validate(path.confirmPassword, ({ value, valueOf }) => {
-
       if (
         value().length > 0 &&
         value() !== valueOf(path.newPassword)
@@ -102,12 +105,17 @@ export class ChangePassword {
     });
   });
 
+
+  // ===== View state =====
+
   protected readonly pending = signal(false);
   protected readonly saveError = signal<string | null>(null);
   protected readonly changed = signal(false);
 
-  protected submit(event: Event): void {
 
+  // ===== Form submission =====
+
+  protected submit(event: Event): void {
     event.preventDefault();
 
     if (
@@ -122,9 +130,7 @@ export class ChangePassword {
     this.saveError.set(null);
 
     this.authService.changePassword(this.model()).subscribe({
-
       next: () => {
-
         this.pending.set(false);
         this.changed.set(true);
 
@@ -138,7 +144,6 @@ export class ChangePassword {
       },
 
       error: (error: HttpErrorResponse) => {
-
         if (error.status === 400) {
           this.saveError.set(
             error.error?.message || 'Invalid password data.'

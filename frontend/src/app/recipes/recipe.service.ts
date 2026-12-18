@@ -142,7 +142,6 @@ export class RecipeService {
     files?: RecipeMediaFiles,
     stepPhotos: File[] = []
   ): Observable<RecipeDetailDto> {
-
     return this.http.post<RecipeDetailDto>(
       this.apiUrl,
       this.buildFormData(data, files, stepPhotos)
@@ -155,7 +154,6 @@ export class RecipeService {
     files: RecipeMediaFiles,
     stepPhotos: File[]
   ): Observable<RecipeDetailDto> {
-
     return this.http.put<RecipeDetailDto>(
       `${this.apiUrl}/${id}`,
       this.buildFormData(data, files, stepPhotos)
@@ -163,7 +161,6 @@ export class RecipeService {
   }
 
   deleteRecipe(id: string): Observable<void> {
-
     return this.http.delete<void>(
       `${this.apiUrl}/${id}`
     );
@@ -177,7 +174,6 @@ export class RecipeService {
     files: RecipeMediaFiles | undefined,
     stepPhotos: File[]
   ): FormData {
-
     const body = new FormData();
 
     body.append(
@@ -188,7 +184,6 @@ export class RecipeService {
     );
 
     if (files) {
-
       if (files.mainPhoto) {
         body.append('mainPhoto', files.mainPhoto);
       }

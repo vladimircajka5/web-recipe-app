@@ -9,8 +9,8 @@ import { catchError, switchMap, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
 import { environment } from '../../env/environment';
 
+// Adds access tokens and retries unauthorized requests after refresh.
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
-
   const authService = inject(AuthService);
 
   const apiUrl = `${environment.apiHost}/api/`;
@@ -49,7 +49,6 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(authorizedReq).pipe(
     catchError((error) => {
-
       if (
         !(error instanceof HttpErrorResponse) ||
         error.status !== 401 ||

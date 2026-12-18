@@ -12,6 +12,7 @@ import type {
   AdminUserQuery,
 } from '../admin-user.model';
 
+// Manages user searches, pagination and administrator roles.
 @Component({
   selector: 'app-user-management',
   imports: [RouterLink],
@@ -20,8 +21,13 @@ import type {
 })
 export class UserManagement {
 
+  // ===== Dependencies =====
+
   private readonly adminUserService = inject(AdminUserService);
   private readonly destroyRef = inject(DestroyRef);
+
+
+  // ===== View state =====
 
   protected readonly confirmingId = signal<number | null>(null);
 
@@ -41,10 +47,11 @@ export class UserManagement {
 
   protected readonly actionError =
     signal<string | null>(null);
-    
+
+
+  // ===== Search and pagination =====
 
   protected changeSearch(search: string): void {
-
     this.confirmingId.set(null);
     this.actionError.set(null);
 
@@ -55,7 +62,6 @@ export class UserManagement {
   }
 
   protected changePage(page: number): void {
-    
     this.confirmingId.set(null);
     if (!this.users.hasValue()) {
       return;
@@ -73,13 +79,14 @@ export class UserManagement {
     }));
   }
 
-  protected isAdmin(user: AdminUserData): boolean {
 
+  // ===== Administrator role management =====
+
+  protected isAdmin(user: AdminUserData): boolean {
     return user.roles.includes('ROLE_ADMIN');
   }
 
   protected changeRole(user: AdminUserData): void {
-
     if (this.updatingId() !== null || this.users.isLoading()) {
       return;
     }
@@ -106,13 +113,11 @@ export class UserManagement {
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.updatingId.set(null))
     ).subscribe({
-
       next: () => {
         this.users.reload();
       },
 
       error: (error: HttpErrorResponse) => {
-
         if (error.status === 403) {
           this.actionError.set(
             'Administrator privileges are required.'

@@ -6,6 +6,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../auth.service';
 import type { LoginData } from '../auth.model';
 
+// Handles sign-in and redirects authenticated users.
 @Component({
   selector: 'app-login',
   imports: [FormField, RouterLink],
@@ -14,8 +15,13 @@ import type { LoginData } from '../auth.model';
 })
 export class Login {
 
+  // ===== Dependencies =====
+
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+
+
+  // ===== Form data and validation =====
 
   private readonly model = signal<LoginData>({
     username: isDevMode() ? 'Hornet' : '',
@@ -32,8 +38,14 @@ export class Login {
     });
   });
 
+
+  // ===== View state =====
+
   protected readonly pending = signal(false);
   protected readonly loginError = signal<string | null>(null);
+
+
+  // ===== Form submission =====
 
   protected submit(event: Event): void {
     event.preventDefault();

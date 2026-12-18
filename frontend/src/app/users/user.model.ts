@@ -1,3 +1,4 @@
+// Data contracts for public profiles and profile updates.
 export interface UserProfileData {
   id: number;
   username: string;

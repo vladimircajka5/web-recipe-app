@@ -6,21 +6,17 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.UUID;
 
+// Generates and hashes account activation and password reset tokens
 public class AccountTokenUtils {
 
     public static String generateToken() {
-        return UUID.randomUUID().toString()
-                + UUID.randomUUID().toString();
+        return UUID.randomUUID().toString() + UUID.randomUUID().toString();
     }
 
     public static String hashToken(String token) {
-
         try {
-            MessageDigest digest =
-                    MessageDigest.getInstance("SHA-256");
-
-            byte[] hash = digest.digest(
-                    token.getBytes(StandardCharsets.UTF_8));
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(token.getBytes(StandardCharsets.UTF_8));
 
             return HexFormat.of().formatHex(hash);
 

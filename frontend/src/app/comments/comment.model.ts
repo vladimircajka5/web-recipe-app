@@ -5,10 +5,16 @@ export interface CommentDto {
   text: string;
   createdAt: string;
   parentId: number | null;
+  photoIds: string[];
 }
 
 export interface CreateCommentData {
   text: string;
+}
+
+export interface UpdateCommentData {
+  text: string;
+  removedPhotoIds: string[];
 }
 
 export type CommentSortDirection = 'ASC' | 'DESC';

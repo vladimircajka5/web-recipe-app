@@ -3,7 +3,12 @@ import { Injectable, inject, type Signal } from '@angular/core';
 import type { Observable } from 'rxjs';
 
 import { environment } from '../../env/environment';
-import type { CommentDto, CreateCommentData, CommentSortDirection } from './comment.model';
+import type { 
+  CommentDto,
+  CreateCommentData,
+  CommentSortDirection,
+  UpdateCommentData 
+} from './comment.model';
 
 @Injectable({ providedIn: 'root' })
 export class CommentService {
@@ -16,28 +21,48 @@ export class CommentService {
     }));
   }
 
-  createComment(recipeId: number, data: CreateCommentData): Observable<CommentDto> {
-      return this.http.post<CommentDto>(
-        `${environment.apiHost}/api/recipes/${recipeId}/comments`,
-        data,
-      );
+  createComment(
+    recipeId: number,
+    data: CreateCommentData,
+    photos: readonly File[] = [],
+  ): Observable<CommentDto> {
+    return this.http.post<CommentDto>(
+      `${environment.apiHost}/api/recipes/${recipeId}/comments`,
+      this.buildCreateBody(data, photos),
+    );
   }
 
   createReply(
     recipeId: number,
     commentId: number,
     data: CreateCommentData,
+    photos: readonly File[] = [],
   ): Observable<CommentDto> {
     return this.http.post<CommentDto>(
       `${environment.apiHost}/api/recipes/${recipeId}/comments/${commentId}/replies`,
-      data,
+      this.buildCreateBody(data, photos),
     );
+  }
+
+  private buildCreateBody(data: CreateCommentData, photos: readonly File[]): CreateCommentData | FormData {
+    if (photos.length === 0) {
+      return data;
+    }
+
+    const body = new FormData();
+    body.append('comment', new Blob([JSON.stringify(data)], { type: 'application/json' }));
+
+    for (const photo of photos) {
+      body.append('photos', photo);
+    }
+
+    return body;
   }
 
   updateComment(
     recipeId: number,
     commentId: number,
-    data: CreateCommentData,
+    data: UpdateCommentData,
   ): Observable<CommentDto> {
     return this.http.put<CommentDto>(
       `${environment.apiHost}/api/recipes/${recipeId}/comments/${commentId}`,

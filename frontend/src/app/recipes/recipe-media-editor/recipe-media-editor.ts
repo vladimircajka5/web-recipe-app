@@ -19,6 +19,8 @@ export class RecipeMediaEditor implements OnInit, OnDestroy {
 
   readonly busy = input(false);
   readonly photosOnly = input(false);
+  readonly allowPhotoSelection = input(true);
+
 
   readonly initialPhotos = input<readonly string[]>([]);
   readonly initialVideoUrl = input<string | null>(null);
@@ -98,7 +100,7 @@ export class RecipeMediaEditor implements OnInit, OnDestroy {
   }
 
   private addPhotos(files: File[]): void {
-    if (this.busy() || files.length === 0) {
+    if (this.busy() || !this.allowPhotoSelection() || files.length === 0) {
       return;
     }
 
@@ -268,13 +270,17 @@ export class RecipeMediaEditor implements OnInit, OnDestroy {
 
   // ===== Cleanup =====
 
-  ngOnDestroy(): void {
+  clearPhotos(): void {
     for (const photo of this.photos()) {
       this.releasePreview(photo);
     }
 
-    const video = this.video();
+    this.photos.set([]);
+    this.error.set(null);
+  }
 
-    this.releasePreview(video);
+  ngOnDestroy(): void {
+    this.clearPhotos();
+    this.releasePreview(this.video());
   }
 }

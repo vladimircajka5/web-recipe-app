@@ -11,7 +11,7 @@
       <app-recipe-media-editor
         #commentPhotoEditor
         [photosOnly]="true"
-        [busy]="pending() || commentActionPending()"
+        [busy]="writePending()"
       />
 
       @if (saveError(); as message) {
@@ -20,9 +20,9 @@
 
       <button
         type="submit"
-        [disabled]="!commentForm().valid() || pending() || commentActionPending() || commentsRequest.isLoading()"
+        [disabled]="!commentForm().valid() || writePending() || commentsRequest.isLoading()"
       >
-        {{ pending() ? 'Posting…' : 'Post comment' }}
+        {{ pendingAction() === 'post' ? 'Posting…' : 'Post comment' }}
       </button>
     </form>
   }
@@ -32,7 +32,7 @@
     <select
       #sortSelect
       [value]="sortDirection()"
-      [disabled]="pending() || commentActionPending()"
+      [disabled]="writePending()"
       (change)="changeSort(sortSelect.value)"
     >
       <option value="DESC">Newest first</option>
@@ -70,7 +70,7 @@
                 <button
                   class="comment-action-button comment-action-button--edit"
                   type="button"
-                  [disabled]="commentActionPending() || editingCommentId() === comment.id"
+                  [disabled]="writePending() || editingCommentId() === comment.id"
                   (click)="startEdit(comment)"
                 >
                   Edit
@@ -80,7 +80,7 @@
                   class="comment-action-button comment-action-button--delete"
                   type="button"
                   aria-haspopup="dialog"
-                  [disabled]="pending() || commentActionPending()"
+                  [disabled]="writePending()"
                   (click)="openDeleteCommentDialog(comment.id, commentDeleteDialog)"
                 >
                   Delete
@@ -108,7 +108,7 @@
               <textarea
                 rows="3"
                 [formField]="editForm.text"
-                [readOnly]="commentActionPending()"
+                [readOnly]="writePending()"
               ></textarea>
             </label>
 
@@ -117,19 +117,19 @@
                 [photosOnly]="true"
                 [allowPhotoSelection]="false"
                 [initialPhotos]="editPhotoUrls()"
-                [busy]="commentActionPending()"
+                [busy]="writePending()"
                 [hidden]="comment.photoIds.length === 0"
               />
 
             <div class="comment-actions">
-              <button type="submit" [disabled]="!editForm().valid() || pending() || commentActionPending()">
+              <button type="submit" [disabled]="!editForm().valid() || writePending()">
                 Save changes
               </button>
 
               <button
                 class="comment-action-button"
                 type="button"
-                [disabled]="commentActionPending()"
+                [disabled]="writePending()"
                 (click)="cancelEdit()"
               >
                 Cancel
@@ -156,7 +156,7 @@
           <button
             class="comment-action-button comment-action-button--reply"
             type="button"
-            [disabled]="pending() || commentActionPending() || replyingToId() === comment.id"
+            [disabled]="writePending() || replyingToId() === comment.id"
             [attr.aria-expanded]="replyingToId() === comment.id"
             (click)="startReply(comment.id)"
           >
@@ -171,14 +171,14 @@
               <textarea
                 rows="3"
                 [formField]="replyForm.text"
-                [readOnly]="commentActionPending()"
+                [readOnly]="writePending()"
               ></textarea>
             </label>
 
             <app-recipe-media-editor
               #replyPhotoEditor
               [photosOnly]="true"
-              [busy]="pending() || commentActionPending()"
+              [busy]="writePending()"
             />
 
             @if (replyError(); as message) {
@@ -188,14 +188,14 @@
             <div class="comment-actions">
               <button
                 type="submit"
-                [disabled]="!replyForm().valid() || pending() || commentActionPending() || commentsRequest.isLoading()"
+                [disabled]="!replyForm().valid() || writePending() || commentsRequest.isLoading()"
               >
                 Post reply
               </button>
               <button
                 class="comment-action-button"
                 type="button"
-                [disabled]="commentActionPending()"
+                [disabled]="writePending()"
                 (click)="cancelReply()"
               >
                 Cancel
@@ -255,7 +255,7 @@
     aria-labelledby="comment-delete-title"
     aria-describedby="comment-delete-description"
     (close)="commentToDeleteId.set(null)"
-    (cancel)="commentActionPending() && $event.preventDefault()"
+    (cancel)="writePending() && $event.preventDefault()"
   >
     <h2 id="comment-delete-title">Delete comment?</h2>
     <p id="comment-delete-description">
@@ -271,7 +271,7 @@
         class="comment-action-button"
         type="button"
         autofocus
-        [disabled]="commentActionPending()"
+        [disabled]="writePending()"
         (click)="commentDeleteDialog.close()"
       >
         Cancel
@@ -280,10 +280,10 @@
       <button
         class="comment-action-button comment-action-button--delete"
         type="button"
-        [disabled]="commentActionPending()"
+        [disabled]="writePending()"
         (click)="confirmDeleteComment(commentDeleteDialog)"
       >
-        {{ commentActionPending() ? 'Deleting…' : 'Delete comment' }}
+        {{ pendingAction() === 'delete' ? 'Deleting…' : 'Delete comment' }}
       </button>
     </div>
   </dialog>

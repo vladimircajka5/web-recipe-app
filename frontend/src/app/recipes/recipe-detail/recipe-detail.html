@@ -1,4 +1,16 @@
-<a class="back-link" routerLink="/">← Back to recipes</a>
+@let user = currentUser();
+
+@if (user && backToMyRecipes()) {
+  <a
+    class="back-link"
+    [routerLink]="['/users', user.id, 'recipes']"
+    [queryParams]="{ tab: returnToFavorites() ? 'favorites' : null }"
+  >
+    ← Back to My Recipes
+  </a>
+} @else {
+  <a class="back-link" routerLink="/">← Back to recipes</a>
+}
 
 @if (recipeRequest.isLoading() && !recipeRequest.hasValue()) {
 
@@ -28,29 +40,40 @@
 
       <h1 class="recipe-title">{{ item.name }}</h1>
 
-      @if (isOwner()) {
+      <div class="owner-actions">
 
-        <div class="owner-actions">
+        <app-favorite-button [recipeId]="item.id" />
+
+        @if (isOwner()) {
 
           <a
             class="owner-button"
             [routerLink]="['/recipes', item.id, 'edit']"
+            title="Change Recipe"
           >
-            Edit
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m16 3 5 5M3 21l5-1L21 7a2.1 2.1 0 0 0-4-4L4 16l-1 5Z" />
+            </svg>
+
+            Change
           </a>
 
           <button
-            class="owner-button"
+            class="owner-button delete-icon-button"
             type="button"
+            title="Delete Recipe"
+            aria-label="Delete Recipe"
             [disabled]="deleting()"
             (click)="openDeleteDialog(deleteDialog)"
           >
-            Delete
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" />
+            </svg>
           </button>
 
-        </div>
+        }
 
-      }
+      </div>
 
     </div>
 

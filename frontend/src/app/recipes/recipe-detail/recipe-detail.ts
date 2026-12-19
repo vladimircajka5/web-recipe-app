@@ -1,28 +1,17 @@
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { DecimalPipe } from '@angular/common';
-
-import {
-  Component,
-  DestroyRef,
-  computed,
-  inject,
-  input,
-  linkedSignal,
-  signal,
-} from '@angular/core';
-
+import { Component, DestroyRef, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import { Router, RouterLink } from '@angular/router';
 
 import { environment } from '../../../env/environment';
 
-import type {
-  MyRecipeRatingDto,
-  RecipeDetailDto,
-} from '../recipe.model';
+import type { MyRecipeRatingDto, RecipeDetailDto } from '../recipe.model';
 
 import { RecipeService } from '../recipe.service';
+import { FavoriteRecipeService } from '../favorite-recipe.service';
+import { FavoriteButton } from '../../shared/favorite-button/favorite-button';
 import { AuthService } from '../../auth/auth.service';
 import { RecipeMediaGallery } from '../recipe-media-gallery/recipe-media-gallery';
 import { ReportRecipe } from '../../reports/report-recipe/report-recipe';
@@ -31,25 +20,21 @@ import { getHttpErrorMessage } from '../../shared/http-error-message';
 
 @Component({
   selector: 'app-recipe-detail',
-  imports: [
-    DecimalPipe,
-    RouterLink,
-    ReportRecipe,
-    RecipeComments,
-    RecipeMediaGallery,
-  ],
+  imports: [DecimalPipe, RouterLink, ReportRecipe, RecipeComments, RecipeMediaGallery, FavoriteButton],
   templateUrl: './recipe-detail.html',
   styleUrls: ['../../shared/disclosure.css', './recipe-detail.css'],
 })
 export class RecipeDetail {
 
   private readonly recipeService = inject(RecipeService);
+  private readonly favoriteService = inject(FavoriteRecipeService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly currentUser = inject(AuthService).currentUser;
 
   readonly id = input.required<string>();
+  readonly from = input<string>();
 
   protected readonly ratingStars = [1, 2, 3, 4, 5] as const;
 
@@ -71,7 +56,6 @@ export class RecipeDetail {
   private readonly validId = computed(() => /^[1-9]\d*$/.test(this.id()));
 
   protected readonly recipeRequest = httpResource<RecipeDetailDto>(() =>
-
     this.validId() ? environment.apiHost + '/api/recipes/' + this.id() : undefined,
   );
 
@@ -94,7 +78,6 @@ export class RecipeDetail {
   });
 
   protected readonly recipe = computed(() =>
-
     this.recipeRequest.hasValue()
       ? this.recipeService.toRecipeDetail(this.recipeRequest.value())
       : undefined,
@@ -108,12 +91,16 @@ export class RecipeDetail {
   });
 
 
+  // ===== Recipe navigation =====
+
+  protected readonly returnToFavorites = computed<boolean>(() => this.from() === 'favorites');
+
+  protected readonly backToMyRecipes = computed<boolean>(() => this.from() === 'my-recipes' || this.returnToFavorites());
+
+
   // ===== Recipe scaling =====
 
-  protected readonly selectedServings = linkedSignal<
-    { id: string; servings: number },
-    number
-  >({
+  protected readonly selectedServings = linkedSignal<{ id: string; servings: number }, number>({
 
     source: () => ({
       id: this.id(),
@@ -123,7 +110,6 @@ export class RecipeDetail {
     computation: (source, previous) => {
 
       if (previous && previous.source.id === source.id && previous.source.servings === source.servings) {
-
         return previous.value;
       }
 
@@ -158,7 +144,11 @@ export class RecipeDetail {
         next: () => {
           dialog.close();
 
-          this.router.navigate(['/users', user.id, 'recipes']);
+          this.favoriteService.favoritesRequest.reload();
+
+          this.router.navigate(['/users', user.id, 'recipes'], {
+            queryParams: { tab: this.returnToFavorites() ? 'favorites' : null },
+          });
         },
 
         error: (error: HttpErrorResponse) => {

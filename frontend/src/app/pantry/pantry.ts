@@ -1,7 +1,8 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormField, form, maxLength, required, validate } from '@angular/forms/signals';
-import { finalize } from 'rxjs';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
+import { finalize, map } from 'rxjs';
 
 import { IngredientService } from '../ingredients/ingredient.service';
 import { getHttpErrorMessage } from '../shared/http-error-message';
@@ -53,6 +54,13 @@ export class Pantry {
       ? this.ingredients.value().find((item) => String(item.id) === id)
       : undefined;
   });
+
+  protected readonly reminderItemId = toSignal(
+    inject(ActivatedRoute).queryParamMap.pipe(
+      map((params) => params.get('itemId')),
+    ),
+    { initialValue: null },
+  );
 
   protected readonly pantryForm = form(this.draft, (path) => {
     required(path.ingredientId);

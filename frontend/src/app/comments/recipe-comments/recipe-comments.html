@@ -131,11 +131,18 @@
           @if (comment.photoIds.length > 0) {
             <div class="comment-photos">
               @for (photoId of comment.photoIds; track photoId; let i = $index) {
-                <img
-                  [src]="commentPhotoUrl(photoId)"
-                  [alt]="'Photo ' + (i + 1) + ' attached by ' + comment.authorUsername"
-                  loading="lazy"
-                />
+                @let url = commentPhotoUrl(photoId);
+                @let alt = 'Photo ' + (i + 1) + ' attached by ' + comment.authorUsername;
+
+                <button
+                  class="app-button comment-photo-button"
+                  type="button"
+                  aria-haspopup="dialog"
+                  [attr.aria-label]="'Enlarge ' + alt"
+                  (click)="openPhotoPreview(url, alt, commentPhotoDialog)"
+                >
+                  <img [src]="url" [alt]="alt" loading="lazy" />
+                </button>
               }
             </div>
           }
@@ -192,6 +199,21 @@
       <p>No comments yet.</p>
     }
   </ng-template>
+
+  <dialog
+    #commentPhotoDialog
+    class="comment-dialog comment-photo-dialog"
+    aria-label="Comment photo"
+    (close)="photoPreview.set(null)"
+  >
+    @if (photoPreview(); as photo) {
+      <img [src]="photo.url" [alt]="photo.alt" />
+    }
+
+    <form class="comment-actions comment-photo-actions" method="dialog">
+      <button class="app-button" type="submit" autofocus>Close</button>
+    </form>
+  </dialog>
 
   <dialog
     #commentReportDialog

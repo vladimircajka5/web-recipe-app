@@ -128,7 +128,10 @@
     <button class="app-button" type="button" (click)="inventory.reload()">Try again</button>
   } @else if (inventory.hasValue()) {
     @for (item of inventory.value(); track item.id) {
-      <article class="pantry-item">
+      <article
+        class="pantry-item"
+        [class.pantry-item--highlighted]="'' + item.id === reminderItemId()"
+      >
         <h2>{{ item.ingredientName }}</h2>
 
         @if (item.brand) {

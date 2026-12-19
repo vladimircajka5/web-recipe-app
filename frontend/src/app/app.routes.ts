@@ -13,6 +13,11 @@ export const routes: Routes = [
     component: Home
   },
   {
+    path: 'search',
+    loadComponent: () =>
+      import('./recipes/recipe-search/recipe-search').then((module) => module.RecipeSearch),
+  },
+  {
     path: 'recipes',
     loadChildren: () => import('./recipes/recipe-module').then((module) => module.RecipeModule),
   },

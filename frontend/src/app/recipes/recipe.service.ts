@@ -54,6 +54,16 @@ export class RecipeService {
     });
   }
 
+  loadSearch(query: Signal<{ name: string; page: number }>) {
+    return httpResource<PageResponse<RecipeCardDto>>(() => {
+      const { name, page } = query();
+
+      return name
+        ? { url: this.apiUrl, params: { name, page, size: 6 } }
+        : undefined;
+    });
+  }
+
   getRecipe(id: string): Observable<RecipeDetailDto> {
 
     return this.http.get<RecipeDetailDto>(`${this.apiUrl}/${id}`);

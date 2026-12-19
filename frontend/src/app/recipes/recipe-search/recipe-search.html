@@ -1,0 +1,37 @@
+<section class="search-page">
+  <h1>Search recipes</h1>
+
+  <form (submit)="search($event)">
+    <app-search-field
+      inputId="recipe-name"
+      label="Recipe name"
+      [value]="searchName()"
+      (valueChange)="updateSearchName($event)"
+    />
+    <button class="app-button" type="submit">Search</button>
+  </form>
+
+  @if (results.isLoading()) {
+    <p role="status">Searching recipes…</p>
+  } @else if (results.error()) {
+    <p role="alert">Couldn’t load recipes.</p>
+    <button class="app-button" type="button" (click)="results.reload()">Try again</button>
+  } @else if (results.hasValue()) {
+    @if (recipes().length) {
+      <div class="recipe-grid">
+        @for (recipe of recipes(); track recipe.id) {
+          <app-recipe-card [recipe]="recipe" />
+        }
+      </div>
+
+      <app-paginator
+        [page]="results.value().page"
+        [totalPages]="results.value().totalPages"
+        label="Search result pages"
+        (pageChange)="goToPage($event)"
+      />
+    } @else {
+      <p role="status">No recipes match that name.</p>
+    }
+  }
+</section>

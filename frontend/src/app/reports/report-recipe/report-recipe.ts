@@ -12,7 +12,7 @@ import { ReportTargetType } from '../report.model';
   selector: 'app-report-recipe',
   imports: [FormField, NgTemplateOutlet],
   templateUrl: './report-recipe.html',
-  styleUrl: './report-recipe.css',
+  styleUrls: ['../../shared/disclosure.css', './report-recipe.css'],
 })
 export class ReportRecipe {
   readonly targetId = input.required<number>();

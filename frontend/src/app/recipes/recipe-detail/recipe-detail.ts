@@ -39,7 +39,7 @@ import { getHttpErrorMessage } from '../../shared/http-error-message';
     RecipeMediaGallery,
   ],
   templateUrl: './recipe-detail.html',
-  styleUrl: './recipe-detail.css',
+  styleUrls: ['../../shared/disclosure.css', './recipe-detail.css'],
 })
 export class RecipeDetail {
 

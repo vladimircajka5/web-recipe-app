@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
 public interface RatingRepository extends JpaRepository<Rating, Long> {
 
     @Query("""
-            SELECT NEW com.cajkaisinovi.recipes.dto.RatingSummaryDto(
+            SELECT NEW com.cajkaisinovi.recipes.dto.rating.RatingSummaryDto(
                 AVG(rating.value), COUNT(rating)
             )
             FROM Rating rating

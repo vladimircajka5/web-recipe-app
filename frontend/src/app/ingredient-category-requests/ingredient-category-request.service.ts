@@ -4,6 +4,8 @@ import type { Observable } from 'rxjs';
 
 import { environment } from '../../env/environment';
 import type { CreateIngredientCategoryRequestData, IngredientCategoryRequestDto } from './ingredient-category-request-model';
+import type { PageResponse } from '../shared/page-response';
+import type { MyCategoryRequestsQuery } from './ingredient-category-request-model';
 
 @Injectable({ providedIn: 'root' })
 export class IngredientCategoryRequestService {
@@ -28,6 +30,17 @@ export class IngredientCategoryRequestService {
 
       return {
         url: `${environment.apiHost}/api/ingredient-category-requests/${id}`,
+      };
+    });
+  }
+
+  loadMyRequests(query: Signal<MyCategoryRequestsQuery>) {
+    return httpResource<PageResponse<IngredientCategoryRequestDto>>(() => {
+      const { page, size } = query();
+
+      return {
+        url: `${environment.apiHost}/api/ingredient-category-requests`,
+        params: { page, size },
       };
     });
   }

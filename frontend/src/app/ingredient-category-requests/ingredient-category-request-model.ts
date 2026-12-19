@@ -33,3 +33,8 @@ export interface IngredientCategoryRequestDto {
     alternativeCategoryName: string | null;
     alternativeComment: string | null;
 }
+
+export interface MyCategoryRequestsQuery {
+    page: number;
+    size: number;
+}

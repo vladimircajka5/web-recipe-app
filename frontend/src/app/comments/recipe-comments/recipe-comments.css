@@ -42,41 +42,8 @@
   font-size: 0.8125rem;
 }
 
-.comment-action-button--edit {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: white;
-}
-
-.comment-action-button--reply {
-  min-height: 2.25rem;
-  padding: 0.25rem 0.5rem;
-  border-color: transparent;
-  background: transparent;
+.comment-reply-button {
   color: color-mix(in srgb, var(--color-accent) 88%, var(--color-text));
-  font-size: 0.875rem;
-}
-
-.comment-action-button--reply:hover:enabled {
-  background: var(--color-page);
-}
-
-.comment-action-button--delete {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-}
-
-.comment-report-button {
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: 0.5rem;
-  background: var(--color-surface);
-  color: var(--color-accent);
-  cursor: pointer;
 }
 
 .comment-dialog {
@@ -138,15 +105,6 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  min-height: 2.25rem;
-  padding: 0.25rem 0.5rem;
-  border-color: transparent;
-  background: transparent;
-  font-size: 0.875rem;
-}
-
-.comment-replies-toggle:hover {
-  background: var(--color-page);
 }
 
 .comment-replies-toggle .material-symbols-outlined {

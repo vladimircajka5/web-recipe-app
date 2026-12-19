@@ -18,7 +18,11 @@
         <p class="report-error" role="alert">{{ message }}</p>
       }
 
-      <button type="submit" [disabled]="!reportForm().valid() || pending()">
+      <button
+        class="app-button app-button--primary app-button--large"
+        type="submit"
+        [disabled]="!reportForm().valid() || pending()"
+      >
         {{ pending() ? 'Submitting…' : 'Submit report' }}
       </button>
     </form>

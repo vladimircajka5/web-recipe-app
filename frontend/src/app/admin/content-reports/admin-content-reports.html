@@ -19,7 +19,7 @@
     <p role="status">Loading reports…</p>
   } @else if (reportsRequest.error()) {
     <p role="alert">Could not load content reports.</p>
-    <button class="retry-button" type="button" (click)="reportsRequest.reload()">
+    <button class="app-button report-list-button" type="button" (click)="reportsRequest.reload()">
       Try again
     </button>
   } @else if (reportsRequest.hasValue()) {
@@ -58,7 +58,7 @@
         </p>
 
         <button
-          class="report-action-button"
+          class="app-button report-list-button"
           type="button"
           [attr.aria-label]="'Open report ' + report.id"
           (click)="openReport(report.id)"
@@ -99,7 +99,7 @@
     <p role="alert">This report no longer exists.</p>
   } @else if (detailRequest.error()) {
     <p role="alert">Could not load report details.</p>
-    <button class="retry-button" type="button" (click)="detailRequest.reload()">
+    <button class="app-button report-list-button" type="button" (click)="detailRequest.reload()">
       Try again
     </button>
   } @else if (detailRequest.hasValue()) {
@@ -223,7 +223,7 @@
 
         <div class="report-decision-actions">
           <button
-            class="report-action-button"
+            class="app-button report-list-button"
             type="button"
             [disabled]="decisionPending()"
             (click)="cancelDecision()"
@@ -231,7 +231,7 @@
             Cancel
           </button>
           <button
-            class="report-action-button"
+            class="app-button report-list-button"
             type="button"
             [disabled]="decisionPending() || (action === 'reject' && !rejectionReason().trim())"
             (click)="confirmDecision()"
@@ -247,10 +247,10 @@
         </div>
       } @else {
         <div class="report-decision-actions">
-          <button class="report-action-button" type="button" (click)="decision.set('accept')">
+          <button class="app-button report-list-button" type="button" (click)="decision.set('accept')">
             Accept
           </button>
-          <button class="report-action-button" type="button" (click)="decision.set('reject')">
+          <button class="app-button report-list-button" type="button" (click)="decision.set('reject')">
             Reject
           </button>
         </div>
@@ -260,7 +260,7 @@
 
   <form class="report-dialog-actions" method="dialog">
     <button
-      class="report-action-button"
+      class="app-button report-list-button"
       type="submit"
       [disabled]="decisionPending()"
       autofocus

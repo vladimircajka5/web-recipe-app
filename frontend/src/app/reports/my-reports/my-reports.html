@@ -24,7 +24,7 @@
     <p role="status">Loading reports…</p>
   } @else if (reportsRequest.error()) {
     <p role="alert">Could not load your reports.</p>
-    <button class="retry-button" type="button" (click)="reportsRequest.reload()">
+    <button class="app-button report-list-button" type="button" (click)="reportsRequest.reload()">
         Try again
     </button>
   } @else if (reportsRequest.hasValue()) {
@@ -82,7 +82,7 @@
 
         @if (report.status === 'NEW') {
           <button
-            class="withdraw-button"
+            class="app-button report-list-button"
             type="button"
             [disabled]="withdrawingId() !== null"
             (click)="withdrawReport(report.id)"
@@ -164,6 +164,6 @@
   }
 
   <form class="my-report-dialog-actions" method="dialog">
-    <button class="report-action-button" type="submit" autofocus>Close</button>
+    <button class="app-button report-list-button" type="submit" autofocus>Close</button>
   </form>
 </dialog>

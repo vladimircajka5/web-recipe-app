@@ -79,6 +79,7 @@ export class RecipeComments {
   protected readonly saveError = signal<string | null>(null);
 
   protected readonly selectedCommentId = signal<number | null>(null);
+  protected readonly photoPreview = signal<{ url: string; alt: string } | null>(null);
 
   protected openCommentReport(commentId: number, dialog: HTMLDialogElement): void {
     this.selectedCommentId.set(commentId);
@@ -221,6 +222,11 @@ export class RecipeComments {
 
   protected commentPhotoUrl(photoId: string): string {
     return `${environment.apiHost}/api/recipes/${this.recipeId()}/media/${photoId}`;
+  }
+
+  protected openPhotoPreview(url: string, alt: string, dialog: HTMLDialogElement): void {
+    this.photoPreview.set({ url, alt });
+    dialog.showModal();
   }
 
   private runCommentWrite(

@@ -2,11 +2,17 @@
   <h2>Comments</h2>
 
   @if (currentUser()) {
-    <form (submit)="submit($event)">
+    <form (submit)="submit($event, commentPhotoEditor)">
       <label>
         Write a comment
         <textarea rows="3" [formField]="commentForm.text"></textarea>
       </label>
+
+      <app-recipe-media-editor
+        #commentPhotoEditor
+        [photosOnly]="true"
+        [busy]="pending() || commentActionPending()"
+      />
 
       @if (saveError(); as message) {
         <p role="alert">{{ message }}</p>
@@ -96,7 +102,7 @@
         </div>
 
         @if (currentUser()?.id === comment.authorId && editingCommentId() === comment.id) {
-          <form (submit)="saveEdit($event)">
+          <form (submit)="saveEdit($event, comment, editPhotoEditor)">
             <label>
               Edit comment
               <textarea
@@ -105,6 +111,15 @@
                 [readOnly]="commentActionPending()"
               ></textarea>
             </label>
+
+            <app-recipe-media-editor
+                #editPhotoEditor
+                [photosOnly]="true"
+                [allowPhotoSelection]="false"
+                [initialPhotos]="editPhotoUrls()"
+                [busy]="commentActionPending()"
+                [hidden]="comment.photoIds.length === 0"
+              />
 
             <div class="comment-actions">
               <button type="submit" [disabled]="!editForm().valid() || pending() || commentActionPending()">
@@ -123,6 +138,18 @@
           </form>
         } @else {
           <p class="comment-text">{{ comment.text }}</p>
+
+          @if (comment.photoIds.length > 0) {
+            <div class="comment-photos">
+              @for (photoId of comment.photoIds; track photoId; let i = $index) {
+                <img
+                  [src]="commentPhotoUrl(photoId)"
+                  [alt]="'Photo ' + (i + 1) + ' attached by ' + comment.authorUsername"
+                  loading="lazy"
+                />
+              }
+            </div>
+          }
         }
 
         @if (currentUser()) {
@@ -138,7 +165,7 @@
         }
 
         @if (currentUser() && replyingToId() === comment.id) {
-          <form class="comment-reply-form" (submit)="submitReply($event)">
+          <form class="comment-reply-form" (submit)="submitReply($event, replyPhotoEditor.photoFiles())">
             <label>
               Reply to {{ comment.authorUsername }}
               <textarea
@@ -147,6 +174,12 @@
                 [readOnly]="commentActionPending()"
               ></textarea>
             </label>
+
+            <app-recipe-media-editor
+              #replyPhotoEditor
+              [photosOnly]="true"
+              [busy]="pending() || commentActionPending()"
+            />
 
             @if (replyError(); as message) {
               <p role="alert">{{ message }}</p>

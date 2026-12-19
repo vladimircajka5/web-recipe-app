@@ -7,11 +7,13 @@ import { finalize } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
 import { CommentService } from '../comment.service';
 import { ReportRecipe } from '../../reports/report-recipe/report-recipe';
-import type { CommentDto, CommentSortDirection } from '../comment.model'; 
+import type { CommentDto, CommentSortDirection } from '../comment.model';
+import { environment } from '../../../env/environment';
+import { RecipeMediaEditor } from '../../recipes/recipe-media-editor/recipe-media-editor'; 
 
 @Component({
   selector: 'app-recipe-comments',
-  imports: [DatePipe, NgTemplateOutlet, FormField, ReportRecipe],
+  imports: [DatePipe, NgTemplateOutlet, FormField, ReportRecipe, RecipeMediaEditor],
   templateUrl: './recipe-comments.html',
   styleUrl: './recipe-comments.css',
 })
@@ -64,6 +66,7 @@ export class RecipeComments {
   });
 
   protected readonly editingCommentId = signal<number | null>(null);
+  protected readonly editPhotoUrls = signal<string[]>([]);
   protected readonly commentActionPending = signal(false);
   protected readonly commentActionError = signal<string | null>(null);
 
@@ -92,7 +95,7 @@ export class RecipeComments {
     dialog.showModal();
   }
 
-  protected submit(event: Event): void {
+  protected submit(event: Event, photoEditor: RecipeMediaEditor): void {
     event.preventDefault();
 
     if (
@@ -108,14 +111,15 @@ export class RecipeComments {
     this.saveError.set(null);
 
     this.commentService
-      .createComment(this.recipeId(), { text: this.model().text.trim() })
-      .pipe(
+        .createComment(this.recipeId(), { text: this.model().text.trim() }, photoEditor.photoFiles())      
+        .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.pending.set(false)),
       )
       .subscribe({
         next: () => {
           this.commentForm().reset({ text: '' });
+          photoEditor.clearPhotos();
           this.commentsRequest.reload();
         },
         error: () => this.saveError.set('Could not post your comment. Try again.'),
@@ -145,7 +149,7 @@ export class RecipeComments {
     this.replyError.set(null);
   }
 
-  protected submitReply(event: Event): void {
+  protected submitReply(event: Event, photos: File[]): void {
     event.preventDefault();
 
     const parentId = this.replyingToId();
@@ -164,7 +168,7 @@ export class RecipeComments {
     this.commentActionPending.set(true);
 
     this.commentService
-      .createReply(this.recipeId(), parentId, { text: this.replyModel().text.trim() })
+      .createReply(this.recipeId(), parentId, { text: this.replyModel().text.trim() }, photos)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.commentActionPending.set(false)),
@@ -182,6 +186,7 @@ export class RecipeComments {
   protected startEdit(comment: CommentDto): void {
     this.commentActionError.set(null);
     this.editForm().reset({ text: comment.text });
+    this.editPhotoUrls.set(comment.photoIds.map((photoId) => this.commentPhotoUrl(photoId)));
     this.editingCommentId.set(comment.id);
   }
 
@@ -190,12 +195,11 @@ export class RecipeComments {
     this.commentActionError.set(null);
   }
 
-  protected saveEdit(event: Event): void {
+  protected saveEdit(event: Event, comment: CommentDto, photoEditor: RecipeMediaEditor): void {
     event.preventDefault();
 
-    const commentId = this.editingCommentId();
     if (
-      commentId === null ||
+      this.editingCommentId() !== comment.id ||
       this.pending() ||
       this.commentActionPending() ||
       !this.editForm().valid()
@@ -203,11 +207,19 @@ export class RecipeComments {
       return;
     }
 
+    const retainedPhotoUrls = new Set(photoEditor.retainedPhotoUrls());
+    const removedPhotoIds = comment.photoIds.filter(
+      (photoId) => !retainedPhotoUrls.has(this.commentPhotoUrl(photoId)),
+    );
+
     this.commentActionPending.set(true);
     this.commentActionError.set(null);
 
     this.commentService
-      .updateComment(this.recipeId(), commentId, { text: this.editModel().text.trim() })
+      .updateComment(this.recipeId(), comment.id, {
+        text: this.editModel().text.trim(),
+        removedPhotoIds,
+      })
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.commentActionPending.set(false)),
@@ -261,5 +273,10 @@ export class RecipeComments {
         },
         error: () => this.deleteError.set('Could not delete the comment. Try again.'),
       });
-    }
   }
+
+  protected commentPhotoUrl(photoId: string): string {
+    return `${environment.apiHost}/api/recipes/${this.recipeId()}/media/${photoId}`;
+  }
+}
+  

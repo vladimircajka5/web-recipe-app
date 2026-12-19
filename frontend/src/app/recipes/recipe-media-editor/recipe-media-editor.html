@@ -35,7 +35,7 @@
 
     }
 
-    @if (photosOnly() || photos().length < 11) {
+    @if (allowPhotoSelection() && (photosOnly() || photos().length < 11)) {
 
       <label
         class="drop-zone"

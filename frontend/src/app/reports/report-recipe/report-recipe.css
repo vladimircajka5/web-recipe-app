@@ -4,8 +4,7 @@
   border-top: 1px solid var(--color-border);
 }
 
-summary {
-  cursor: pointer;
+.report-recipe > summary {
   font-weight: 600;
 }
 

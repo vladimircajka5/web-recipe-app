@@ -250,41 +250,15 @@
 }
 
 .preparation-steps summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
   padding: 0.5rem 0;
-  list-style: none;
-  cursor: pointer;
-}
-
-.preparation-steps summary::-webkit-details-marker {
-  display: none;
 }
 
 .preparation-steps summary h2 {
   margin: 0;
 }
 
-.preparation-steps summary::after {
-  content: '';
-  width: 0.65rem;
-  height: 0.65rem;
-  margin-right: 0.5rem;
-  border-right: 2px solid var(--color-accent);
-  border-bottom: 2px solid var(--color-accent);
-  transform: rotate(45deg);
-  transition: transform 0.2s;
-  flex-shrink: 0;
-}
-
 .preparation-steps[open] summary {
   margin-bottom: 1rem;
-}
-
-.preparation-steps[open] summary::after {
-  transform: rotate(225deg);
 }
 
 .recipe-step {

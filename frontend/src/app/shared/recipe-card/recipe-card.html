@@ -1,41 +1,50 @@
 @let item = recipe();
 
-<a class="recipe-card-link" [routerLink]="['/recipes', item.id]" [attr.aria-label]="item.name">
+<a
+    class="recipe-card-link"
+    [routerLink]="['/recipes', item.id]"
+    [queryParams]="{ from: collection() }"
+    [attr.aria-label]="item.name"
+>
     <article class="recipe-card">
-    @if (item.mainPhotoUrl; as photo) {
-        <img class="recipe-photo" [src]="photo" alt="" />
-    } @else {
-        <div class="recipe-photo recipe-photo--empty">No photo available</div>
-    }
-
-    <div class="recipe-content">
-        <h2>{{ item.name }}</h2>
-        <p>By {{ item.authorName }}</p>
-
-        @if (publishedAt(); as date) {
-            <p class="recipe-published">
-                Published <time [attr.datetime]="date">{{ date | date: 'd MMM y' }}</time>
-            </p>
-        }
-
-        <ul class="recipe-tags" aria-label="Recipe categories">
-        <li>{{ item.mealType }}</li>
-        <li>{{ item.dishType }}</li>
-        <li>{{ item.dietaryType }}</li>
-        </ul>
-
-        <p>{{ item.preparationTimeMinutes }} min · {{ item.servings }} servings</p>
-        <p>
-        @if (item.averageRating !== null) {
-            Rating: {{ item.averageRating }} / 5
+        @if (item.mainPhotoUrl; as photo) {
+            <img class="recipe-photo" [src]="photo" alt="" />
         } @else {
-            Not yet rated
+            <div class="recipe-photo recipe-photo--empty">No photo available</div>
         }
-        </p>
-        <p>
-          <strong>Allergens:</strong>
-          {{ item.allergens === null ? 'Information unavailable' : (item.allergens.join(', ') || 'None listed') }}
-        </p>
-    </div>
+
+        <div class="recipe-content">
+            <h2>{{ item.name }}</h2>
+            <p>By {{ item.authorName }}</p>
+
+            @if (publishedAt(); as date) {
+                <p class="recipe-published">
+                    Published <time [attr.datetime]="date">{{ date | date: 'd MMM y' }}</time>
+                </p>
+            }
+
+            <ul class="recipe-tags" aria-label="Recipe categories">
+                <li>{{ item.mealType }}</li>
+                <li>{{ item.dishType }}</li>
+                <li>{{ item.dietaryType }}</li>
+            </ul>
+
+            <p>{{ item.preparationTimeMinutes }} min · {{ item.servings }} servings</p>
+
+            <p>
+                @if (item.averageRating !== null) {
+                    Rating: {{ item.averageRating }} / 5
+                } @else {
+                    Not yet rated
+                }
+            </p>
+
+            <p>
+                <strong>Allergens:</strong>
+                {{ item.allergens === null ? 'Information unavailable' : (item.allergens.join(', ') || 'None listed') }}
+            </p>
+        </div>
     </article>
 </a>
+
+<app-favorite-button class="card-favorite" [recipeId]="item.id" />

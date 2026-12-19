@@ -91,6 +91,22 @@
         }
 
         @if (currentUser()?.id === user.id) {
+          <section class="profile-suggestion">
+            <div class="profile-suggestion-info">
+              <h2>My category requests</h2>
+              <p>View your submitted category suggestions and their status.</p>
+            </div>
+
+            <a
+              class="profile-action-link category-request-link"
+              [routerLink]="['/users', user.id, 'category-requests']"
+            >
+              My category requests
+            </a>
+          </section>
+        }
+
+        @if (currentUser()?.id === user.id) {
 
           <section class="profile-suggestion">
 

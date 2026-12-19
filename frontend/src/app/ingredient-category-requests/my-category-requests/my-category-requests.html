@@ -4,7 +4,12 @@
 
   <p>Review the category suggestions you have submitted.</p>
   <p>
-    <a routerLink="/ingredient-category-requests/new">Suggest a category</a>
+    <a 
+        class="category-request-action"
+        routerLink="/ingredient-category-requests/new"
+    >
+        Suggest a category
+    </a>
   </p>
 
   @if (requests.isLoading()) {

@@ -18,6 +18,8 @@ import java.util.Optional;
 // Database access for recipes, recipe discovery and content moderation
 public interface RecipeRepository extends JpaRepository<Recipe, Long> {
 
+    Page<Recipe> findByNameContainingIgnoreCase(String name, Pageable pageable);
+
     // ===== Recipe retrieval =====
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

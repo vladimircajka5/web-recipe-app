@@ -23,7 +23,7 @@ public interface IRecipeService {
 
     // ===== Recipe discovery =====
 
-    PageResponseDto<RecipeCardDto> getRecipes(String sort, int page, int size, List<Long> ingredientIds);
+    PageResponseDto<RecipeCardDto> getRecipes(String sort, int page, int size, List<Long> ingredientIds, String name);
 
 
     // ===== Recipe creation and modification =====

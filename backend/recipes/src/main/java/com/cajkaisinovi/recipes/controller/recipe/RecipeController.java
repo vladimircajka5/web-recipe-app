@@ -64,10 +64,11 @@ public class RecipeController {
             @RequestParam(value = "sort", required = false) String sort,
             @RequestParam(value = "page", defaultValue = "0") int page,
             @RequestParam(value = "size", defaultValue = "6") int size,
-            @RequestParam(value = "ingredientIds", required = false) List<Long> ingredientIds) {
+            @RequestParam(value = "ingredientIds", required = false) List<Long> ingredientIds,
+            @RequestParam(value = "name", required = false) String name) {
 
         try {
-            PageResponseDto<RecipeCardDto> recipes = recipeService.getRecipes(sort, page, size, ingredientIds);
+            PageResponseDto<RecipeCardDto> recipes = recipeService.getRecipes(sort, page, size, ingredientIds, name);
 
             // OK
             return new ResponseEntity<>(recipes, HttpStatus.OK);

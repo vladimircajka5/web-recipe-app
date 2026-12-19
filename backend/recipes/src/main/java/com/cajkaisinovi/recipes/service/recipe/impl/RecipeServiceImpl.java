@@ -118,14 +118,28 @@ public class RecipeServiceImpl implements IRecipeService {
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponseDto<RecipeCardDto> getRecipes(String sort, int page, int size, List<Long> ingredientIds) {
+    public PageResponseDto<RecipeCardDto> getRecipes(String sort, int page, int size, List<Long> ingredientIds, String name) {
         validatePage(page, size);
 
         Pageable pageable = PageRequest.of(page, size);
-        Page<Recipe> recipes = findRecipePage(sort, pageable, ingredientIds);
 
-        // OK
-        return toRecipePageDto(recipes);
+        if (name == null || name.isBlank()) {
+            return toRecipePageDto(findRecipePage(sort, pageable, ingredientIds));
+        }
+
+        if (sort != null && !sort.equals("newest")) {
+            throw new IllegalArgumentException("Name search supports only the default or newest sort.");
+        }
+        if (ingredientIds != null && !ingredientIds.isEmpty()) {
+            throw new IllegalArgumentException("Name search cannot be combined with ingredient filtering.");
+        }
+
+        Sort searchOrder = "newest".equals(sort)
+                ? Sort.by(Sort.Direction.DESC, "creationDate", "id")
+                : Sort.by("id");
+
+        Pageable searchPage = PageRequest.of(page, size, searchOrder);
+        return toRecipePageDto(recipeRepository.findByNameContainingIgnoreCase(name.strip(), searchPage));
     }
 
     // BAD_REQUEST if the page number or size is invalid

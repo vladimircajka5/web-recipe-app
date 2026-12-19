@@ -6,6 +6,7 @@ import { finalize, map } from 'rxjs';
 
 import { IngredientService } from '../ingredients/ingredient.service';
 import { getHttpErrorMessage } from '../shared/http-error-message';
+import { SearchField } from '../shared/search-field/search-field';
 import type { PantryItemDto, SavePantryItemData } from './pantry.model';
 import { PantryService } from './pantry.service';
 
@@ -19,7 +20,7 @@ const emptyDraft = {
 
 @Component({
   selector: 'app-pantry',
-  imports: [FormField],
+  imports: [FormField, SearchField],
   templateUrl: './pantry.html',
   styleUrls: ['../shared/disclosure.css', './pantry.css'],
 })

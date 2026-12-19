@@ -39,30 +39,11 @@
         Try again
       </button>
     } @else if (ingredientsRequest.hasValue()) {
-      <div class="ingredient-search">
-        <label for="ingredient-search-input">Search ingredients</label>
-
-        <div class="ingredient-search-field">
-          <input
-            #searchInput
-            id="ingredient-search-input"
-            type="search"
-            [value]="ingredientSearch()"
-            (input)="ingredientSearch.set(searchInput.value)"
-          />
-
-          @if (ingredientSearch()) {
-            <button
-              class="ingredient-search-clear"
-              type="button"
-              aria-label="Clear ingredient search"
-              (click)="ingredientSearch.set(''); searchInput.focus()"
-            >
-              <span aria-hidden="true">×</span>
-            </button>
-          }
-        </div>
-      </div>
+      <app-search-field
+        inputId="ingredient-search-input"
+        label="Search ingredients"
+        [(value)]="ingredientSearch"
+      />
 
       <div class="ingredient-options">
         @for (ingredient of filteredIngredients(); track ingredient.id) {

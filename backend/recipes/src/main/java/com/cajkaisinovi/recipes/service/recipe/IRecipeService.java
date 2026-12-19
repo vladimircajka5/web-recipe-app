@@ -1,6 +1,6 @@
 package com.cajkaisinovi.recipes.service.recipe;
 
-import com.cajkaisinovi.recipes.dto.MyRecipeRatingDto;
+import com.cajkaisinovi.recipes.dto.rating.MyRecipeRatingDto;
 import com.cajkaisinovi.recipes.dto.PageResponseDto;
 import com.cajkaisinovi.recipes.dto.recipe.RecipeCardDto;
 import com.cajkaisinovi.recipes.dto.recipe.RecipeDetailDto;

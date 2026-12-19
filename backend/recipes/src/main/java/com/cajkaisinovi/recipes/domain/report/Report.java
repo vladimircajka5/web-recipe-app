@@ -1,4 +1,4 @@
-package com.cajkaisinovi.recipes.domain;
+package com.cajkaisinovi.recipes.domain.report;
 
 import com.cajkaisinovi.recipes.domain.user.User;
 import jakarta.persistence.*;

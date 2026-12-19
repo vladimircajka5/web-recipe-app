@@ -1,9 +1,9 @@
 package com.cajkaisinovi.recipes.controller;
 
 import com.cajkaisinovi.recipes.domain.user.User;
-import com.cajkaisinovi.recipes.dto.CommentDto;
-import com.cajkaisinovi.recipes.dto.CreateCommentDto;
 import com.cajkaisinovi.recipes.dto.UpdateCommentDto;
+import com.cajkaisinovi.recipes.dto.comment.CommentDto;
+import com.cajkaisinovi.recipes.dto.comment.CreateCommentDto;
 import com.cajkaisinovi.recipes.service.ICommentService;
 import jakarta.validation.Valid;
 

@@ -1,8 +1,8 @@
 package com.cajkaisinovi.recipes.repository;
 
-import com.cajkaisinovi.recipes.domain.Report;
-import com.cajkaisinovi.recipes.domain.ReportStatus;
-import com.cajkaisinovi.recipes.domain.ReportTargetType;
+import com.cajkaisinovi.recipes.domain.report.Report;
+import com.cajkaisinovi.recipes.domain.report.ReportStatus;
+import com.cajkaisinovi.recipes.domain.report.ReportTargetType;
 
 import java.util.Optional;
 

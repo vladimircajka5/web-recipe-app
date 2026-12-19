@@ -1,4 +1,4 @@
-package com.cajkaisinovi.recipes.dto;
+package com.cajkaisinovi.recipes.dto.rating;
 
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;

@@ -1,4 +1,4 @@
-package com.cajkaisinovi.recipes.dto;
+package com.cajkaisinovi.recipes.dto.comment;
 
 import com.cajkaisinovi.recipes.domain.Comment;
 

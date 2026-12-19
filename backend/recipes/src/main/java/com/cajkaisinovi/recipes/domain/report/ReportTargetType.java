@@ -1,4 +1,4 @@
-package com.cajkaisinovi.recipes.domain;
+package com.cajkaisinovi.recipes.domain.report;
 
 public enum ReportTargetType {
     RECIPE,

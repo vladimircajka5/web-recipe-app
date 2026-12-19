@@ -64,30 +64,8 @@
 
 /* Delete confirmation */
 
-.confirm-dialog {
-  box-sizing: border-box;
-  width: min(26rem, calc(100% - 2rem));
-  padding: 1.5rem;
-  border: 1px solid var(--color-border);
-  border-radius: 0.75rem;
-  background: var(--color-surface);
-  color: var(--color-text);
-}
-
-.confirm-dialog::backdrop {
-  background: rgb(0 0 0 / 0.5);
-}
-
-.confirm-dialog h2 {
-  margin: 0;
-  color: var(--color-accent);
-}
-
 .dialog-actions {
-  display: flex;
-  justify-content: flex-end;
   gap: 0.75rem;
-  margin-top: 1.5rem;
 }
 
 .delete-error {

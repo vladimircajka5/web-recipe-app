@@ -131,7 +131,7 @@
 
 <dialog
   #requestDialog
-  class="request-dialog"
+  class="app-dialog app-dialog--admin request-dialog"
   aria-labelledby="request-details-title"
   (cancel)="$event.preventDefault(); closeDetails()"
 >
@@ -392,7 +392,7 @@
     }
   }
 }
-  <div class="dialog-actions">
+  <div class="app-dialog-actions dialog-actions">
     <button type="button" autofocus [disabled]="pending()" (click)="closeDetails()">Close</button>
   </div>
 </dialog>

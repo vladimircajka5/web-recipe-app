@@ -202,7 +202,7 @@
 
   <dialog
     #commentPhotoDialog
-    class="comment-dialog comment-photo-dialog"
+    class="app-dialog comment-photo-dialog"
     aria-label="Comment photo"
     (close)="photoPreview.set(null)"
   >
@@ -210,14 +210,14 @@
       <img [src]="photo.url" [alt]="photo.alt" />
     }
 
-    <form class="comment-actions comment-photo-actions" method="dialog">
+    <form class="app-dialog-actions comment-actions comment-photo-actions" method="dialog">
       <button class="app-button" type="submit" autofocus>Close</button>
     </form>
   </dialog>
 
   <dialog
     #commentReportDialog
-    class="comment-dialog"
+    class="app-dialog"
     aria-labelledby="comment-report-title"
     (close)="selectedCommentId.set(null)"
   >
@@ -235,7 +235,7 @@
 
   <dialog
     #commentDeleteDialog
-    class="comment-dialog"
+    class="app-dialog"
     aria-labelledby="comment-delete-title"
     aria-describedby="comment-delete-description"
     (close)="commentToDeleteId.set(null)"
@@ -250,7 +250,7 @@
       <p role="alert">{{ message }}</p>
     }
 
-    <div class="comment-actions">
+    <div class="app-dialog-actions comment-actions">
       <button
         class="app-button"
         type="button"

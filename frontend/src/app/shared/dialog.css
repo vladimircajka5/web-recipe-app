@@ -1,0 +1,72 @@
+.app-dialog {
+  box-sizing: border-box;
+  width: min(28rem, calc(100% - 2rem));
+  padding: 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.app-dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.app-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.app-dialog--recipe-confirmation {
+  width: min(26rem, calc(100% - 2rem));
+  padding: 1.5rem;
+}
+
+.app-dialog--recipe-confirmation::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+.app-dialog--recipe-confirmation h2 {
+  margin: 0;
+  color: var(--color-accent);
+}
+
+.app-dialog--recipe-confirmation > .app-dialog-actions {
+  margin-top: 1.5rem;
+}
+
+.app-dialog--report-details {
+  width: min(36rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  padding: 1.5rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+.app-dialog--report-details::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+.app-dialog--report-details h2 {
+  margin-top: 0;
+}
+
+.app-dialog--report-details > .app-dialog-actions {
+  margin-top: 1.25rem;
+}
+
+.app-dialog--admin {
+  width: min(28rem, calc(100vw - 2rem));
+  max-height: 80vh;
+  padding: 1.5rem;
+  overflow: auto;
+}
+
+.app-dialog--admin::backdrop {
+  background: rgb(41 37 37 / 35%);
+}
+
+.app-dialog--admin h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}

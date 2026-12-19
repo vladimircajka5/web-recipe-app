@@ -20,8 +20,7 @@ h1 {
 
 .controls,
 .search-form,
-.pagination,
-.dialog-actions {
+.pagination {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -152,24 +151,7 @@ tbody tr:last-child td {
 }
 
 .request-dialog {
-  box-sizing: border-box;
   width: min(38rem, calc(100vw - 2rem));
-  max-height: 80vh;
-  padding: 1.5rem;
-  overflow: auto;
-  border: 1px solid var(--color-border);
-  border-radius: 0.75rem;
-  background: var(--color-surface);
-  color: var(--color-text);
-}
-
-.request-dialog::backdrop {
-  background: rgb(41 37 37 / 35%);
-}
-
-.request-dialog h2 {
-  margin: 0;
-  font-size: 1.25rem;
 }
 
 .request-details {
@@ -193,7 +175,9 @@ tbody tr:last-child td {
 }
 
 .dialog-actions {
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
   margin-top: 1.5rem;
 }
 

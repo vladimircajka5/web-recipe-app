@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -59,6 +60,12 @@ public class User implements UserDetails {
     private String profilePictureUrl;
 
     private String region;
+
+    @Column(precision = 9, scale = 6)
+    private BigDecimal regionLatitude;
+
+    @Column(precision = 9, scale = 6)
+    private BigDecimal regionLongitude;
 
     @Column(length = 2000)
     private String biography;
@@ -182,6 +189,9 @@ public class User implements UserDetails {
         return roles;
     }
 
+    public BigDecimal getRegionLatitude() { return regionLatitude; }
+
+    public BigDecimal getRegionLongitude() { return regionLongitude; }
 
     // ===== Setters =====
 
@@ -238,4 +248,8 @@ public class User implements UserDetails {
     public void setRoles(List<Role> roles) {
         this.roles = roles;
     }
+
+    public void setRegionLatitude(BigDecimal regionLatitude) { this.regionLatitude = regionLatitude; }
+
+    public void setRegionLongitude(BigDecimal regionLongitude) { this.regionLongitude = regionLongitude; }
 }

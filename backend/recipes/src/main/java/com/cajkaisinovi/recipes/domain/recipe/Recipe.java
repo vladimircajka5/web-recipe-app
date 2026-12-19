@@ -9,6 +9,7 @@ import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.jdbc.Expectation;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -65,6 +66,21 @@ public class Recipe {
     @Column(length = 2000)
     private String originStory;
 
+    @Column(length = 255)
+    private String originCountry;
+
+    @Column(length = 255)
+    private String originRegion;
+
+    @Column(length = 255)
+    private String originCity;
+
+    @Column(precision = 9, scale = 6)
+    private BigDecimal originLatitude;
+
+    @Column(precision = 9, scale = 6)
+    private BigDecimal originLongitude;
+
     @Column(name = "removed_at")
     private LocalDateTime removedAt;
 
@@ -74,6 +90,11 @@ public class Recipe {
     @Column(length = 255)
     private String authorRegion;
 
+    @Column(precision = 9, scale = 6)
+    private BigDecimal authorRegionLatitude;
+
+    @Column(precision = 9, scale = 6)
+    private BigDecimal authorRegionLongitude;
 
     // ===== Relationships =====
 
@@ -119,6 +140,8 @@ public class Recipe {
 
         // Preserves the author's region at the time of recipe creation
         this.authorRegion = author.getRegion();
+        this.authorRegionLatitude = author.getRegionLatitude();
+        this.authorRegionLongitude = author.getRegionLongitude();
 
         this.mealType = mealType;
         this.dishType = dishType;
@@ -209,6 +232,19 @@ public class Recipe {
         return dietaryType;
     }
 
+    public BigDecimal getAuthorRegionLongitude() { return authorRegionLongitude; }
+
+    public BigDecimal getAuthorRegionLatitude() { return authorRegionLatitude; }
+
+    public BigDecimal getOriginLongitude() { return originLongitude; }
+
+    public BigDecimal getOriginLatitude() { return originLatitude; }
+
+    public String getOriginCity() { return originCity; }
+
+    public String getOriginRegion() { return originRegion; }
+
+    public String getOriginCountry() { return originCountry; }
 
     // ===== Setters =====
 
@@ -279,4 +315,18 @@ public class Recipe {
     public void setDietaryType(DietaryType dietaryType) {
         this.dietaryType = dietaryType;
     }
+
+    public void setOriginCountry(String originCountry) { this.originCountry = originCountry; }
+
+    public void setOriginRegion(String originRegion) { this.originRegion = originRegion; }
+
+    public void setOriginCity(String originCity) { this.originCity = originCity; }
+
+    public void setOriginLatitude(BigDecimal originLatitude) { this.originLatitude = originLatitude; }
+
+    public void setOriginLongitude(BigDecimal originLongitude) { this.originLongitude = originLongitude; }
+
+    public void setAuthorRegionLatitude(BigDecimal authorRegionLatitude) { this.authorRegionLatitude = authorRegionLatitude; }
+
+    public void setAuthorRegionLongitude(BigDecimal authorRegionLongitude) { this.authorRegionLongitude = authorRegionLongitude; }
 }

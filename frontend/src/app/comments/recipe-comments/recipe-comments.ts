@@ -11,6 +11,8 @@ import type { CommentDto, CommentSortDirection } from '../comment.model';
 import { environment } from '../../../env/environment';
 import { RecipeMediaEditor } from '../../recipes/recipe-media-editor/recipe-media-editor';
 
+type CommentWriteAction = 'post' | 'reply' | 'edit' | 'delete';
+
 @Component({
   selector: 'app-recipe-comments',
   imports: [DatePipe, NgTemplateOutlet, FormField, ReportRecipe, RecipeMediaEditor],
@@ -67,7 +69,6 @@ export class RecipeComments {
 
   protected readonly editingCommentId = signal<number | null>(null);
   protected readonly editPhotoUrls = signal<string[]>([]);
-  protected readonly commentActionPending = signal(false);
   protected readonly commentActionError = signal<string | null>(null);
 
   protected readonly editForm = form(this.editModel, (path) => {
@@ -85,7 +86,8 @@ export class RecipeComments {
       value().trim() ? null : { kind: 'blank', message: 'Enter a reply.' },
     );
   });
-  protected readonly pending = signal(false);
+  protected readonly pendingAction = signal<CommentWriteAction | null>(null);
+  protected readonly writePending = computed(() => this.pendingAction() !== null);
   protected readonly saveError = signal<string | null>(null);
 
   protected readonly selectedCommentId = signal<number | null>(null);
@@ -100,8 +102,7 @@ export class RecipeComments {
 
     if (
       !this.commentForm().valid() ||
-      this.pending() ||
-      this.commentActionPending() ||
+      this.writePending() ||
       this.commentsRequest.isLoading()
     ) {
       return;
@@ -110,7 +111,7 @@ export class RecipeComments {
     const data = { text: this.model().text.trim() };
     this.runCommentWrite(
       this.commentService.createComment(this.recipeId(), data, photoEditor.photoFiles()),
-      this.pending,
+      'post',
       this.saveError,
       'Could not post your comment. Try again.',
       () => {
@@ -151,8 +152,7 @@ export class RecipeComments {
       parentId === null ||
       !this.currentUser() ||
       !this.replyForm().valid() ||
-      this.pending() ||
-      this.commentActionPending() ||
+      this.writePending() ||
       this.commentsRequest.isLoading()
     ) {
       return;
@@ -161,7 +161,7 @@ export class RecipeComments {
     const data = { text: this.replyModel().text.trim() };
     this.runCommentWrite(
       this.commentService.createReply(this.recipeId(), parentId, data, photos),
-      this.commentActionPending,
+      'reply',
       this.replyError,
       'Could not post your reply. Try again.',
       () => {
@@ -188,8 +188,7 @@ export class RecipeComments {
 
     if (
       this.editingCommentId() !== comment.id ||
-      this.pending() ||
-      this.commentActionPending() ||
+      this.writePending() ||
       !this.editForm().valid()
     ) {
       return;
@@ -206,7 +205,7 @@ export class RecipeComments {
     };
     this.runCommentWrite(
       this.commentService.updateComment(this.recipeId(), comment.id, data),
-      this.commentActionPending,
+      'edit',
       this.commentActionError,
       'Could not save your changes. Try again.',
       () => this.editingCommentId.set(null),
@@ -214,7 +213,7 @@ export class RecipeComments {
   }
 
   protected openDeleteCommentDialog(commentId: number, dialog: HTMLDialogElement): void {
-    if (this.pending() || this.commentActionPending()) {
+    if (this.writePending()) {
       return;
     }
 
@@ -226,13 +225,13 @@ export class RecipeComments {
   protected confirmDeleteComment(dialog: HTMLDialogElement): void {
     const commentId = this.commentToDeleteId();
 
-    if (commentId === null || this.commentActionPending()) {
+    if (commentId === null || this.writePending()) {
       return;
     }
 
     this.runCommentWrite(
       this.commentService.deleteComment(this.recipeId(), commentId),
-      this.commentActionPending,
+      'delete',
       this.deleteError,
       'Could not delete the comment. Try again.',
       () => {
@@ -254,18 +253,18 @@ export class RecipeComments {
 
   private runCommentWrite(
     request: Observable<unknown>,
-    pending: WritableSignal<boolean>,
+    action: CommentWriteAction,
     error: WritableSignal<string | null>,
     errorMessage: string,
     onSuccess: () => void,
   ): void {
-    pending.set(true);
+    this.pendingAction.set(action);
     error.set(null);
 
     request
       .pipe(
         takeUntilDestroyed(this.destroyRef),
-        finalize(() => pending.set(false)),
+        finalize(() => this.pendingAction.set(null)),
       )
       .subscribe({
         next: () => {

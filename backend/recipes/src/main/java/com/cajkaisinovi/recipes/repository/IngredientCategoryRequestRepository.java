@@ -56,4 +56,7 @@ public interface IngredientCategoryRequestRepository
             @Param("search") String search,
             @Param("status") IngredientCategoryRequestStatus status,
             Pageable pageable);
+
+	@EntityGraph(attributePaths = {"requester", "createdCategory", "decidedBy", "alternativeCategory"})
+	Page<IngredientCategoryRequest> findByRequester_Id(Long requesterId, Pageable pageable);
 }

@@ -29,4 +29,6 @@ public interface IIngredientCategoryRequestService {
 	Optional<IngredientCategoryRequestDto> rejectRequest(Long requestId, User administrator);
 
 	Optional<IngredientCategoryRequestDto> suggestAlternative(Long requestId, SuggestAlternativeCategoryDto dto, User administrator);
+
+	Page<IngredientCategoryRequestDto> findMyRequests(Long requesterId, Pageable pageable);
 }

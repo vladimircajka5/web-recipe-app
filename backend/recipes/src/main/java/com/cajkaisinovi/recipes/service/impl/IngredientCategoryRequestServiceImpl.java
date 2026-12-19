@@ -181,6 +181,13 @@ public class IngredientCategoryRequestServiceImpl
 
         return Optional.of(publishDecisionEvent(request));
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<IngredientCategoryRequestDto> findMyRequests(Long requesterId, Pageable pageable){
+        return requestRepository.findByRequester_Id(requesterId, pageable)
+                .map(IngredientCategoryRequestDto::new);
+    }
     
     private IngredientCategoryRequestDto publishDecisionEvent(IngredientCategoryRequest request) {
 

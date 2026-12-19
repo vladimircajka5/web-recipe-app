@@ -14,13 +14,17 @@
   }
 
   <div class="comment-actions">
-    <button type="submit" [disabled]="!canSubmit()">
+    <button
+      class="app-button app-button--primary app-button--large"
+      type="submit"
+      [disabled]="!canSubmit()"
+    >
       {{ isReply ? 'Post reply' : posting() ? 'Posting…' : 'Post comment' }}
     </button>
 
     @if (isReply) {
       <button
-        class="comment-action-button"
+        class="app-button"
         type="button"
         [disabled]="busy()"
         (click)="cancelled.emit()"

@@ -33,7 +33,7 @@
   margin-top: 1.25rem;
 }
 
-.report-card .report-action-button {
+.report-card .report-list-button {
   padding: 0.4rem 0.65rem;
   font-size: 0.9rem;
   font-weight: 600;
@@ -62,11 +62,6 @@
   color: var(--color-text);
   font: inherit;
   resize: vertical;
-}
-
-.report-action-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 .report-removal-option {

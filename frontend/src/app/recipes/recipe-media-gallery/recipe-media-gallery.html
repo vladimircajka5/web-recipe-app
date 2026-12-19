@@ -56,7 +56,7 @@
       @if (currentUser() && activePhotoReportTarget(); as target) {
 
         <button
-          class="photo-report-button"
+          class="app-button app-button--icon photo-report-button"
           type="button"
           aria-label="Report photo"
           aria-haspopup="dialog"
@@ -92,6 +92,7 @@
             <h2 id="photo-report-title">Report photo</h2>
 
             <button
+              class="app-button"
               type="button"
               (click)="photoReportDialog.close()"
             >

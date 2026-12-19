@@ -22,21 +22,8 @@ textarea {
   resize: vertical;
 }
 
-button {
+form > .app-button {
   justify-self: start;
-  padding: 0.75rem 1.5rem;
-  background: var(--color-accent);
-  border: none;
-  border-radius: 0.5rem;
-  color: white;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 .report-error {

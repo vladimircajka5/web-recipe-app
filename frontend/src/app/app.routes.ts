@@ -46,6 +46,11 @@ export const routes: Routes = [
     loadChildren: () => import('./admin/admin-module').then((module) => module.AdminModule),
   },
   {
+    path: 'pantry',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pantry/pantry').then((module) => module.Pantry),
+  },
+  {
     path: '',
     loadChildren: () => import('./auth/auth-module').then((module) => module.AuthModule),
   },

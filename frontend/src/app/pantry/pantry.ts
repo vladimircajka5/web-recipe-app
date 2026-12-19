@@ -5,6 +5,7 @@ import { finalize } from 'rxjs';
 
 import { IngredientService } from '../ingredients/ingredient.service';
 import { getHttpErrorMessage } from '../shared/http-error-message';
+import type { PantryItemDto, SavePantryItemData } from './pantry.model';
 import { PantryService } from './pantry.service';
 
 const emptyDraft = {
@@ -33,6 +34,11 @@ export class Pantry {
   protected readonly ingredientSearch = signal('');
   protected readonly saving = signal(false);
   protected readonly saveError = signal<string | null>(null);
+  protected readonly editingItemId = signal<number | null>(null);
+  protected readonly itemToRemove = signal<PantryItemDto | null>(null);
+  protected readonly removing = signal(false);
+  protected readonly removeError = signal<string | null>(null);
+  protected readonly busy = computed(() => this.saving() || this.removing());
 
   protected readonly filteredIngredients = computed(() => {
     const search = this.ingredientSearch().trim().toLowerCase();
@@ -70,36 +76,105 @@ export class Pantry {
     summary.focus();
   }
 
-  protected addItem(event: Event): void {
+  protected startEdit(item: PantryItemDto, heading: HTMLElement): void {
+    if (this.busy()) {
+      return;
+    }
+
+    this.editingItemId.set(item.id);
+    this.pantryForm().reset({
+      ingredientId: String(item.ingredientId),
+      brand: item.brand ?? '',
+      quantity: item.quantity,
+      unitId: item.unitId === null ? '' : String(item.unitId),
+      expirationDate: item.expirationDate ?? '',
+    });
+    this.ingredientSearch.set('');
+    this.saveError.set(null);
+    heading.focus();
+  }
+
+  protected cancelEdit(): void {
+    this.editingItemId.set(null);
+    this.pantryForm().reset({ ...emptyDraft });
+    this.ingredientSearch.set('');
+    this.saveError.set(null);
+  }
+
+  protected saveItem(event: Event): void {
     event.preventDefault();
-    if (this.saving() || !this.pantryForm().valid()) {
+    if (this.busy() || !this.pantryForm().valid()) {
       return;
     }
 
     const draft = this.draft();
+    const itemId = this.editingItemId();
+    const data: SavePantryItemData = {
+      ingredientId: Number(draft.ingredientId),
+      brand: draft.brand.trim() || null,
+      quantity: draft.quantity,
+      unitId: draft.unitId ? Number(draft.unitId) : null,
+      expirationDate: draft.expirationDate || null,
+    };
     this.saving.set(true);
     this.saveError.set(null);
 
-    this.pantryService
-      .addItem({
-        ingredientId: Number(draft.ingredientId),
-        brand: draft.brand.trim() || null,
-        quantity: draft.quantity,
-        unitId: draft.unitId ? Number(draft.unitId) : null,
-        expirationDate: draft.expirationDate || null,
-      })
+    const request = itemId === null
+      ? this.pantryService.addItem(data)
+      : this.pantryService.updateItem(itemId, data);
+
+    request
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.saving.set(false)),
       )
       .subscribe({
         next: () => {
-          this.pantryForm().reset({ ...emptyDraft });
-          this.ingredientSearch.set('');
+          this.cancelEdit();
           this.inventory.reload();
         },
         error: (error) => {
-          this.saveError.set(getHttpErrorMessage(error, 'Could not add the ingredient.'));
+          this.saveError.set(getHttpErrorMessage(
+            error,
+            itemId === null ? 'Could not add the ingredient.' : 'Could not save the changes.',
+          ));
+        },
+      });
+  }
+
+  protected openRemoveDialog(item: PantryItemDto, dialog: HTMLDialogElement): void {
+    if (this.busy()) {
+      return;
+    }
+
+    this.itemToRemove.set(item);
+    this.removeError.set(null);
+    dialog.showModal();
+  }
+
+  protected removeItem(dialog: HTMLDialogElement): void {
+    const item = this.itemToRemove();
+    if (!item || this.busy()) {
+      return;
+    }
+
+    this.removing.set(true);
+    this.removeError.set(null);
+    this.pantryService.deleteItem(item.id)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.removing.set(false)),
+      )
+      .subscribe({
+        next: () => {
+          if (this.editingItemId() === item.id) {
+            this.cancelEdit();
+          }
+          dialog.close();
+          this.inventory.reload();
+        },
+        error: (error) => {
+          this.removeError.set(getHttpErrorMessage(error, 'Could not remove the ingredient.'));
         },
       });
   }

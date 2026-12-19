@@ -4,10 +4,11 @@ import { RecipeService } from '../recipes/recipe.service';
 import { RecipeCard } from '../shared/recipe-card/recipe-card';
 import { IngredientService } from '../ingredients/ingredient.service';
 import { Paginator } from '../shared/paginator/paginator';
+import { SearchField } from '../shared/search-field/search-field';
 
 @Component({
   selector: 'app-home',
-  imports: [RecipeCard, Paginator],
+  imports: [RecipeCard, Paginator, SearchField],
   styleUrl: './home.css',
   templateUrl: './home.html',
 })

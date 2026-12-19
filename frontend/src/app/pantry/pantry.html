@@ -28,14 +28,12 @@
           </summary>
 
           <div class="ingredient-picker-content">
-            <input
+            <app-search-field
               #searchInput
-              type="search"
-              placeholder="Search ingredients by name"
-              aria-label="Search ingredients by name"
-              [value]="ingredientSearch()"
-              (input)="ingredientSearch.set(searchInput.value)"
-              (keydown.enter)="$event.preventDefault()"
+              inputId="pantry-ingredient-search"
+              label="Search ingredients"
+              [(value)]="ingredientSearch"
+              [submitOnEnter]="false"
             />
             @if (ingredients.isLoading()) {
               <p role="status">Loading ingredients…</p>

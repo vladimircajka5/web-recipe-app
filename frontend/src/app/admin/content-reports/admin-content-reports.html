@@ -82,7 +82,7 @@
 
 <dialog
   #reportDialog
-  class="report-dialog"
+  class="app-dialog app-dialog--report-details"
   aria-labelledby="report-dialog-title"
   (cancel)="preventCloseWhileSaving($event)"
   (close)="clearSelectedReport()"
@@ -258,7 +258,7 @@
     }
   }
 
-  <form class="report-dialog-actions" method="dialog">
+  <form class="app-dialog-actions" method="dialog">
     <button
       class="app-button report-list-button"
       type="submit"

@@ -249,7 +249,7 @@
 
 <dialog
   #confirmationDialog
-  class="confirmation-dialog"
+  class="app-dialog app-dialog--admin confirmation-dialog"
   aria-labelledby="confirmation-title"
   aria-describedby="confirmation-description"
   (cancel)="cancelConfirmation()"
@@ -266,7 +266,7 @@
     }
   </p>
 
-  <div class="dialog-actions">
+  <div class="app-dialog-actions dialog-actions">
     <button type="button" autofocus (click)="cancelConfirmation()">
       Cancel
     </button>

@@ -2,29 +2,14 @@
   <h2>Comments</h2>
 
   @if (currentUser()) {
-    <form (submit)="submit($event, commentPhotoEditor)">
-      <label>
-        Write a comment
-        <textarea rows="3" [formField]="commentForm.text"></textarea>
-      </label>
-
-      <app-recipe-media-editor
-        #commentPhotoEditor
-        [photosOnly]="true"
-        [busy]="writePending()"
-      />
-
-      @if (saveError(); as message) {
-        <p role="alert">{{ message }}</p>
-      }
-
-      <button
-        type="submit"
-        [disabled]="!commentForm().valid() || writePending() || commentsRequest.isLoading()"
-      >
-        {{ pendingAction() === 'post' ? 'Posting…' : 'Post comment' }}
-      </button>
-    </form>
+    <app-comment-composer
+      #commentComposer
+      [busy]="writePending()"
+      [posting]="pendingAction() === 'post'"
+      [loadingComments]="commentsRequest.isLoading()"
+      [error]="saveError()"
+      (submitted)="postComment($event, commentComposer)"
+    />
   }
 
   <label class="comment-sort">
@@ -165,43 +150,14 @@
         }
 
         @if (currentUser() && replyingToId() === comment.id) {
-          <form class="comment-reply-form" (submit)="submitReply($event, replyPhotoEditor.photoFiles())">
-            <label>
-              Reply to {{ comment.authorUsername }}
-              <textarea
-                rows="3"
-                [formField]="replyForm.text"
-                [readOnly]="writePending()"
-              ></textarea>
-            </label>
-
-            <app-recipe-media-editor
-              #replyPhotoEditor
-              [photosOnly]="true"
-              [busy]="writePending()"
-            />
-
-            @if (replyError(); as message) {
-              <p role="alert">{{ message }}</p>
-            }
-
-            <div class="comment-actions">
-              <button
-                type="submit"
-                [disabled]="!replyForm().valid() || writePending() || commentsRequest.isLoading()"
-              >
-                Post reply
-              </button>
-              <button
-                class="comment-action-button"
-                type="button"
-                [disabled]="writePending()"
-                (click)="cancelReply()"
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
+          <app-comment-composer
+            [replyTo]="comment.authorUsername"
+            [busy]="writePending()"
+            [loadingComments]="commentsRequest.isLoading()"
+            [error]="replyError()"
+            (submitted)="postReply(comment.id, $event)"
+            (cancelled)="cancelReply()"
+          />
         }
 
         @if (commentsByParent().get(comment.id); as replies) {
@@ -241,7 +197,9 @@
   >
     <div class="comment-heading">
       <h2 id="comment-report-title">Report comment</h2>
-      <button type="button" (click)="commentReportDialog.close()">Close</button>
+      <button class="comment-action-button" type="button" (click)="commentReportDialog.close()">
+        Close
+      </button>
     </div>
 
     @if (selectedCommentId(); as commentId) {

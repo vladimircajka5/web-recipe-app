@@ -4,39 +4,6 @@
   border-top: 1px solid var(--color-border);
 }
 
-form,
-label {
-  display: grid;
-  gap: 0.5rem;
-}
-
-textarea {
-  padding: 0.5rem;
-  border: 1px solid var(--color-border);
-  border-radius: 0.375rem;
-  font: inherit;
-  resize: vertical;
-}
-
-form button[type='submit'] {
-  justify-self: start;
-  padding: 0.75rem 1.5rem;
-  background: var(--color-accent);
-  border: none;
-  border-radius: 0.5rem;
-  color: white;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-form button[type='submit']:disabled,
-.comment-action-button:disabled,
-.comment-sort select:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 .comment {
   margin-top: 0.875rem;
   padding-block-start: 0.75rem;
@@ -73,25 +40,6 @@ form button[type='submit']:disabled,
 .comment-byline time {
   color: color-mix(in srgb, var(--color-text) 75%, var(--color-surface));
   font-size: 0.8125rem;
-}
-
-.comment-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.comment-dialog .comment-heading button,
-.comment-action-button {
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: 0.5rem;
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .comment-action-button--edit {
@@ -161,21 +109,18 @@ form button[type='submit']:disabled,
   cursor: pointer;
 }
 
-.comment-sort select:focus-visible,
-.comment-action-button:focus-visible {
+.comment-sort select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.comment-sort select:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;
 }
 
 .comment-dialog .comment-actions {
   justify-content: flex-end;
-}
-
-.comment-reply-form {
-  margin-block: 0.5rem 0.75rem;
-  padding: 0.75rem;
-  border-radius: 0.5rem;
-  background: var(--color-page);
 }
 
 .comment-replies {

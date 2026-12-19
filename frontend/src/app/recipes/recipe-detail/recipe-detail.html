@@ -77,7 +77,11 @@
 
     </div>
 
-    <p>By {{ item.authorName }}</p>
+    @if (recipeRequest.hasValue()) {
+      <p>
+        By <a class="author-link" [routerLink]="['/users', recipeRequest.value().authorId, 'recipes']">{{ item.authorName }}</a>
+      </p>
+    }
 
     <!-- Delete confirmation -->
 

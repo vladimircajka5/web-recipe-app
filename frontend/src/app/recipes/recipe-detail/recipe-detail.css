@@ -36,6 +36,18 @@
   overflow-wrap: anywhere;
 }
 
+.author-link {
+  color: var(--color-accent);
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 160ms ease;
+}
+
+.author-link:hover {
+  color: #963e4b;
+  text-decoration: underline;
+}
+
 .owner-actions {
   display: flex;
   align-items: center;

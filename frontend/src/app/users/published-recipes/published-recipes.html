@@ -1,26 +1,29 @@
 <section class="published-recipes-page">
 
-  <a class="back-link" [routerLink]="['/users', id()]">
-    See profile
-  </a>
+  @if (isOwner()) {
+    <h1>My Recipes</h1>
+  } @else if (profileRequest.hasValue()) {
+    <h1><a class="profile-link" [routerLink]="['/users', id()]">{{ profileRequest.value().username }}</a>'s Recipes</h1>
+  } @else {
+    <h1>Published Recipes</h1>
+  }
 
-  <h1>My Recipes</h1>
+  @if (isOwner()) {
 
-  <div class="recipes-toolbar">
+    <div class="recipes-toolbar">
 
-    <div class="feed-selector" role="group" aria-label="Recipe collections">
+      <div class="feed-selector" role="group" aria-label="Recipe collections">
 
-      <a
-        class="feed-tab"
-        [class.feed-tab--active]="!showFavorites()"
-        [routerLink]="[]"
-        [queryParams]="{}"
-        [attr.aria-current]="!showFavorites() ? 'page' : null"
-      >
-        My Recipes
-      </a>
+        <a
+          class="feed-tab"
+          [class.feed-tab--active]="!showFavorites()"
+          [routerLink]="[]"
+          [queryParams]="{}"
+          [attr.aria-current]="!showFavorites() ? 'page' : null"
+        >
+          My Recipes
+        </a>
 
-      @if (isOwner()) {
         <a
           class="feed-tab"
           [class.feed-tab--active]="showFavorites()"
@@ -31,24 +34,25 @@
         >
           Favorites
         </a>
+
+      </div>
+
+      @if (!showFavorites()) {
+        <a
+          class="create-recipe-link"
+          routerLink="/recipes/new"
+          title="Create Recipe"
+          aria-label="Create Recipe"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 2v7a4 4 0 0 0 8 0V2M7 2v20M21 2v20M21 2c-4 2-6 6-6 10h6" />
+          </svg>
+        </a>
       }
 
     </div>
 
-    @if (isOwner() && !showFavorites()) {
-      <a
-        class="create-recipe-link"
-        routerLink="/recipes/new"
-        title="Create Recipe"
-        aria-label="Create Recipe"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M3 2v7a4 4 0 0 0 8 0V2M7 2v20M21 2v20M21 2c-4 2-6 6-6 10h6" />
-        </svg>
-      </a>
-    }
-
-  </div>
+  }
 
   @if (activeRequest().isLoading()) {
 
@@ -72,7 +76,13 @@
     @if (recipes().length === 0) {
 
       <p role="status">
-        {{ showFavorites() ? 'You have no favorite recipes yet.' : 'This user has not published any recipes yet.' }}
+        @if (showFavorites()) {
+          You have no favorite recipes yet.
+        } @else if (isOwner()) {
+          You have not published any recipes yet.
+        } @else {
+          This user has not published any recipes yet.
+        }
       </p>
 
     } @else {

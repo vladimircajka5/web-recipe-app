@@ -32,6 +32,8 @@ export class PublishedRecipes {
   readonly id = input.required<string>();
   readonly tab = input<string>();
 
+  protected readonly profileRequest = this.userService.loadProfile(this.id);
+
   protected readonly isOwner = computed<boolean>(() => this.currentUser()?.id === Number(this.id()));
   protected readonly showFavorites = computed<boolean>(() => this.isOwner() && this.tab() === 'favorites');
 

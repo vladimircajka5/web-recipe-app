@@ -2,17 +2,17 @@
   margin: 0;
   font-size: clamp(2rem, 5vw, 3.5rem);
   line-height: 1.1;
+  overflow-wrap: anywhere;
 }
 
-.back-link {
-  display: inline-block;
-  margin-bottom: 1.5rem;
+.profile-link {
   color: var(--color-accent);
   text-decoration: none;
-  font-weight: 600;
+  transition: color 160ms ease;
 }
 
-.back-link:hover {
+.profile-link:hover {
+  color: #963e4b;
   text-decoration: underline;
 }
 

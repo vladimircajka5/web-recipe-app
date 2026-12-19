@@ -1,15 +1,15 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
-import { Component, DestroyRef, inject, input, signal, computed } from '@angular/core';
+import { Component, DestroyRef, inject, input, signal, computed, type WritableSignal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormField, form, validate } from '@angular/forms/signals';
-import { finalize } from 'rxjs';
+import { finalize, type Observable } from 'rxjs';
 
 import { AuthService } from '../../auth/auth.service';
 import { CommentService } from '../comment.service';
 import { ReportRecipe } from '../../reports/report-recipe/report-recipe';
 import type { CommentDto, CommentSortDirection } from '../comment.model';
 import { environment } from '../../../env/environment';
-import { RecipeMediaEditor } from '../../recipes/recipe-media-editor/recipe-media-editor'; 
+import { RecipeMediaEditor } from '../../recipes/recipe-media-editor/recipe-media-editor';
 
 @Component({
   selector: 'app-recipe-comments',
@@ -107,23 +107,17 @@ export class RecipeComments {
       return;
     }
 
-    this.pending.set(true);
-    this.saveError.set(null);
-
-    this.commentService
-        .createComment(this.recipeId(), { text: this.model().text.trim() }, photoEditor.photoFiles())      
-        .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.pending.set(false)),
-      )
-      .subscribe({
-        next: () => {
-          this.commentForm().reset({ text: '' });
-          photoEditor.clearPhotos();
-          this.commentsRequest.reload();
-        },
-        error: () => this.saveError.set('Could not post your comment. Try again.'),
-      });
+    const data = { text: this.model().text.trim() };
+    this.runCommentWrite(
+      this.commentService.createComment(this.recipeId(), data, photoEditor.photoFiles()),
+      this.pending,
+      this.saveError,
+      'Could not post your comment. Try again.',
+      () => {
+        this.commentForm().reset({ text: '' });
+        photoEditor.clearPhotos();
+      },
+    );
   }
 
   protected setRepliesExpanded(commentId: number, expanded: boolean): void {
@@ -164,23 +158,17 @@ export class RecipeComments {
       return;
     }
 
-    this.replyError.set(null);
-    this.commentActionPending.set(true);
-
-    this.commentService
-      .createReply(this.recipeId(), parentId, { text: this.replyModel().text.trim() }, photos)
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.commentActionPending.set(false)),
-      )
-      .subscribe({
-        next: () => {
-          this.setRepliesExpanded(parentId, true);
-          this.cancelReply();
-          this.commentsRequest.reload();
-        },
-        error: () => this.replyError.set('Could not post your reply. Try again.'),
-      });
+    const data = { text: this.replyModel().text.trim() };
+    this.runCommentWrite(
+      this.commentService.createReply(this.recipeId(), parentId, data, photos),
+      this.commentActionPending,
+      this.replyError,
+      'Could not post your reply. Try again.',
+      () => {
+        this.setRepliesExpanded(parentId, true);
+        this.cancelReply();
+      },
+    );
   }
 
   protected startEdit(comment: CommentDto): void {
@@ -212,25 +200,17 @@ export class RecipeComments {
       (photoId) => !retainedPhotoUrls.has(this.commentPhotoUrl(photoId)),
     );
 
-    this.commentActionPending.set(true);
-    this.commentActionError.set(null);
-
-    this.commentService
-      .updateComment(this.recipeId(), comment.id, {
-        text: this.editModel().text.trim(),
-        removedPhotoIds,
-      })
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.commentActionPending.set(false)),
-      )
-      .subscribe({
-        next: () => {
-          this.editingCommentId.set(null);
-          this.commentsRequest.reload();
-        },
-        error: () => this.commentActionError.set('Could not save your changes. Try again.'),
-      });
+    const data = {
+      text: this.editModel().text.trim(),
+      removedPhotoIds,
+    };
+    this.runCommentWrite(
+      this.commentService.updateComment(this.recipeId(), comment.id, data),
+      this.commentActionPending,
+      this.commentActionError,
+      'Could not save your changes. Try again.',
+      () => this.editingCommentId.set(null),
+    );
   }
 
   protected openDeleteCommentDialog(commentId: number, dialog: HTMLDialogElement): void {
@@ -250,33 +230,49 @@ export class RecipeComments {
       return;
     }
 
-    this.commentActionPending.set(true);
-    this.deleteError.set(null);
+    this.runCommentWrite(
+      this.commentService.deleteComment(this.recipeId(), commentId),
+      this.commentActionPending,
+      this.deleteError,
+      'Could not delete the comment. Try again.',
+      () => {
+        if (this.editingCommentId() === commentId) {
+          this.editingCommentId.set(null);
+        }
 
-    this.commentService
-      .deleteComment(this.recipeId(), commentId)
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.commentActionPending.set(false)),
-      )
-      .subscribe({
-        next: () => {
-          if (this.editingCommentId() === commentId) {
-            this.editingCommentId.set(null);
-          }
-          
-          if (this.replyingToId() === commentId) {
-            this.cancelReply();
-          }
-          dialog.close();
-          this.commentsRequest.reload();
-        },
-        error: () => this.deleteError.set('Could not delete the comment. Try again.'),
-      });
+        if (this.replyingToId() === commentId) {
+          this.cancelReply();
+        }
+        dialog.close();
+      },
+    );
   }
 
   protected commentPhotoUrl(photoId: string): string {
     return `${environment.apiHost}/api/recipes/${this.recipeId()}/media/${photoId}`;
   }
+
+  private runCommentWrite(
+    request: Observable<unknown>,
+    pending: WritableSignal<boolean>,
+    error: WritableSignal<string | null>,
+    errorMessage: string,
+    onSuccess: () => void,
+  ): void {
+    pending.set(true);
+    error.set(null);
+
+    request
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => pending.set(false)),
+      )
+      .subscribe({
+        next: () => {
+          onSuccess();
+          this.commentsRequest.reload();
+        },
+        error: () => error.set(errorMessage),
+      });
+  }
 }
-  

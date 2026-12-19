@@ -1,7 +1,7 @@
 package com.cajkaisinovi.recipes.repository;
 
 import com.cajkaisinovi.recipes.domain.Comment;
-import com.cajkaisinovi.recipes.dto.ReportedCommentDetails;
+import com.cajkaisinovi.recipes.dto.report.ReportedCommentDetails;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;

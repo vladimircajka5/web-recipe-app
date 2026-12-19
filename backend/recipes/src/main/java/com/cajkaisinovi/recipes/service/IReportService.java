@@ -1,11 +1,11 @@
 package com.cajkaisinovi.recipes.service;
 
-import com.cajkaisinovi.recipes.domain.Report;
-import com.cajkaisinovi.recipes.domain.ReportStatus;
+import com.cajkaisinovi.recipes.domain.report.Report;
+import com.cajkaisinovi.recipes.domain.report.ReportStatus;
 import com.cajkaisinovi.recipes.domain.user.User;
-import com.cajkaisinovi.recipes.dto.AdminReportDetailDto;
-import com.cajkaisinovi.recipes.dto.AdminReportDto;
-import com.cajkaisinovi.recipes.dto.MyReportDto;
+import com.cajkaisinovi.recipes.dto.report.AdminReportDetailDto;
+import com.cajkaisinovi.recipes.dto.report.AdminReportDto;
+import com.cajkaisinovi.recipes.dto.report.MyReportDto;
 
 import java.util.Optional;
 import java.util.UUID;

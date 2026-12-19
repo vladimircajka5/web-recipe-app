@@ -1,7 +1,11 @@
 package com.cajkaisinovi.recipes.controller;
 
-import com.cajkaisinovi.recipes.domain.ReportStatus;
+import com.cajkaisinovi.recipes.domain.report.ReportStatus;
 import com.cajkaisinovi.recipes.dto.*;
+import com.cajkaisinovi.recipes.dto.report.AcceptReportDto;
+import com.cajkaisinovi.recipes.dto.report.AdminReportDetailDto;
+import com.cajkaisinovi.recipes.dto.report.AdminReportDto;
+import com.cajkaisinovi.recipes.dto.report.RejectReportDto;
 import com.cajkaisinovi.recipes.exception.ReportDecisionConflictException;
 import com.cajkaisinovi.recipes.service.IReportService;
 import jakarta.validation.Valid;

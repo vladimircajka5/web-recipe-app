@@ -2,7 +2,7 @@ package com.cajkaisinovi.recipes.service.impl;
 
 import com.cajkaisinovi.recipes.domain.Comment;
 import com.cajkaisinovi.recipes.domain.user.User;
-import com.cajkaisinovi.recipes.dto.CommentDto;
+import com.cajkaisinovi.recipes.dto.comment.CommentDto;
 import com.cajkaisinovi.recipes.repository.CommentRepository;
 import com.cajkaisinovi.recipes.repository.recipe.RecipeRepository;
 import com.cajkaisinovi.recipes.service.ICommentService;

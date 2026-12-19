@@ -1,6 +1,6 @@
-package com.cajkaisinovi.recipes.dto;
+package com.cajkaisinovi.recipes.dto.report;
 
-import com.cajkaisinovi.recipes.domain.Report;
+import com.cajkaisinovi.recipes.domain.report.Report;
 
 public final class MyReportDto extends ReportDto {
 

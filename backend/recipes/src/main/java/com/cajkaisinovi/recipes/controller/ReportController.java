@@ -1,11 +1,11 @@
 package com.cajkaisinovi.recipes.controller;
 
-import com.cajkaisinovi.recipes.domain.ReportStatus;
+import com.cajkaisinovi.recipes.domain.report.ReportStatus;
 import com.cajkaisinovi.recipes.domain.user.User;
-import com.cajkaisinovi.recipes.dto.CreateReportDto;
-import com.cajkaisinovi.recipes.dto.MyReportDto;
+import com.cajkaisinovi.recipes.dto.report.CreateReportDto;
+import com.cajkaisinovi.recipes.dto.report.MyReportDto;
 import com.cajkaisinovi.recipes.dto.PageResponseDto;
-import com.cajkaisinovi.recipes.dto.ReportDto;
+import com.cajkaisinovi.recipes.dto.report.ReportDto;
 import com.cajkaisinovi.recipes.exception.DuplicateReportException;
 import com.cajkaisinovi.recipes.service.IReportService;
 import jakarta.validation.Valid;

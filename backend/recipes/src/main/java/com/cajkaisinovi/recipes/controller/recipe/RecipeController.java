@@ -2,9 +2,9 @@ package com.cajkaisinovi.recipes.controller.recipe;
 
 import com.cajkaisinovi.recipes.domain.media.MediaFile;
 import com.cajkaisinovi.recipes.domain.user.User;
-import com.cajkaisinovi.recipes.dto.MyRecipeRatingDto;
+import com.cajkaisinovi.recipes.dto.rating.MyRecipeRatingDto;
 import com.cajkaisinovi.recipes.dto.PageResponseDto;
-import com.cajkaisinovi.recipes.dto.RateRecipeDto;
+import com.cajkaisinovi.recipes.dto.rating.RateRecipeDto;
 import com.cajkaisinovi.recipes.dto.recipe.RecipeCardDto;
 import com.cajkaisinovi.recipes.dto.recipe.RecipeDetailDto;
 import com.cajkaisinovi.recipes.dto.recipe.SaveRecipeDto;

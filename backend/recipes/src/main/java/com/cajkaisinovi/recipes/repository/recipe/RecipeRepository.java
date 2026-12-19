@@ -1,7 +1,7 @@
 package com.cajkaisinovi.recipes.repository.recipe;
 
 import com.cajkaisinovi.recipes.domain.recipe.Recipe;
-import com.cajkaisinovi.recipes.dto.ReportedRecipeDetails;
+import com.cajkaisinovi.recipes.dto.report.ReportedRecipeDetails;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

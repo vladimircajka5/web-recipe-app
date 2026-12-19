@@ -7,6 +7,8 @@ import com.cajkaisinovi.recipes.domain.recipe.RecipeIngredient;
 import com.cajkaisinovi.recipes.domain.recipe.RecipeStep;
 import com.cajkaisinovi.recipes.domain.user.User;
 import com.cajkaisinovi.recipes.dto.*;
+import com.cajkaisinovi.recipes.dto.rating.MyRecipeRatingDto;
+import com.cajkaisinovi.recipes.dto.rating.RatingSummaryDto;
 import com.cajkaisinovi.recipes.dto.recipe.*;
 import com.cajkaisinovi.recipes.repository.*;
 import com.cajkaisinovi.recipes.repository.recipe.RecipeIngredientRepository;

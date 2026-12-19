@@ -2,11 +2,12 @@ package com.cajkaisinovi.recipes.service.impl;
 
 import com.cajkaisinovi.recipes.domain.NotificationType;
 import com.cajkaisinovi.recipes.domain.recipe.Recipe;
-import com.cajkaisinovi.recipes.domain.Report;
-import com.cajkaisinovi.recipes.domain.ReportStatus;
-import com.cajkaisinovi.recipes.domain.ReportTargetType;
+import com.cajkaisinovi.recipes.domain.report.Report;
+import com.cajkaisinovi.recipes.domain.report.ReportStatus;
+import com.cajkaisinovi.recipes.domain.report.ReportTargetType;
 import com.cajkaisinovi.recipes.domain.user.User;
 import com.cajkaisinovi.recipes.dto.*;
+import com.cajkaisinovi.recipes.dto.report.*;
 import com.cajkaisinovi.recipes.exception.DuplicateReportException;
 import com.cajkaisinovi.recipes.exception.ReportDecisionConflictException;
 import com.cajkaisinovi.recipes.repository.CommentRepository;

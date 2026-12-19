@@ -1,7 +1,7 @@
 package com.cajkaisinovi.recipes.repository;
 
 import com.cajkaisinovi.recipes.domain.Rating;
-import com.cajkaisinovi.recipes.dto.RatingSummaryDto;
+import com.cajkaisinovi.recipes.dto.rating.RatingSummaryDto;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;

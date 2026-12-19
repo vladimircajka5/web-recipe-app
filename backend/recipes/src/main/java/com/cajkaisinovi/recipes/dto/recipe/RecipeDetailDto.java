@@ -1,7 +1,7 @@
 package com.cajkaisinovi.recipes.dto.recipe;
 
 import com.cajkaisinovi.recipes.domain.recipe.Recipe;
-import com.cajkaisinovi.recipes.dto.RatingSummaryDto;
+import com.cajkaisinovi.recipes.dto.rating.RatingSummaryDto;
 
 import java.util.List;
 

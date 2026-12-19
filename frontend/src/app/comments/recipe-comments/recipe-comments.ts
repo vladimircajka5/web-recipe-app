@@ -10,23 +10,22 @@ import { ReportRecipe } from '../../reports/report-recipe/report-recipe';
 import type { CommentDto, CommentSortDirection } from '../comment.model';
 import { environment } from '../../../env/environment';
 import { RecipeMediaEditor } from '../../recipes/recipe-media-editor/recipe-media-editor';
+import { CommentComposer, type CommentDraft } from '../comment-composer/comment-composer';
 
 type CommentWriteAction = 'post' | 'reply' | 'edit' | 'delete';
 
 @Component({
   selector: 'app-recipe-comments',
-  imports: [DatePipe, NgTemplateOutlet, FormField, ReportRecipe, RecipeMediaEditor],
+  imports: [DatePipe, NgTemplateOutlet, FormField, ReportRecipe, RecipeMediaEditor, CommentComposer],
   templateUrl: './recipe-comments.html',
-  styleUrl: './recipe-comments.css',
+  styleUrls: ['../comment-form.css', './recipe-comments.css'],
 })
 export class RecipeComments {
   readonly recipeId = input.required<number>();
 
   private readonly commentService = inject(CommentService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly model = signal({ text: '' });
   private readonly editModel = signal({ text: '' });
-  private readonly replyModel = signal({ text: '' });
 
   protected readonly currentUser = inject(AuthService).currentUser;
   protected readonly sortDirection = signal<CommentSortDirection>('DESC');
@@ -61,12 +60,6 @@ export class RecipeComments {
     }
   }
 
-  protected readonly commentForm = form(this.model, (path) => {
-    validate(path.text, ({ value }) =>
-      value().trim() ? null : { kind: 'blank', message: 'Enter a comment.' },
-    );
-  });
-
   protected readonly editingCommentId = signal<number | null>(null);
   protected readonly editPhotoUrls = signal<string[]>([]);
   protected readonly commentActionError = signal<string | null>(null);
@@ -81,11 +74,6 @@ export class RecipeComments {
   protected readonly collapsedReplyIds = signal<ReadonlySet<number>>(new Set());
   protected readonly replyError = signal<string | null>(null);
 
-  protected readonly replyForm = form(this.replyModel, (path) => {
-    validate(path.text, ({ value }) =>
-      value().trim() ? null : { kind: 'blank', message: 'Enter a reply.' },
-    );
-  });
   protected readonly pendingAction = signal<CommentWriteAction | null>(null);
   protected readonly writePending = computed(() => this.pendingAction() !== null);
   protected readonly saveError = signal<string | null>(null);
@@ -97,27 +85,17 @@ export class RecipeComments {
     dialog.showModal();
   }
 
-  protected submit(event: Event, photoEditor: RecipeMediaEditor): void {
-    event.preventDefault();
-
-    if (
-      !this.commentForm().valid() ||
-      this.writePending() ||
-      this.commentsRequest.isLoading()
-    ) {
+  protected postComment({ text, photos }: CommentDraft, composer: CommentComposer): void {
+    if (this.writePending() || this.commentsRequest.isLoading()) {
       return;
     }
 
-    const data = { text: this.model().text.trim() };
     this.runCommentWrite(
-      this.commentService.createComment(this.recipeId(), data, photoEditor.photoFiles()),
+      this.commentService.createComment(this.recipeId(), { text }, photos),
       'post',
       this.saveError,
       'Could not post your comment. Try again.',
-      () => {
-        this.commentForm().reset({ text: '' });
-        photoEditor.clearPhotos();
-      },
+      () => composer.reset(),
     );
   }
 
@@ -134,7 +112,6 @@ export class RecipeComments {
   }
 
   protected startReply(commentId: number): void {
-    this.replyForm().reset({ text: '' });
     this.replyError.set(null);
     this.replyingToId.set(commentId);
   }
@@ -144,23 +121,18 @@ export class RecipeComments {
     this.replyError.set(null);
   }
 
-  protected submitReply(event: Event, photos: File[]): void {
-    event.preventDefault();
-
-    const parentId = this.replyingToId();
+  protected postReply(parentId: number, { text, photos }: CommentDraft): void {
     if (
-      parentId === null ||
+      this.replyingToId() !== parentId ||
       !this.currentUser() ||
-      !this.replyForm().valid() ||
       this.writePending() ||
       this.commentsRequest.isLoading()
     ) {
       return;
     }
 
-    const data = { text: this.replyModel().text.trim() };
     this.runCommentWrite(
-      this.commentService.createReply(this.recipeId(), parentId, data, photos),
+      this.commentService.createReply(this.recipeId(), parentId, { text }, photos),
       'reply',
       this.replyError,
       'Could not post your reply. Try again.',

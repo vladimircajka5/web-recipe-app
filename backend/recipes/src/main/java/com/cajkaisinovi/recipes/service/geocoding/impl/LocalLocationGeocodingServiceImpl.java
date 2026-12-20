@@ -12,12 +12,32 @@ import java.util.Map;
 
 @Service
 @ConditionalOnProperty(
-        name = "app.geocoding.provider",
+        prefix = "app.geocoding",
+        name = "provider",
         havingValue = "local",
         matchIfMissing = true
 )
 public class LocalLocationGeocodingServiceImpl
         implements ILocationGeocodingService {
+
+    private static final GeocodingResult BELGRADE = GeocodingResult.resolved(
+            new BigDecimal("44.7866"),
+            new BigDecimal("20.4489"),
+            "Beograd, Srbija"
+    );
+
+    private static final GeocodingResult NOVI_SAD = GeocodingResult.resolved(
+            new BigDecimal("45.2671"),
+            new BigDecimal("19.8335"),
+            "Novi Sad, Srbija"
+    );
+
+    private static final Map<String, GeocodingResult> LOCATIONS = Map.of(
+            normalize("Beograd, Srbija"), BELGRADE,
+            normalize("Belgrade, Serbia"), BELGRADE,
+            normalize("Novi Sad, Srbija"), NOVI_SAD,
+            normalize("Novi Sad, Serbia"), NOVI_SAD
+    );
 
     private static final Map<String, GeocodingResult> TEST_LOCATIONS =
             Map.of(
@@ -38,24 +58,20 @@ public class LocalLocationGeocodingServiceImpl
 
     @Override
     public GeocodingResult geocode(String query) {
-        String normalized = normalize(query);
-
-        if ("ambiguous test place".equals(normalized)) {
-            return GeocodingResult.ambiguous();
+        if (query == null || query.isBlank()) {
+            throw new IllegalArgumentException("Location query is required");
         }
 
-        return TEST_LOCATIONS.getOrDefault(
+        String normalized = normalize(query);
+
+        return LOCATIONS.getOrDefault(
                 normalized,
-                GeocodingResult.notFound()
+                TEST_LOCATIONS.getOrDefault(normalized, GeocodingResult.notFound())
         );
     }
 
-    private String normalize(String query) {
-        if (query == null) {
-            return "";
-        }
-
-        return query.strip()
+    private static String normalize(String query) {
+        return query.trim()
                 .replaceAll("\\s+", " ")
                 .toLowerCase(Locale.ROOT);
     }

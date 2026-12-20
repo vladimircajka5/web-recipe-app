@@ -5,10 +5,7 @@ import com.cajkaisinovi.recipes.dto.report.ReportedRecipeDetails;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
-import org.springframework.data.jpa.repository.Modifying;
-import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
@@ -125,4 +122,29 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
         WHERE r.id IN (:ids)
         """, nativeQuery = true)
     List<ReportedRecipeDetails> findReportDetailsByIds(@Param("ids") List<Long> ids);
+
+
+    @EntityGraph(attributePaths = {"author", "dishType"})
+    @Query("""
+        SELECT recipe
+        FROM Recipe recipe
+        WHERE recipe.authorRegionLatitude IS NOT NULL
+          AND recipe.authorRegionLongitude IS NOT NULL
+          AND recipe.authorRegionLatitude BETWEEN -90 AND 90
+          AND recipe.authorRegionLongitude BETWEEN -180 AND 180
+        ORDER BY recipe.id
+        """)
+    List<Recipe> findWithValidAuthorRegionCoordinates();
+
+    @EntityGraph(attributePaths = {"author", "dishType"})
+    @Query("""
+        SELECT recipe
+        FROM Recipe recipe
+        WHERE recipe.originLatitude IS NOT NULL
+          AND recipe.originLongitude IS NOT NULL
+          AND recipe.originLatitude BETWEEN -90 AND 90
+          AND recipe.originLongitude BETWEEN -180 AND 180
+        ORDER BY recipe.id
+        """)
+    List<Recipe> findWithValidOriginCoordinates();
 }

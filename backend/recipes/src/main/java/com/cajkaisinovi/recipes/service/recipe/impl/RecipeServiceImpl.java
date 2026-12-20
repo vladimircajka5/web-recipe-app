@@ -7,6 +7,8 @@ import com.cajkaisinovi.recipes.domain.recipe.RecipeIngredient;
 import com.cajkaisinovi.recipes.domain.recipe.RecipeStep;
 import com.cajkaisinovi.recipes.domain.user.User;
 import com.cajkaisinovi.recipes.dto.*;
+import com.cajkaisinovi.recipes.dto.map.RecipeMapLocationDto;
+import com.cajkaisinovi.recipes.dto.map.RecipeMapMode;
 import com.cajkaisinovi.recipes.dto.rating.MyRecipeRatingDto;
 import com.cajkaisinovi.recipes.dto.rating.RatingSummaryDto;
 import com.cajkaisinovi.recipes.dto.recipe.*;
@@ -525,4 +527,47 @@ public class RecipeServiceImpl implements IRecipeService {
 
         return new RecipeDetailDto(recipe, summary, allergens, ingredientDtos, stepDtos);
     }
+
+
+    // ===== Recipe Map =====
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<RecipeMapLocationDto> getMapLocations(RecipeMapMode mode) {
+        List<Recipe> recipes = switch (mode) {
+            case AUTHOR_REGION -> recipeRepository.findWithValidAuthorRegionCoordinates();
+            case RECIPE_ORIGIN -> recipeRepository.findWithValidOriginCoordinates();
+        };
+
+        List<RecipeMapLocationDto> result = new ArrayList<>();
+
+        for (Recipe recipe : recipes) {
+            BigDecimal latitude = mode == RecipeMapMode.AUTHOR_REGION
+                    ? recipe.getAuthorRegionLatitude()
+                    : recipe.getOriginLatitude();
+
+            BigDecimal longitude = mode == RecipeMapMode.AUTHOR_REGION
+                    ? recipe.getAuthorRegionLongitude()
+                    : recipe.getOriginLongitude();
+
+            RatingSummaryDto rating = ratingRepository.findSummaryByRecipeId(recipe.getId());
+
+            result.add(new RecipeMapLocationDto(
+                    recipe.getId(),
+                    latitude,
+                    longitude,
+                    recipe.getMainPhotoUrl(),
+                    recipe.getName(),
+                    recipe.getAuthor().getUsername(),
+                    recipe.getDishType().getName(),
+                    recipe.getOrigin(),
+                    recipe.getOriginCountry(),
+                    recipe.getOriginRegion(),
+                    recipe.getOriginCity(),
+                    rating.averageRating()
+            ));
+        }
+        return result;
+    }
+
 }

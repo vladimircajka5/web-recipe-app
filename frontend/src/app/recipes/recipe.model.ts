@@ -6,6 +6,8 @@ export type PreparationType =
   'BOILING' | 'BAKING' | 'FRYING' | 'STEWING' |
   'GRILLING' | 'BREADING' | 'STEAMING' | 'NO_HEAT' | 'OTHER';
 
+export type RecipeMapMode = 'AUTHOR_REGION' | 'RECIPE_ORIGIN';
+
 export interface RecipeFeedQuery {
   feed: RecipeFeed;
   page: number;
@@ -138,4 +140,19 @@ export interface RecipeMediaFiles {
   mainPhoto: File | null;
   additionalPhotos: File[];
   video: File | null;
+}
+
+export interface RecipeMapLocationDto {
+  recipeId: number;
+  latitude: number;
+  longitude: number;
+  photoUrl: string | null;
+  name: string;
+  author: string;
+  dishType: string;
+  origin: string | null;
+  originCountry: string | null;
+  originRegion: string | null;
+  originCity: string | null;
+  averageRating: number | null;
 }

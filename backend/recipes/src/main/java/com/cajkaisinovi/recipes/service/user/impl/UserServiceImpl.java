@@ -75,6 +75,8 @@ public class UserServiceImpl implements IUserService {
 
         user.setProfilePictureUrl(dto.getProfilePictureUrl());
         user.setRegion(dto.getRegion());
+        user.setRegionLatitude(dto.getRegionLatitude());
+        user.setRegionLongitude(dto.getRegionLongitude());
         user.setBiography(dto.getBiography());
 
         User saved = this.userRepository.save(user);

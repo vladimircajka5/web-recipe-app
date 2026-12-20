@@ -2,6 +2,8 @@ package com.cajkaisinovi.recipes.controller.recipe;
 
 import com.cajkaisinovi.recipes.domain.media.MediaFile;
 import com.cajkaisinovi.recipes.domain.user.User;
+import com.cajkaisinovi.recipes.dto.map.RecipeMapLocationDto;
+import com.cajkaisinovi.recipes.dto.map.RecipeMapMode;
 import com.cajkaisinovi.recipes.dto.rating.MyRecipeRatingDto;
 import com.cajkaisinovi.recipes.dto.PageResponseDto;
 import com.cajkaisinovi.recipes.dto.rating.RateRecipeDto;
@@ -210,4 +212,15 @@ public class RecipeController {
         // NO_CONTENT or NOT_FOUND
         return new ResponseEntity<>(saved ? HttpStatus.NO_CONTENT : HttpStatus.NOT_FOUND);
     }
+
+
+    // ===== Recipe Map =====
+
+    @GetMapping(value = "/map", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<List<RecipeMapLocationDto>> getMapLocations(
+            @RequestParam("mode") RecipeMapMode mode) {
+
+        return ResponseEntity.ok(recipeService.getMapLocations(mode));
+    }
+
 }

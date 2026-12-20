@@ -1,5 +1,7 @@
 package com.cajkaisinovi.recipes.service.recipe;
 
+import com.cajkaisinovi.recipes.dto.map.RecipeMapLocationDto;
+import com.cajkaisinovi.recipes.dto.map.RecipeMapMode;
 import com.cajkaisinovi.recipes.dto.rating.MyRecipeRatingDto;
 import com.cajkaisinovi.recipes.dto.PageResponseDto;
 import com.cajkaisinovi.recipes.dto.recipe.RecipeCardDto;
@@ -53,4 +55,7 @@ public interface IRecipeService {
     boolean rateRecipe(Long recipeId, Long userId, BigDecimal value);
 
     Optional<MyRecipeRatingDto> findMyRating(Long recipeId, Long userId);
+
+    // ===== Map =====
+    List<RecipeMapLocationDto> getMapLocations(RecipeMapMode mode);
 }

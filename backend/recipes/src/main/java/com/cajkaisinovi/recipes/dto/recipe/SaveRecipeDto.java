@@ -1,12 +1,9 @@
 package com.cajkaisinovi.recipes.dto.recipe;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.*;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -53,6 +50,30 @@ public class SaveRecipeDto {
 
     @Size(max = 255)
     private String origin;
+
+    @Size(max = 255)
+    private String originCountry;
+
+    @Size(max = 255)
+    private String originRegion;
+
+    @Size(max = 255)
+    private String originCity;
+
+    @DecimalMin("-90.000000")
+    @DecimalMax("90.000000")
+    @Digits(integer = 3, fraction = 6)
+    private BigDecimal originLatitude;
+
+    @DecimalMin("-180.000000")
+    @DecimalMax("180.000000")
+    @Digits(integer = 3, fraction = 6)
+    private BigDecimal originLongitude;
+
+    @AssertTrue(message = "Origin latitude and longitude must be provided together.")
+    public boolean isOriginCoordinatePairValid() {
+        return (originLatitude == null) == (originLongitude == null);
+    }
 
     @Size(max = 2000)
     private String originStory;
@@ -109,6 +130,16 @@ public class SaveRecipeDto {
     public String getOrigin() {
         return origin;
     }
+
+    public String getOriginCountry() { return originCountry; }
+
+    public String getOriginRegion() { return originRegion; }
+
+    public String getOriginCity() { return originCity; }
+
+    public BigDecimal getOriginLatitude() { return originLatitude; }
+
+    public BigDecimal getOriginLongitude() { return originLongitude; }
 
     public String getOriginStory() {
         return originStory;
@@ -168,6 +199,16 @@ public class SaveRecipeDto {
     public void setOrigin(String origin) {
         this.origin = origin;
     }
+
+    public void setOriginCountry(String originCountry) { this.originCountry = originCountry; }
+
+    public void setOriginRegion(String originRegion) { this.originRegion = originRegion; }
+
+    public void setOriginCity(String originCity) { this.originCity = originCity; }
+
+    public void setOriginLatitude(BigDecimal originLatitude) { this.originLatitude = originLatitude; }
+
+    public void setOriginLongitude(BigDecimal originLongitude) { this.originLongitude = originLongitude; }
 
     public void setOriginStory(String originStory) {
         this.originStory = originStory;

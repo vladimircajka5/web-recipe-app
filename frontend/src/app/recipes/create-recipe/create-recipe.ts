@@ -472,7 +472,7 @@ export class CreateRecipe implements OnInit {
       },
 
       error: (error: HttpErrorResponse) => {
-        if (error.status === 400) {
+        if (error.status === 400 || error.status === 422) {
           this.saveError.set(getHttpErrorMessage(error, 'Invalid recipe data.'));
         } else if (error.status === 403) {
           this.saveError.set('You cannot edit this recipe.');
@@ -480,6 +480,13 @@ export class CreateRecipe implements OnInit {
           this.saveError.set('Recipe or referenced entity not found.');
         } else if (error.status === 413) {
           this.saveError.set('The uploaded files are too large.');
+        } else if (error.status === 503) {
+          this.saveError.set(
+            getHttpErrorMessage(
+              error,
+              'The location service is unavailable. The recipe was not saved. Try again later.'
+            )
+          );
         } else {
           this.saveError.set('Could not save recipe.');
         }

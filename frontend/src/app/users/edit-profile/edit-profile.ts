@@ -6,6 +6,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../auth/auth.service';
 import { UserService } from '../user.service';
 import type { UpdateUserProfileData } from '../user.model';
+import { getHttpErrorMessage } from '../../shared/http-error-message';
 
 interface ProfileFormData {
   profilePictureUrl: string;
@@ -109,6 +110,20 @@ export class EditProfile {
           this.saveError.set('Invalid profile data. Please check your entries.');
         } else if (error.status === 404) {
           this.saveError.set('User not found.');
+        } else if (error.status === 422) {
+          this.saveError.set(
+            getHttpErrorMessage(
+              error,
+              'The region could not be resolved or is ambiguous. Enter a more specific region.'
+            )
+          );
+        } else if (error.status === 503) {
+          this.saveError.set(
+            getHttpErrorMessage(
+              error,
+              'The location service is unavailable. Your profile was not updated. Try again later.'
+            )
+          );
         } else {
           this.saveError.set('Could not save profile changes.');
         }

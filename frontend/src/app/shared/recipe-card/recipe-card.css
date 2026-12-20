@@ -1,3 +1,16 @@
+:host {
+  display: block;
+  position: relative;
+  height: 100%;
+}
+
+.card-favorite {
+  position: absolute;
+  top: 0.65rem;
+  right: 0.65rem;
+  z-index: 1;
+}
+
 .recipe-card {
   box-sizing: border-box;
   height: 100%;

@@ -6,6 +6,10 @@
   text-decoration: none;
 }
 
+.back-link:hover {
+  text-decoration: underline;
+}
+
 .recipe-detail {
   box-sizing: border-box;
   max-width: 48rem;
@@ -32,8 +36,21 @@
   overflow-wrap: anywhere;
 }
 
+.author-link {
+  color: var(--color-accent);
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 160ms ease;
+}
+
+.author-link:hover {
+  color: #963e4b;
+  text-decoration: underline;
+}
+
 .owner-actions {
   display: flex;
+  align-items: center;
   gap: 0.5rem;
 }
 
@@ -49,6 +66,36 @@
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
+}
+
+.owner-actions .owner-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  gap: 0.45rem;
+  height: 2.5rem;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.owner-actions .owner-button svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.owner-actions .owner-button:hover:not(:disabled) {
+  background: var(--color-accent);
+  color: white;
+}
+
+.owner-actions .delete-icon-button {
+  width: 2.5rem;
+  padding: 0;
 }
 
 .delete-button {

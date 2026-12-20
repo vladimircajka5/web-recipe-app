@@ -1,0 +1,163 @@
+:host {
+  display: inline-flex;
+}
+
+.favorite-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-accent);
+  cursor: pointer;
+  transition: transform 160ms ease, background 200ms ease, color 180ms ease;
+}
+
+.favorite-button:hover:enabled {
+  transform: scale(1.07);
+  background: #f9e9ec;
+}
+
+.favorite-button svg {
+  position: relative;
+  z-index: 1;
+  width: 1.35rem;
+  height: 1.35rem;
+  fill: transparent;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+  transition: fill 180ms ease;
+}
+
+.favorite-button.active {
+  color: #e63946;
+}
+
+.favorite-button.active svg {
+  fill: currentColor;
+}
+
+.favorite-button.animated svg {
+  animation: heart-pop 600ms ease-out;
+}
+
+.favorite-button.animated::before {
+  position: absolute;
+  inset: 0;
+  border: 2px solid #e63946;
+  border-radius: 50%;
+  content: '';
+  pointer-events: none;
+  animation: heart-ring 550ms ease-out forwards;
+}
+
+.favorite-button.animated::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  content: '';
+  pointer-events: none;
+  box-shadow:
+    0 -19px #e63946,
+    14px -14px #ff8393,
+    19px 0 #e63946,
+    14px 14px #ffa5b1,
+    0 19px #e63946,
+    -14px 14px #ff8393,
+    -19px 0 #e63946,
+    -14px -14px #ffa5b1;
+  animation: heart-burst 600ms ease-out forwards;
+}
+
+.favorite-button:disabled {
+  cursor: wait;
+}
+
+.favorite-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Favorite animations */
+
+@keyframes heart-pop {
+  0% {
+    transform: scale(0.65);
+  }
+
+  25% {
+    transform: scale(1.55) rotate(-12deg);
+  }
+
+  45% {
+    transform: scale(0.88) rotate(9deg);
+  }
+
+  65% {
+    transform: scale(1.15) rotate(-4deg);
+  }
+
+  85% {
+    transform: scale(0.96);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes heart-ring {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.75);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+
+@keyframes heart-burst {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.35) rotate(-15deg);
+  }
+
+  25% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.75) rotate(20deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .favorite-button,
+  .favorite-button svg {
+    transition: none;
+  }
+
+  .favorite-button:hover:enabled {
+    transform: none;
+  }
+
+  .favorite-button.animated svg {
+    animation: none;
+  }
+
+  .favorite-button.animated::before,
+  .favorite-button.animated::after {
+    display: none;
+  }
+}

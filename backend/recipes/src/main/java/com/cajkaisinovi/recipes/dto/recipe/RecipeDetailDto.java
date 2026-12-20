@@ -3,6 +3,7 @@ package com.cajkaisinovi.recipes.dto.recipe;
 import com.cajkaisinovi.recipes.domain.recipe.Recipe;
 import com.cajkaisinovi.recipes.dto.rating.RatingSummaryDto;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 // Complete recipe information displayed on the recipe details page
@@ -12,6 +13,11 @@ public final class RecipeDetailDto extends RecipeCardDto {
 
     private final String description;
     private final String origin;
+    private final String originCountry;
+    private final String originRegion;
+    private final String originCity;
+    private final BigDecimal originLatitude;
+    private final BigDecimal originLongitude;
     private final String originStory;
     private final long ratingCount;
 
@@ -36,6 +42,11 @@ public final class RecipeDetailDto extends RecipeCardDto {
 
         this.description = recipe.getDescription();
         this.origin = recipe.getOrigin();
+        this.originCountry = recipe.getOriginCountry();
+        this.originRegion = recipe.getOriginRegion();
+        this.originCity = recipe.getOriginCity();
+        this.originLatitude = recipe.getOriginLatitude();
+        this.originLongitude = recipe.getOriginLongitude();
         this.originStory = recipe.getOriginStory();
         this.ratingCount = ratingSummary.ratingCount();
 
@@ -57,6 +68,16 @@ public final class RecipeDetailDto extends RecipeCardDto {
     public String getOrigin() {
         return origin;
     }
+
+    public String getOriginCountry() { return originCountry; }
+
+    public String getOriginRegion() { return originRegion; }
+
+    public String getOriginCity() { return originCity; }
+
+    public BigDecimal getOriginLatitude() { return originLatitude; }
+
+    public BigDecimal getOriginLongitude() { return originLongitude; }
 
     public String getOriginStory() {
         return originStory;

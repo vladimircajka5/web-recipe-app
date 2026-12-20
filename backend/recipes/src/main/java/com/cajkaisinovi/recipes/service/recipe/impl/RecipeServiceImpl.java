@@ -214,7 +214,7 @@ public class RecipeServiceImpl implements IRecipeService {
         recipe.setCreationDate(LocalDateTime.now());
         recipe.setAuthorRegionLatitude(author.getRegionLatitude());
         recipe.setAuthorRegionLongitude(author.getRegionLongitude());
-        
+
         // CREATED
         return saveRecipe(recipe, dto, mainPhoto, additionalPhotos, video, stepPhotos);
     }
@@ -310,6 +310,11 @@ public class RecipeServiceImpl implements IRecipeService {
         recipe.setServings(dto.getServings());
         recipe.setPreparationTime(dto.getPreparationTime());
         recipe.setOrigin(dto.getOrigin());
+        recipe.setOriginCountry(dto.getOriginCountry());
+        recipe.setOriginRegion(dto.getOriginRegion());
+        recipe.setOriginCity(dto.getOriginCity());
+        recipe.setOriginLatitude(dto.getOriginLatitude());
+        recipe.setOriginLongitude(dto.getOriginLongitude());
         recipe.setOriginStory(dto.getOriginStory());
     }
 

@@ -12,6 +12,8 @@ import type {
   CreateRecipeData,
   RecipeTypeOption,
   RecipeMediaFiles,
+  RecipeMapLocationDto,
+  RecipeMapMode
 } from './recipe.model';
 
 import type { PageResponse } from '../shared/page-response';
@@ -178,5 +180,13 @@ export class RecipeService {
     }
 
     return body;
+  }
+
+  // ===== Recipe map =====
+  loadMapLocations(mode: Signal<RecipeMapMode>) {
+    return httpResource<RecipeMapLocationDto[]>(() => ({
+      url: `${this.apiUrl}/map`,
+      params: { mode: mode() },
+    }));
   }
 }

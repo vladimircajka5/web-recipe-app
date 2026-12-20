@@ -88,6 +88,9 @@ public class SaveRecipeDto {
     @Size(max = 2048)
     private String retainedVideoUrl;
 
+    private boolean originProvided;
+
+    private boolean structuredOriginProvided;
 
     // ===== Getters =====
 
@@ -197,14 +200,24 @@ public class SaveRecipeDto {
     }
 
     public void setOrigin(String origin) {
+        this.originProvided = true;
         this.origin = origin;
     }
 
-    public void setOriginCountry(String originCountry) { this.originCountry = originCountry; }
+    public void setOriginCountry(String originCountry) {
+        this.structuredOriginProvided = true;
+        this.originCountry = originCountry;
+    }
 
-    public void setOriginRegion(String originRegion) { this.originRegion = originRegion; }
+    public void setOriginRegion(String originRegion) {
+        this.structuredOriginProvided = true;
+        this.originRegion = originRegion;
+    }
 
-    public void setOriginCity(String originCity) { this.originCity = originCity; }
+    public void setOriginCity(String originCity) {
+        this.structuredOriginProvided = true;
+        this.originCity = originCity;
+    }
 
     public void setOriginLatitude(BigDecimal originLatitude) { this.originLatitude = originLatitude; }
 
@@ -224,5 +237,14 @@ public class SaveRecipeDto {
 
     public void setRetainedVideoUrl(String retainedVideoUrl) {
         this.retainedVideoUrl = retainedVideoUrl;
+    }
+
+
+    public boolean hasOrigin() {
+        return originProvided;
+    }
+
+    public boolean hasStructuredOrigin() {
+        return structuredOriginProvided;
     }
 }

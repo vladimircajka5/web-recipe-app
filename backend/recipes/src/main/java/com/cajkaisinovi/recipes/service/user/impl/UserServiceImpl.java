@@ -6,9 +6,12 @@ import com.cajkaisinovi.recipes.dto.PageResponseDto;
 import com.cajkaisinovi.recipes.dto.user.AdminUserDto;
 import com.cajkaisinovi.recipes.dto.user.UpdateUserProfileDto;
 import com.cajkaisinovi.recipes.dto.user.UserDto;
+import com.cajkaisinovi.recipes.exception.GeocodingProviderException;
 import com.cajkaisinovi.recipes.repository.recipe.RecipeRepository;
 import com.cajkaisinovi.recipes.repository.user.RoleRepository;
 import com.cajkaisinovi.recipes.repository.user.UserRepository;
+import com.cajkaisinovi.recipes.service.geocoding.GeocodingResult;
+import com.cajkaisinovi.recipes.service.geocoding.ILocationGeocodingService;
 import com.cajkaisinovi.recipes.service.user.IUserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -24,6 +27,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 // Manages user profiles and administrator roles
 @Service
@@ -45,6 +49,9 @@ public class UserServiceImpl implements IUserService {
 
     @Autowired
     private RoleRepository roleRepository;
+
+    @Autowired
+    private ILocationGeocodingService locationGeocodingService;
 
 
     // ===== User profiles =====
@@ -73,10 +80,14 @@ public class UserServiceImpl implements IUserService {
             return null;
         }
 
+        String newRegion = dto.getRegion().strip().replaceAll("\\s+", " ");
+        boolean regionChanged = !normalizeRegion(user.getRegion()).equals(normalizeRegion(newRegion));
+        if (regionChanged) {
+            updateRegionCoordinates(user, newRegion);
+        }
+
         user.setProfilePictureUrl(dto.getProfilePictureUrl());
-        user.setRegion(dto.getRegion());
-        user.setRegionLatitude(dto.getRegionLatitude());
-        user.setRegionLongitude(dto.getRegionLongitude());
+        user.setRegion(newRegion);
         user.setBiography(dto.getBiography());
 
         User saved = this.userRepository.save(user);
@@ -90,6 +101,46 @@ public class UserServiceImpl implements IUserService {
         if (currentUserId == null || !currentUserId.equals(userId)) {
             throw new AccessDeniedException("You do not own this profile.");
         }
+    }
+
+    // helper methods for user region
+    private void updateRegionCoordinates(User user, String region) {
+        GeocodingResult result;
+
+        try {
+            result = this.locationGeocodingService.geocode(region);
+        } catch (GeocodingProviderException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "The location provider is unavailable. The profile was not updated.",
+                    exception
+            );
+        }
+
+        switch (result.status()) {
+            case RESOLVED -> {
+                user.setRegionLatitude(result.latitude());
+                user.setRegionLongitude(result.longitude());
+            }
+            case NOT_FOUND -> throw new ResponseStatusException(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "The region could not be resolved. Check the name and try again."
+            );
+            case AMBIGUOUS -> throw new ResponseStatusException(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "The region is ambiguous. Enter a more specific location."
+            );
+        }
+    }
+
+    private String normalizeRegion(String region) {
+        if (region == null) {
+            return "";
+        }
+
+        return region.strip()
+                .replaceAll("\\s+", " ")
+                .toLowerCase(Locale.ROOT);
     }
 
 

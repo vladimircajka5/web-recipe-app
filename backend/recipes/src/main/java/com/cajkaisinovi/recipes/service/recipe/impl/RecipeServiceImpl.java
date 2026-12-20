@@ -28,6 +28,14 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import com.cajkaisinovi.recipes.exception.GeocodingProviderException;
+import com.cajkaisinovi.recipes.service.geocoding.GeocodingResult;
+import com.cajkaisinovi.recipes.service.geocoding.ILocationGeocodingService;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.Locale;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -79,6 +87,9 @@ public class RecipeServiceImpl implements IRecipeService {
 
     @Autowired
     private IRecipeMediaService recipeMediaService;
+
+    @Autowired
+    private ILocationGeocodingService locationGeocodingService;
 
 
     // ===== Recipe retrieval =====
@@ -270,6 +281,8 @@ public class RecipeServiceImpl implements IRecipeService {
             MultipartFile video,
             List<MultipartFile> stepPhotos) {
         applyRecipeData(recipe, dto);
+        applyOriginLocation(recipe, dto);
+        applyRecipeData(recipe, dto);
 
         Recipe saved = recipeRepository.saveAndFlush(recipe);
 
@@ -311,15 +324,89 @@ public class RecipeServiceImpl implements IRecipeService {
         recipe.setDietaryType(dietaryType);
         recipe.setServings(dto.getServings());
         recipe.setPreparationTime(dto.getPreparationTime());
-        recipe.setOrigin(dto.getOrigin());
-        recipe.setOriginCountry(dto.getOriginCountry());
-        recipe.setOriginRegion(dto.getOriginRegion());
-        recipe.setOriginCity(dto.getOriginCity());
-        recipe.setOriginLatitude(dto.getOriginLatitude());
-        recipe.setOriginLongitude(dto.getOriginLongitude());
         recipe.setOriginStory(dto.getOriginStory());
     }
 
+    private void applyOriginLocation(Recipe recipe, SaveRecipeDto dto) {
+        if (!dto.hasOrigin() && !dto.hasStructuredOrigin()) {
+            return;
+        }
+
+        String origin = cleanLocation(dto.getOrigin());
+        String country = cleanLocation(dto.getOriginCountry());
+        String region = cleanLocation(dto.getOriginRegion());
+        String city = cleanLocation(dto.getOriginCity());
+
+        boolean existingStructuredOrigin =
+                recipe.getOriginCountry() != null
+                        || recipe.getOriginRegion() != null
+                        || recipe.getOriginCity() != null;
+
+        if (!dto.hasStructuredOrigin()
+                && existingStructuredOrigin
+                && (origin == null
+                || normalizeLocation(origin)
+                .equals(normalizeLocation(recipe.getOrigin())))) {
+            return;
+        }
+
+        String currentQuery = buildOriginQuery(
+                recipe.getOrigin(),
+                recipe.getOriginCountry(),
+                recipe.getOriginRegion(),
+                recipe.getOriginCity()
+        );
+
+        String requestedQuery = buildOriginQuery(origin, country, region, city);
+
+        BigDecimal latitude = recipe.getOriginLatitude();
+        BigDecimal longitude = recipe.getOriginLongitude();
+
+        if (requestedQuery == null) {
+            if (dto.hasStructuredOrigin()
+                    || cleanLocation(recipe.getOrigin()) != null) {
+                latitude = null;
+                longitude = null;
+            }
+
+        } else if (!normalizeLocation(currentQuery)
+                .equals(normalizeLocation(requestedQuery))) {
+
+            GeocodingResult result;
+
+            try {
+                result = locationGeocodingService.geocode(requestedQuery);
+            } catch (GeocodingProviderException exception) {
+                throw new ResponseStatusException(
+                        HttpStatus.SERVICE_UNAVAILABLE,
+                        "The location provider is unavailable.",
+                        exception
+                );
+            }
+
+            switch (result.status()) {
+                case RESOLVED -> {
+                    latitude = result.latitude();
+                    longitude = result.longitude();
+                }
+                case NOT_FOUND -> throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "The recipe origin could not be found."
+                );
+                case AMBIGUOUS -> throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "The recipe origin is ambiguous."
+                );
+            }
+        }
+
+        recipe.setOrigin(origin);
+        recipe.setOriginCountry(country);
+        recipe.setOriginRegion(region);
+        recipe.setOriginCity(city);
+        recipe.setOriginLatitude(latitude);
+        recipe.setOriginLongitude(longitude);
+    }
 
     // ===== Ingredients =====
 
@@ -568,6 +655,44 @@ public class RecipeServiceImpl implements IRecipeService {
             ));
         }
         return result;
+    }
+
+    // helpers
+    private String cleanLocation(String location) {
+        if (location == null || location.isBlank()) {
+            return null;
+        }
+
+        return location.strip().replaceAll("\\s+", " ");
+    }
+
+    private String normalizeLocation(String location) {
+        String cleaned = cleanLocation(location);
+
+        return cleaned == null ? "" : cleaned.toLowerCase(Locale.ROOT);
+    }
+
+    private String buildOriginQuery(String origin, String country, String region, String city) {
+
+        List<String> parts = new ArrayList<>();
+
+        if (cleanLocation(city) != null) {
+            parts.add(cleanLocation(city));
+        }
+
+        if (cleanLocation(region) != null) {
+            parts.add(cleanLocation(region));
+        }
+
+        if (cleanLocation(country) != null) {
+            parts.add(cleanLocation(country));
+        }
+
+        if (!parts.isEmpty()) {
+            return String.join(", ", parts);
+        }
+
+        return cleanLocation(origin);
     }
 
 }

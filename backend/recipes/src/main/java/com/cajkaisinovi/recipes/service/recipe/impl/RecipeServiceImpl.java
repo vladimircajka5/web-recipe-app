@@ -280,7 +280,6 @@ public class RecipeServiceImpl implements IRecipeService {
             List<MultipartFile> additionalPhotos,
             MultipartFile video,
             List<MultipartFile> stepPhotos) {
-        applyRecipeData(recipe, dto);
         applyOriginLocation(recipe, dto);
         applyRecipeData(recipe, dto);
 

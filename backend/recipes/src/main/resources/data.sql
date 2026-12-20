@@ -14,21 +14,22 @@ VALUES ('ROLE_USER'), ('ROLE_ADMIN')
 -- Password for all three accounts: 1234567
 INSERT INTO app_users (
     username, email, password, enabled, last_password_reset_date,
-    profile_picture_url, region, biography
+    profile_picture_url, region, region_latitude, region_longitude, biography
 )
 VALUES
     ('Hornet', 'hornet@silk.com',
      '$2y$10$9Yqj0XoccgFI8UDQgsBms.PWM5GxC99Mqmz8/AEDIBvOJbTlc/YI.',
      TRUE, CURRENT_TIMESTAMP, '/profile_photos/avatar_one.gif',
-     'Hallownest', '"You stand before something that refuses to kneel."'),
+     'Novi Sad, Vojvodina, Serbia', 45.255134, 19.845176,
+     '"You stand before something that refuses to kneel."'),
     ('HollowKnight', 'hollowknight@silk.com',
      '$2y$10$9Yqj0XoccgFI8UDQgsBms.PWM5GxC99Mqmz8/AEDIBvOJbTlc/YI.',
      TRUE, CURRENT_TIMESTAMP, '/profile_photos/hollow_knight.jpg',
-     'Hallownest', NULL),
+     'Hallownest', NULL, NULL, NULL),
     ('Shakra', 'shakra@silk.com',
      '$2y$10$9Yqj0XoccgFI8UDQgsBms.PWM5GxC99Mqmz8/AEDIBvOJbTlc/YI.',
      TRUE, CURRENT_TIMESTAMP, '/profile_photos/shakra.jpg',
-     'Pharloom', NULL)
+     'Pharloom', NULL, NULL, NULL)
     ON CONFLICT (username) DO NOTHING;
 
 -- Standard user role for all demo accounts
@@ -226,14 +227,23 @@ WHERE NOT EXISTS (
 INSERT INTO recipes (
     name, description, author_id, meal_type_id, dish_type_id,
     dietary_type_id, servings, preparation_time,
-    main_photo_url, creation_date, origin, origin_story
+    main_photo_url, creation_date, origin, origin_country,
+    origin_region, origin_city, origin_latitude, origin_longitude,
+    origin_story
 )
 SELECT
     'Silken Muffin',
     'A scarlet silk-inspired muffin worthy of Hornet herself.',
     author.id, meal.id, dish.id, diet.id,
     6, 60, '/recipe_photos/silken_muffin.jpg',
-    TIMESTAMP '2026-11-28 12:00:00', NULL, NULL
+    TIMESTAMP '2026-11-28 12:00:00',
+    'Kyoto, Kyoto Prefecture, Japan',
+    'Japan',
+    'Kyoto Prefecture',
+    'Kyoto',
+    35.011575,
+    135.768144,
+    NULL
 FROM app_users author
          JOIN meal_types meal ON meal.name = 'Snack'
          JOIN dish_types dish ON dish.name = 'Dessert'
@@ -507,7 +517,9 @@ ON CONFLICT (reporter_id, target_type, target_id, photo_key) DO NOTHING;
 
 -- Preserve the author's region for existing demo recipes
 UPDATE recipes r
-SET author_region = u.region
+SET author_region = u.region,
+    author_region_latitude = u.region_latitude,
+    author_region_longitude = u.region_longitude
     FROM app_users u
 WHERE r.author_id = u.id
   AND r.author_region IS NULL;

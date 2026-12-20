@@ -212,7 +212,9 @@ public class RecipeServiceImpl implements IRecipeService {
         recipe.setAuthor(author);
         recipe.setAuthorRegion(author.getRegion());
         recipe.setCreationDate(LocalDateTime.now());
-
+        recipe.setAuthorRegionLatitude(author.getRegionLatitude());
+        recipe.setAuthorRegionLongitude(author.getRegionLongitude());
+        
         // CREATED
         return saveRecipe(recipe, dto, mainPhoto, additionalPhotos, video, stepPhotos);
     }

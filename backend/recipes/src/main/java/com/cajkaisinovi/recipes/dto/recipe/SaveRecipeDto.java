@@ -72,7 +72,8 @@ public class SaveRecipeDto {
 
     @AssertTrue(message = "Origin latitude and longitude must be provided together.")
     public boolean isOriginCoordinatePairValid() {
-        return (originLatitude == null) == (originLongitude == null);
+        return originLatitudeProvided == originLongitudeProvided
+                && (originLatitude == null) == (originLongitude == null);
     }
 
     @Size(max = 2000)
@@ -91,6 +92,11 @@ public class SaveRecipeDto {
     private boolean originProvided;
 
     private boolean structuredOriginProvided;
+
+    private boolean originLatitudeProvided;
+
+    private boolean originLongitudeProvided;
+
 
     // ===== Getters =====
 
@@ -219,9 +225,15 @@ public class SaveRecipeDto {
         this.originCity = originCity;
     }
 
-    public void setOriginLatitude(BigDecimal originLatitude) { this.originLatitude = originLatitude; }
+    public void setOriginLatitude(BigDecimal originLatitude) {
+        this.originLatitudeProvided = true;
+        this.originLatitude = originLatitude;
+    }
 
-    public void setOriginLongitude(BigDecimal originLongitude) { this.originLongitude = originLongitude; }
+    public void setOriginLongitude(BigDecimal originLongitude) {
+        this.originLongitudeProvided = true;
+        this.originLongitude = originLongitude;
+    }
 
     public void setOriginStory(String originStory) {
         this.originStory = originStory;
@@ -246,5 +258,9 @@ public class SaveRecipeDto {
 
     public boolean hasStructuredOrigin() {
         return structuredOriginProvided;
+    }
+
+    public boolean hasOriginCoordinates(){
+        return originLatitudeProvided && originLongitudeProvided;
     }
 }

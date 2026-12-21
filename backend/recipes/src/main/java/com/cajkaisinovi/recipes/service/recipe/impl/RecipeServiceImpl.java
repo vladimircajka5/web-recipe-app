@@ -327,6 +327,11 @@ public class RecipeServiceImpl implements IRecipeService {
     }
 
     private void applyOriginLocation(Recipe recipe, SaveRecipeDto dto) {
+        if (dto.hasOriginCoordinates()) {
+            applySelectedOriginLocation(recipe, dto);
+            return;
+        }
+
         if (!dto.hasOrigin() && !dto.hasStructuredOrigin()) {
             return;
         }
@@ -405,6 +410,21 @@ public class RecipeServiceImpl implements IRecipeService {
         recipe.setOriginCity(city);
         recipe.setOriginLatitude(latitude);
         recipe.setOriginLongitude(longitude);
+    }
+
+    private void applySelectedOriginLocation(Recipe recipe, SaveRecipeDto dto) {
+        if (dto.hasOrigin()) {
+            recipe.setOrigin(cleanLocation(dto.getOrigin()));
+        }
+
+        if (dto.hasStructuredOrigin()) {
+            recipe.setOriginCountry(cleanLocation(dto.getOriginCountry()));
+            recipe.setOriginRegion(cleanLocation(dto.getOriginRegion()));
+            recipe.setOriginCity(cleanLocation(dto.getOriginCity()));
+        }
+
+        recipe.setOriginLatitude(dto.getOriginLatitude());
+        recipe.setOriginLongitude(dto.getOriginLongitude());
     }
 
     // ===== Ingredients =====

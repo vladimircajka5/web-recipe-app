@@ -105,6 +105,8 @@ export class RecipeService {
       uploadedVideoUrl: dto.uploadedVideoUrl,
       description: dto.description,
       origin: dto.origin,
+      originLatitude: dto.originLatitude,
+      originLongitude: dto.originLongitude,
       originStory: dto.originStory,
       ingredients: dto.ingredients,
       steps: dto.steps,

@@ -60,6 +60,8 @@ export interface RecipeStepDto {
 export interface RecipeDetailDto extends RecipeCardDto {
   description: string;
   origin: string | null;
+  originLatitude: number | null;
+  originLongitude: number | null;
   originStory: string | null;
   ratingCount: number;
   additionalPhotoUrls: readonly string[];
@@ -91,6 +93,8 @@ export interface RecipeDetailData extends RecipeCardData {
   uploadedVideoUrl: string | null;
   description: string;
   origin: string | null;
+  originLatitude: number | null;
+  originLongitude: number | null;
   originStory: string | null;
   ingredients: readonly RecipeIngredientDto[];
   steps: readonly RecipeStepDto[];
@@ -126,6 +130,8 @@ export interface CreateRecipeData {
   servings: number;
   preparationTime: number;
   origin: string | null;
+  originLatitude?: number | null;
+  originLongitude?: number | null;
   originStory: string | null;
   ingredients: CreateRecipeIngredientData[];
   steps: CreateRecipeStepData[];
@@ -167,6 +173,11 @@ export interface MapLocation {
   longitude: number;
   zoom: number;
   extent?: [number, number, number, number];
+}
+
+export interface RecipeOriginCoordinates {
+  latitude: number;
+  longitude: number;
 }
 
 export interface PhotonResponse {

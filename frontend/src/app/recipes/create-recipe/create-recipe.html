@@ -198,6 +198,12 @@
 
       </div>
 
+      <app-recipe-origin-map
+        [coordinates]="originCoordinates()"
+        [disabled]="pending()"
+        (coordinatesChange)="onOriginCoordinatesChange($event)"
+      />
+
       <div class="form-field">
 
         <label for="originStory">Recipe Story</label>

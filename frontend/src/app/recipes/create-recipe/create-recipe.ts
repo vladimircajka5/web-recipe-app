@@ -7,6 +7,7 @@ import { FormField, form, applyEach, maxLength, min, required, validate } from '
 import { Router, RouterLink } from '@angular/router';
 
 import { RecipeMediaEditor } from '../recipe-media-editor/recipe-media-editor';
+import { RecipeOriginMap } from '../recipe-origin-map/recipe-origin-map';
 import { RecipeService } from '../recipe.service';
 import { IngredientService } from '../../ingredients/ingredient.service';
 import type { IngredientOption } from '../../ingredients/ingredient.model';
@@ -17,6 +18,7 @@ import type {
   CreateRecipeStepData,
   PreparationType,
   RecipeDetailDto,
+  RecipeOriginCoordinates,
 } from '../recipe.model';
 import { getHttpErrorMessage } from '../../shared/http-error-message';
 
@@ -52,7 +54,7 @@ interface RecipeFormData {
 // Handles recipe creation and editing, including ingredients, steps and media.
 @Component({
   selector: 'app-create-recipe',
-  imports: [FormField, RouterLink, RecipeMediaEditor],
+  imports: [FormField, RouterLink, RecipeMediaEditor, RecipeOriginMap],
   templateUrl: './create-recipe.html',
   styleUrl: './create-recipe.css',
 })
@@ -75,6 +77,9 @@ export class CreateRecipe implements OnInit {
   protected readonly editing = computed<boolean>(() => !!this.id());
 
   protected readonly existingRecipe = signal<RecipeDetailDto | null>(null);
+  protected readonly originCoordinates = signal<RecipeOriginCoordinates | null>(null);
+  private readonly originCoordinatesChanged = signal(false);
+  
   protected readonly loadingRecipe = signal<boolean>(false);
   protected readonly loadError = signal<string | null>(null);
 
@@ -270,7 +275,30 @@ export class CreateRecipe implements OnInit {
     });
   }
 
+  protected onOriginCoordinatesChange(
+    coordinates: RecipeOriginCoordinates | null,
+  ): void {
+    if (this.pending()) {
+      return;
+    }
+
+    this.originCoordinates.set(coordinates);
+    this.originCoordinatesChanged.set(true);
+  }
+
   private populateForm(recipe: RecipeDetailDto): void {
+
+    this.originCoordinates.set(
+      recipe.originLatitude != null && recipe.originLongitude != null
+        ? {
+            latitude: recipe.originLatitude,
+            longitude: recipe.originLongitude,
+          }
+        : null,
+    );
+
+    this.originCoordinatesChanged.set(false);
+
     const ingredients: RecipeIngredientFormData[] = [];
     const steps: RecipeStepFormData[] = [];
 
@@ -554,6 +582,7 @@ export class CreateRecipe implements OnInit {
     steps: CreateRecipeStepData[]
   ): CreateRecipeData {
     const model = this.model();
+    const coordinates = this.originCoordinates();
 
     return {
       name: model.name.trim(),
@@ -564,6 +593,14 @@ export class CreateRecipe implements OnInit {
       servings: model.servings,
       preparationTime: model.preparationTime,
       origin: model.origin.trim() || null,
+
+      ...(this.originCoordinatesChanged()
+        ? {
+            originLatitude: coordinates?.latitude ?? null,
+            originLongitude: coordinates?.longitude ?? null,
+          }
+        : {}),
+
       originStory: model.originStory.trim() || null,
       ingredients,
       steps,

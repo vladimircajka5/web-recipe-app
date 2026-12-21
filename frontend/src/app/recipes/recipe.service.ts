@@ -194,12 +194,6 @@ export class RecipeService {
     }));
   }
 
-  loadSearchLocations() {
-    return httpResource<MapLocation[]>(() => ({
-      url: 'data/map-locations.json',
-    }));
-  }
-
   searchMapLocations(query: string): Observable<MapLocation[]> {
     return this.http.get<PhotonResponse>(this.photonUrl, {
       params: {

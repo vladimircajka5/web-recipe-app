@@ -234,6 +234,7 @@ export class RecipeService {
             latitude,
             longitude,
             zoom: isCountry ? 6 : 8,
+            extent: properties.extent,
           });
         }
 

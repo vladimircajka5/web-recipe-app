@@ -29,12 +29,13 @@ interface RecipeMapGroup {
   imports: [RouterLink, SearchField],
   templateUrl: './recipe-map.html',
   styleUrl: './recipe-map.css',
+  host: { '(document:click)': 'onDocumentClick($event)', },
 })
 export class RecipeMap implements AfterViewInit {
   private readonly recipeService = inject(RecipeService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly mapElement =
-    viewChild.required<ElementRef<HTMLDivElement>>('map');
+  private readonly mapElement = viewChild.required<ElementRef<HTMLDivElement>>('map');
+  private readonly searchContainer = viewChild.required<ElementRef<HTMLDivElement>>('searchContainer');
 
   protected readonly mode = signal<RecipeMapMode>('AUTHOR_REGION');
   protected readonly locations = this.recipeService.loadMapLocations(this.mode);
@@ -191,6 +192,34 @@ export class RecipeMap implements AfterViewInit {
     this.closeSuggestions();
     this.selectedGroup.set(null);
 
+    if (location.extent?.length === 4) {
+      const [west, north, east, south] = location.extent;
+
+      if (
+        location.extent.every(Number.isFinite) &&
+        west < east &&
+        south < north &&
+        west >= -180 &&
+        east <= 180 &&
+        south >= -90 &&
+        north <= 90
+      ) {
+        map.flyToBounds(
+          [
+            [south, west],
+            [north, east],
+          ],
+          {
+            padding: [24, 24],
+            maxZoom: 12,
+          },
+        );
+
+        return;
+      }
+    }
+
+
     map.flyTo(
       [location.latitude, location.longitude],
       location.zoom,
@@ -209,6 +238,19 @@ export class RecipeMap implements AfterViewInit {
     this.searchError.set(false);
     this.suggestions.set([]);
     this.searchQuery.next('');
+  }
+
+  protected onDocumentClick(event: MouseEvent): void {
+    if (!this.suggestionsOpen()) {
+      return;
+    }
+
+    if (
+      event.target instanceof Node &&
+      !this.searchContainer().nativeElement.contains(event.target)
+    ) {
+      this.closeSuggestions();
+    }
   }
 
   protected retrySearchLocations(): void {

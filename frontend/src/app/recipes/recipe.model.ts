@@ -167,3 +167,22 @@ export interface MapLocation {
   longitude: number;
   zoom: number;
 }
+
+export interface PhotonResponse {
+  features: PhotonFeature[];
+}
+
+export interface PhotonFeature {
+  properties: {
+    name?: string;
+    country?: string;
+    countrycode?: string;
+    type?: string;
+    osm_value?: string;
+  };
+
+  geometry: {
+    type: string;
+    coordinates: [number, number];
+  };
+}

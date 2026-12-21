@@ -1,7 +1,7 @@
 import { HttpClient, httpResource, type HttpResourceRef } from '@angular/common/http';
 import { Injectable, inject, type Signal } from '@angular/core';
 import { environment } from '../../env/environment';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 
 import type {
   RecipeCardData,
@@ -15,6 +15,7 @@ import type {
   RecipeMapLocationDto,
   RecipeMapMode,
   MapLocation,
+  PhotonResponse,
 } from './recipe.model';
 
 import type { PageResponse } from '../shared/page-response';
@@ -26,6 +27,7 @@ export class RecipeService {
 
   private readonly apiUrl = `${environment.apiHost}/api/recipes`;
 
+  private readonly photonUrl = 'https://photon.komoot.io/api/';
 
   // ===== Recipe retrieval =====
 
@@ -196,5 +198,53 @@ export class RecipeService {
     return httpResource<MapLocation[]>(() => ({
       url: 'data/map-locations.json',
     }));
+  }
+
+  searchMapLocations(query: string): Observable<MapLocation[]> {
+    return this.http.get<PhotonResponse>(this.photonUrl, {
+      params: {
+        q: query.trim(),
+        lang: 'en',
+        limit: 8,
+        layer: ['country', 'state'],
+      },
+    }).pipe(
+      map((response) => {
+        const locations: MapLocation[] = [];
+
+        for (const feature of response.features) {
+          const properties = feature.properties;
+          const [longitude, latitude] = feature.geometry.coordinates;
+
+          if (!properties.name) {
+            continue;
+          }
+
+          if (
+            !Number.isFinite(latitude) ||
+            !Number.isFinite(longitude) ||
+            Math.abs(latitude) > 90 ||
+            Math.abs(longitude) > 180
+          ) {
+            continue;
+          }
+
+          const isCountry =
+            properties.type === 'country' ||
+            properties.osm_value === 'country';
+
+          locations.push({
+            name: properties.name,
+            country: properties.country ?? properties.name,
+            type: isCountry ? 'COUNTRY' : 'REGION',
+            latitude,
+            longitude,
+            zoom: isCountry ? 6 : 8,
+          });
+        }
+
+        return locations;
+      }),
+    );
   }
 }

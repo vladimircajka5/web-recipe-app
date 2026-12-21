@@ -8,6 +8,8 @@ export type PreparationType =
 
 export type RecipeMapMode = 'AUTHOR_REGION' | 'RECIPE_ORIGIN';
 
+export type MapLocationType = 'COUNTRY' | 'REGION';
+
 export interface RecipeFeedQuery {
   feed: RecipeFeed;
   page: number;
@@ -155,4 +157,13 @@ export interface RecipeMapLocationDto {
   originRegion: string | null;
   originCity: string | null;
   averageRating: number | null;
+}
+
+export interface MapLocation {
+  name: string;
+  country: string;
+  type: MapLocationType;
+  latitude: number;
+  longitude: number;
+  zoom: number;
 }

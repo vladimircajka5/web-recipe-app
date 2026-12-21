@@ -13,7 +13,8 @@ import { RouterLink } from '@angular/router';
 import * as L from 'leaflet';
 
 import { RecipeService } from '../recipe.service';
-import type { RecipeMapLocationDto, RecipeMapMode } from '../recipe.model';
+import type { RecipeMapLocationDto, RecipeMapMode, MapLocation, } from '../recipe.model';
+import { SearchField } from '../../shared/search-field/search-field';
 
 interface RecipeMapGroup {
   latitude: number;
@@ -23,7 +24,7 @@ interface RecipeMapGroup {
 
 @Component({
   selector: 'app-recipe-map',
-  imports: [RouterLink],
+  imports: [RouterLink, SearchField],
   templateUrl: './recipe-map.html',
   styleUrl: './recipe-map.css',
 })
@@ -36,6 +37,24 @@ export class RecipeMap implements AfterViewInit {
   protected readonly mode = signal<RecipeMapMode>('AUTHOR_REGION');
   protected readonly locations = this.recipeService.loadMapLocations(this.mode);
   protected readonly selectedGroup = signal<RecipeMapGroup | null>(null);
+  protected readonly searchLocations = this.recipeService.loadSearchLocations();
+  protected readonly searchText = signal('');
+  protected readonly suggestionsOpen = signal(false);
+
+  protected readonly suggestions = computed(() => {
+    const query = this.searchText().trim().toLowerCase();
+
+    if (!query || !this.searchLocations.hasValue()) {
+      return [];
+    }
+
+    return this.searchLocations.value()
+      .filter((location) =>
+        location.name.toLowerCase().includes(query) ||
+        location.country.toLowerCase().includes(query)
+      )
+      .slice(0, 8);
+  });
 
   protected readonly hasNoLocations = computed(
     () =>
@@ -132,6 +151,42 @@ export class RecipeMap implements AfterViewInit {
   protected retry(): void {
     this.selectedGroup.set(null);
     this.locations.reload();
+  }
+
+  protected onSearchChange(value: string): void {
+    this.searchText.set(value);
+    this.suggestionsOpen.set(value.trim().length > 0);
+  }
+
+  protected selectLocation(location: MapLocation): void {
+    const map = this.mapInstance();
+
+    if (!map) {
+      return;
+    }
+
+    this.searchText.set(this.locationLabel(location));
+    this.suggestionsOpen.set(false);
+    this.selectedGroup.set(null);
+
+    map.flyTo(
+      [location.latitude, location.longitude],
+      location.zoom,
+    );
+  }
+
+  protected locationLabel(location: MapLocation): string {
+    return location.type === 'COUNTRY'
+      ? location.name
+      : `${location.name}, ${location.country}`;
+  }
+
+  protected closeSuggestions(): void {
+    this.suggestionsOpen.set(false);
+  }
+
+  protected retrySearchLocations(): void {
+    this.searchLocations.reload();
   }
 
   protected originLabel(recipe: RecipeMapLocationDto): string {

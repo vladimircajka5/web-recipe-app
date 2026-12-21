@@ -24,6 +24,62 @@
     </button>
   </div>
 
+  <div
+    class="map-search"
+    (keydown.escape)="closeSuggestions()"
+  >
+    <app-search-field
+      inputId="map-location-search"
+      label="Search for a country or region"
+      [submitOnEnter]="false"
+      [value]="searchText()"
+      (valueChange)="onSearchChange($event)"
+    />
+
+    @if (searchLocations.isLoading()) {
+      <p class="map-status" role="status">
+        Loading locations...
+      </p>
+    } @else if (searchLocations.error()) {
+      <div class="map-status map-error" role="alert">
+        <p>Could not load search locations.</p>
+
+        <button
+          class="app-button"
+          type="button"
+          (click)="retrySearchLocations()"
+        >
+          Try again
+        </button>
+      </div>
+    } @else if (suggestionsOpen() && searchText().trim()) {
+
+      @if (suggestions().length > 0) {
+        <ul class="location-suggestions">
+          @for (location of suggestions(); track location) {
+            <li>
+              <button
+                type="button"
+                class="location-option"
+                (click)="selectLocation(location)"
+              >
+                <span>{{ locationLabel(location) }}</span>
+
+                <span class="location-type">
+                  {{ location.type === 'COUNTRY' ? 'Country' : 'Region' }}
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="map-status" role="status">
+          No matching locations found.
+        </p>
+      }
+    }
+  </div>
+
   @if (locations.isLoading()) {
     <p class="map-status" role="status">Loading recipe locations...</p>
   }

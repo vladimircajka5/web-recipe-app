@@ -166,6 +166,7 @@ export interface MapLocation {
   latitude: number;
   longitude: number;
   zoom: number;
+  extent?: [number, number, number, number];
 }
 
 export interface PhotonResponse {
@@ -179,6 +180,7 @@ export interface PhotonFeature {
     countrycode?: string;
     type?: string;
     osm_value?: string;
+    extent?: [number, number, number, number];
   };
 
   geometry: {

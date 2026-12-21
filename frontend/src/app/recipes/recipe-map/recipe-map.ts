@@ -11,6 +11,8 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import * as L from 'leaflet';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { EMPTY, Subject, catchError, of, switchMap, timer } from 'rxjs';
 
 import { RecipeService } from '../recipe.service';
 import type { RecipeMapLocationDto, RecipeMapMode, MapLocation, } from '../recipe.model';
@@ -37,24 +39,14 @@ export class RecipeMap implements AfterViewInit {
   protected readonly mode = signal<RecipeMapMode>('AUTHOR_REGION');
   protected readonly locations = this.recipeService.loadMapLocations(this.mode);
   protected readonly selectedGroup = signal<RecipeMapGroup | null>(null);
-  protected readonly searchLocations = this.recipeService.loadSearchLocations();
+  
   protected readonly searchText = signal('');
   protected readonly suggestionsOpen = signal(false);
+  protected readonly suggestions = signal<MapLocation[]>([]);
+  protected readonly searchLoading = signal(false);
+  protected readonly searchError = signal(false);
 
-  protected readonly suggestions = computed(() => {
-    const query = this.searchText().trim().toLowerCase();
-
-    if (!query || !this.searchLocations.hasValue()) {
-      return [];
-    }
-
-    return this.searchLocations.value()
-      .filter((location) =>
-        location.name.toLowerCase().includes(query) ||
-        location.country.toLowerCase().includes(query)
-      )
-      .slice(0, 8);
-  });
+  private readonly searchQuery = new Subject<string>();
 
   protected readonly hasNoLocations = computed(
     () =>
@@ -67,6 +59,29 @@ export class RecipeMap implements AfterViewInit {
   private markerLayer?: L.LayerGroup;
 
   constructor() {
+    this.searchQuery.pipe(
+        switchMap((query) => {
+          if (query.length < 3) {
+            return EMPTY;
+          }
+
+          return timer(500).pipe(
+            switchMap(() =>
+              this.recipeService.searchMapLocations(query)
+            ),
+            catchError(() => {
+              this.searchError.set(true);
+              return of<MapLocation[]>([]);
+            }),
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((locations) => {
+        this.suggestions.set(locations);
+        this.searchLoading.set(false);
+      });
+
     effect(() => {
       const map = this.mapInstance();
       const loading = this.locations.isLoading();
@@ -154,8 +169,15 @@ export class RecipeMap implements AfterViewInit {
   }
 
   protected onSearchChange(value: string): void {
+    const query = value.trim();
+
     this.searchText.set(value);
-    this.suggestionsOpen.set(value.trim().length > 0);
+    this.suggestions.set([]);
+    this.searchError.set(false);
+    this.suggestionsOpen.set(query.length >= 3);
+    this.searchLoading.set(query.length >= 3);
+
+    this.searchQuery.next(query);
   }
 
   protected selectLocation(location: MapLocation): void {
@@ -166,7 +188,7 @@ export class RecipeMap implements AfterViewInit {
     }
 
     this.searchText.set(this.locationLabel(location));
-    this.suggestionsOpen.set(false);
+    this.closeSuggestions();
     this.selectedGroup.set(null);
 
     map.flyTo(
@@ -183,10 +205,14 @@ export class RecipeMap implements AfterViewInit {
 
   protected closeSuggestions(): void {
     this.suggestionsOpen.set(false);
+    this.searchLoading.set(false);
+    this.searchError.set(false);
+    this.suggestions.set([]);
+    this.searchQuery.next('');
   }
 
   protected retrySearchLocations(): void {
-    this.searchLocations.reload();
+    this.onSearchChange(this.searchText());
   }
 
   protected originLabel(recipe: RecipeMapLocationDto): string {

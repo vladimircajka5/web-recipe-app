@@ -36,11 +36,11 @@
       (valueChange)="onSearchChange($event)"
     />
 
-    @if (searchLocations.isLoading()) {
+    @if (searchLoading()) {
       <p class="map-status" role="status">
         Loading locations...
       </p>
-    } @else if (searchLocations.error()) {
+    } @else if (searchError()) {
       <div class="map-status map-error" role="alert">
         <p>Could not load search locations.</p>
 
@@ -52,7 +52,7 @@
           Try again
         </button>
       </div>
-    } @else if (suggestionsOpen() && searchText().trim()) {
+    } @else if (suggestionsOpen()) {
 
       @if (suggestions().length > 0) {
         <ul class="location-suggestions">

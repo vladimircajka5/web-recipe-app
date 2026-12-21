@@ -55,4 +55,15 @@ export class FavoriteButton {
       },
     });
   }
+
+
+  // ===== Button tooltip =====
+
+  protected getTitle(): string {
+    if (this.failed() || this.favoriteService.favoritesRequest.error()) {
+      return 'Could not update favorites. Try again.';
+    }
+
+    return this.favorite() ? 'Remove from Favorites' : 'Add to Favorites';
+  }
 }

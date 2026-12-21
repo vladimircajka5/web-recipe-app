@@ -6,8 +6,7 @@
   [disabled]="favoriteService.saving() || favoriteService.favoritesRequest.isLoading()"
   [attr.aria-pressed]="favorite()"
   [attr.aria-label]="favorite() ? 'Remove from Favorites' : 'Add to Favorites'"
-  [title]="failed() || favoriteService.favoritesRequest.error() ? 'Could not update favorites. Try again.' :
-    (favorite() ? 'Remove from Favorites' : 'Add to Favorites')"
+  [title]="getTitle()"
   (click)="toggleFavorite()"
 >
   <svg viewBox="0 0 24 24" aria-hidden="true" (animationend)="animated.set(false)">

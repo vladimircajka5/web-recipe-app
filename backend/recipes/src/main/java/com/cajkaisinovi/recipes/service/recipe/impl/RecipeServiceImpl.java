@@ -327,12 +327,16 @@ public class RecipeServiceImpl implements IRecipeService {
     }
 
     private void applyOriginLocation(Recipe recipe, SaveRecipeDto dto) {
-        if (dto.hasOriginCoordinates()) {
+        boolean coordinatesCleared = dto.hasOriginCoordinates()
+                && dto.getOriginLatitude() == null
+                && dto.getOriginLongitude() == null;
+
+        if (dto.hasOriginCoordinates() && !coordinatesCleared) {
             applySelectedOriginLocation(recipe, dto);
             return;
         }
 
-        if (!dto.hasOrigin() && !dto.hasStructuredOrigin()) {
+        if (!dto.hasOrigin() && !dto.hasStructuredOrigin() && !coordinatesCleared) {
             return;
         }
 
@@ -340,6 +344,11 @@ public class RecipeServiceImpl implements IRecipeService {
         String country = cleanLocation(dto.getOriginCountry());
         String region = cleanLocation(dto.getOriginRegion());
         String city = cleanLocation(dto.getOriginCity());
+
+        if (coordinatesCleared && !dto.hasOrigin()
+                && !dto.hasStructuredOrigin()) {
+            origin = recipe.getOrigin();
+        }
 
         boolean existingStructuredOrigin =
                 recipe.getOriginCountry() != null
@@ -351,7 +360,15 @@ public class RecipeServiceImpl implements IRecipeService {
                 && (origin == null
                 || normalizeLocation(origin)
                 .equals(normalizeLocation(recipe.getOrigin())))) {
-            return;
+
+            if (!coordinatesCleared) {
+                return;
+            }
+
+            origin = recipe.getOrigin();
+            country = recipe.getOriginCountry();
+            region = recipe.getOriginRegion();
+            city = recipe.getOriginCity();
         }
 
         String currentQuery = buildOriginQuery(
@@ -367,13 +384,15 @@ public class RecipeServiceImpl implements IRecipeService {
         BigDecimal longitude = recipe.getOriginLongitude();
 
         if (requestedQuery == null) {
-            if (dto.hasStructuredOrigin()
+            if (coordinatesCleared
+                    || dto.hasStructuredOrigin()
                     || cleanLocation(recipe.getOrigin()) != null) {
                 latitude = null;
                 longitude = null;
             }
 
-        } else if (!normalizeLocation(currentQuery)
+        } else if (coordinatesCleared
+                || !normalizeLocation(currentQuery)
                 .equals(normalizeLocation(requestedQuery))) {
 
             GeocodingResult result;

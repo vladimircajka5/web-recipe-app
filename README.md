@@ -4,7 +4,7 @@ Web application for managing recipes, ingredients, and shopping lists.
 
 # Development Environment Setup
 
-This guide explains how to configure and run all three components of the Web Recipe App: the Angular frontend, Spring Boot backend, and PostgreSQL database.
+This guide explains how to configure and run the local development environment: the Angular frontend, Spring Boot backend, PostgreSQL database and Mailpit email server.
 
 ## 1. Prerequisites and Versions
 
@@ -17,6 +17,7 @@ Install the following software before running the project:
 | Java JDK | 21 |
 | PostgreSQL | 18 |
 | Maven | 3.10.1 (provided through Maven Wrapper) |
+| Mailpit | [Install Mailpit](https://mailpit.axllent.org/docs/install/) |
 
 No separate Maven installation is required.
 
@@ -74,6 +75,12 @@ The expected result is one row containing the value `1`.
 
 Exit the session using `\q`.
 
+### 2.4. Automatic local development database reset
+
+Hibernate recreates the application tables on every backend startup (`spring.jpa.hibernate.ddl-auto=create`). Spring Boot then loads `backend/recipes/src/main/resources/data.sql` automatically. No manual schema alterations or seed script execution are required.
+
+**Warning:** Every backend restart deletes local application data, including registered accounts and refresh sessions, and restores the sample data. This configuration is for individual local development databases only, never shared or production databases.
+
 ## 3. Frontend Setup (Angular)
 
 The frontend is located in the `frontend/` directory.
@@ -112,7 +119,25 @@ The build output is generated in `frontend/dist/frontend/`.
 
 The backend is located in `backend/recipes/`.
 
-Make sure JDK 21 is installed and configured correctly.
+Make sure JDK 21 is installed and configured correctly. Set `DB_PASSWORD` to the password of your local `recipes_user` before starting the application or running backend tests.
+
+In IntelliJ IDEA, select **Run → Edit Configurations → Environment variables**, add `DB_PASSWORD`, reload Maven dependencies and run the Spring Boot application.
+
+When using a terminal, set the variable for the current shell session:
+
+**Windows (PowerShell):**
+
+```powershell
+$env:DB_PASSWORD = "your_local_password"
+```
+
+**Linux/macOS:**
+
+```bash
+export DB_PASSWORD='your_local_password'
+```
+
+Do not commit actual database passwords.
 
 1. Navigate to the backend directory:
 
@@ -152,6 +177,32 @@ The backend starts on:
 
 http://localhost:8080/
 
+### Local email setup (Mailpit)
+
+Run Mailpit in a separate terminal and leave it running:
+
+```bash
+mailpit
+```
+
+On Windows, if Mailpit is not on PATH, run `.\mailpit.exe` in PowerShell from its installation directory.
+
+The backend uses `localhost:1025` for SMTP. Open http://localhost:8025 to view received emails. No real email account, SMTP credentials or extra environment variables are required for local email testing.
+
+Mailpit must be running when testing email-related functionality, including account activation. The default SMTP host and port can be overridden with `MAIL_HOST` and `MAIL_PORT`.
+
+### Recipe media configuration
+
+Recipe images and uploaded MP4 videos are stored in PostgreSQL with the recipe data.
+
+No separate upload directory or media server is required.
+
+The backend accepts JPEG/PNG images up to 5 MB, MP4 files up to 25 MB and up to 10 additional recipe photos. The multipart request limit is 100 MB.
+
+The default media URL base is `http://localhost:8080`; set `BACKEND_URL` if running at another address before creating recipes.
+
+Restarting the development backend also resets uploaded media.
+
 ## 5. Local Development Ports
 
 | Component | Local URL / Port |
@@ -159,10 +210,21 @@ http://localhost:8080/
 | Angular frontend | http://localhost:4200 |
 | Spring Boot backend | http://localhost:8080 |
 | PostgreSQL database | localhost:5432 |
+| Mailpit SMTP server | localhost:1025 |
+| Mailpit web inbox | http://localhost:8025 |
 
 ## 6. Development Environment Verification
 
-After completing the setup, verify that:
+After the initial setup, start the local services in this order:
+
+1. PostgreSQL.
+2. Mailpit (in a separate terminal, for email-related functionality).
+3. Spring Boot backend (with `DB_PASSWORD` configured).
+4. Angular frontend.
+
+Open http://localhost:4200 to use the application.
+
+Verify that:
 
 - PostgreSQL server is running.
 - Database `recipes_db` exists.
@@ -171,83 +233,147 @@ After completing the setup, verify that:
 - Backend tests pass successfully.
 - Spring Boot backend starts on port `8080`.
 - Angular frontend starts on port `4200`.
+- Mailpit is running on ports `1025` (SMTP) and `8025` (web inbox) when testing email functionality.
 - Angular production build completes successfully.
 
+## 7. Sample Data and Demo Accounts
 
+The seed script provides activated demo users, recipes, ratings, ingredients, classifications, allergen associations, a sample comment and content reports.
 
+| Username | Email | Password | Roles |
+|---|---|---|---|
+| Hornet | `hornet@silk.com` | `1234567` | `ROLE_USER`, `ROLE_ADMIN` |
+| HollowKnight | `hollowknight@silk.com` | `1234567` | `ROLE_USER` |
+| Shakra | `shakra@silk.com` | `1234567` | `ROLE_USER` |
 
+These credentials are for local development only. In development mode, the login form is prefilled with `Hornet` and `1234567`; both fields remain editable.
 
+## 8. Authentication and Authorization
 
-## Backend Persistence and Sample Data
+Spring Security uses BCrypt and JWT access tokens (30 minutes). Angular stores access and refresh tokens in `localStorage` and restores authentication on startup. The HTTP interceptor adds `Authorization: Bearer <token>` to protected API requests. Logout revokes the refresh session; issued access tokens remain valid until expiration. Refresh sessions have no fixed expiration or rotation in the current development implementation.
 
-The Recipes backend uses Spring Boot, Spring Data JPA, Hibernate, and PostgreSQL.
+### JWT configuration
 
-### Database configuration
+`application.properties` provides a development-only signing key. No additional configuration is needed locally. To override it, set `JWT_SECRET` to a Base64-encoded key of at least 64 random bytes (HS512). Never use the default key or demo credentials in production.
 
-The application connects to a local PostgreSQL database:
+### Authorization integration guidelines
 
-- Database: `recipes_db`
-- Username: `recipes_user`
-- Port: `5432`
+- Use `authGuard` for authenticated routes, `profileOwnerGuard` for owner-only profile routes, and `canActivate: [authGuard, roleGuard]` with `data: { roles: ['ROLE_ADMIN'] }` for role-restricted routes. The `/admin` route is already protected.
+- Use `AuthService.currentUser()` to display actions according to permissions. Frontend guards and hidden links do not replace backend authorization.
+- Enforce permissions in `WebSecurityConfig` or with `@PreAuthorize("hasRole('ADMIN')")`. Administrative API operations require `ROLE_ADMIN`; public classification reads remain accessible. Keep specific request matchers before broader ones.
+- Obtain user identity from the authenticated principal and verify ownership of private resources. Do not trust client-supplied user IDs as proof of identity. Return HTTP 401 for unauthenticated requests to protected resources and 403 for insufficient permissions.
 
-The database password is provided through the `DB_PASSWORD` environment variable.
+## 9. Notification Infrastructure
 
-In IntelliJ IDEA, configure this variable under **Run → Edit Configurations → Environment variables**.
+Notifications are persisted in the `notifications` table and delivered
+through STOMP over WebSocket after the persistence transaction commits.
 
-Database credentials must not be committed to Git.
+### Backend integration
 
-Hibernate uses `spring.jpa.hibernate.ddl-auto=update` to create and update database tables during local development.
+Backend features create notifications through
+`INotificationService.createNotification`, providing the recipient ID,
+notification type, title, message, internal target URL and event key.
 
-### Sample data
+An event key identifies one business event. The combination of recipient
+and event key is unique. Repeated calls return the existing notification
+without changing it or sending another real-time message.
 
-Sample data is available in:
+Notification creation uses a separate transaction. Business features
+should invoke it after their own successful transaction commits, following
+the existing category request event pattern.
 
-`backend/recipes/src/main/resources/db/seed.sql`
+### WebSocket connection
 
-To initialize the sample data:
+- Endpoint: `ws://localhost:8080/ws/notifications`
+- Authentication: `Authorization: Bearer <token>` in the STOMP CONNECT frame.
+- Client subscription: `/user/queue/notifications`
+- Clients can subscribe only to their own notification destination.
+- Client SEND operations are rejected.
 
-1. Start the PostgreSQL server.
-2. Run the Spring Boot application once to create the database tables.
-3. Open `recipes_db` in pgAdmin Query Tool.
-4. Execute `seed.sql`.
+The allowed development origin is `http://localhost:4200`.
 
-The script inserts one demo user (`demo_chef`), five recipes, meal types, dish types, dietary types, ingredient categories, and allergens.
+### Frontend integration
 
-The script can be executed multiple times without duplicating the provided sample records in normal sequential use.
+`NotificationSocketService` follows the current authentication state,
+connects after sign-in, disconnects on sign-out and retries interrupted
+connections. It exposes connection state, connection errors and the latest
+received notification.
 
-Sample data is not loaded automatically during application startup.
+New notifications appear briefly in `NotificationToast`, with a link to
+the related content.
 
-### REST API
+### Notification history and read status
+
+Authenticated users can access their notifications through the
+Notifications navigation link.
+
+- `/notifications` provides the user overview.
+- `/admin/notifications` provides the administrator overview and requires
+  the administrator role.
+- Both views display only notifications addressed to the signed-in user.
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/api/users/{id}` | Get a user profile and published recipe count |
-| GET | `/api/users/{id}/recipes` | Get recipes published by a user |
-| GET | `/api/recipes` | Get all recipes |
-| GET | `/api/recipes/{id}` | Get a recipe by ID |
-| GET | `/api/meal-types` | Get all meal types |
-| GET | `/api/dish-types` | Get all dish types |
-| GET | `/api/dietary-types` | Get all dietary types |
-| GET | `/api/ingredient-categories` | Get all ingredient categories |
-| GET | `/api/allergens` | Get all allergens |
+| GET | `/api/notifications?page=0&size=10` | Get the recipient's notification history |
+| PATCH | `/api/notifications/{id}/read` | Update notification read status |
 
-All endpoints return JSON.
+History is ordered by creation date descending, then ID descending.
+Page numbering starts at zero; page size must be between 1 and 50.
 
-The backend runs at `http://localhost:8080` by default.
+The PATCH body contains a required boolean:
+`{"read": true}` or `{"read": false}`.
 
-For requests targeting a nonexistent user or recipe, the API returns HTTP 404.
+Missing or invalid read status returns HTTP 400. Updating a nonexistent
+notification or another recipient's notification returns HTTP 404.
 
-### Testing
+The interface supports pagination, read/unread controls, links to related
+content and loading, empty and error states. The open list refreshes after
+new WebSocket notifications and successful reconnections.
 
-Run the backend tests using the Maven Wrapper:
+### Category request submissions
 
-```powershell
-cd backend/recipes
-.\mvnw.cmd clean test
-```
+After a category request is successfully committed, each enabled user
+with ROLE_ADMIN receives a separate persisted notification.
 
-Make sure PostgreSQL is running and `DB_PASSWORD` is available to the test process.
+Notifications are delivered through the shared WebSocket infrastructure
+and remain available in history when an administrator is offline.
+Each recipient manages their own read/unread state.
 
-REST endpoints can be tested manually using a browser, Postman, or curl.
+Notification links use `/admin/category-requests?requestId={id}` and open
+the corresponding request details dialog, including when the administrator
+is already on the category request page.
 
-Authentication, recipe creation, and profile editing will be implemented in subsequent tasks.
+The event key `category-request:{id}:submitted` prevents duplicate
+notifications for the same request and recipient.
+
+### Category request decisions
+
+After an administrative decision is committed, the requester receives
+a persisted notification for acceptance, rejection or alternative
+categorization.
+
+Notifications use the event key `category-request:{id}:decision` to
+prevent duplicates for the same request and recipient.
+
+The notification links to `/ingredient-category-requests/{id}`.
+Offline recipients can access it through notification history after
+signing in.
+
+Open request details refresh automatically when the corresponding
+decision notification arrives and after a successful WebSocket
+reconnection. Details display the decision, administrator and decision
+date, together with the created or alternative category where applicable.
+
+### Scope
+
+Real-time delivery is best effort. Notifications remain stored when the
+recipient is offline.
+
+Notification history and read/unread management are available through
+the REST API and user and administrator views.
+
+Administrator notifications for new category requests and requester
+notifications about administrative decisions are integrated.
+
+No additional Spring profile is required for the shared notification
+infrastructure.

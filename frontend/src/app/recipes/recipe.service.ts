@@ -1,7 +1,8 @@
-import { HttpClient, httpResource } from '@angular/common/http';
+import { HttpClient, httpResource, type HttpResourceRef } from '@angular/common/http';
 import { Injectable, inject, type Signal } from '@angular/core';
 import { environment } from '../../env/environment';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
+
 import type {
   RecipeCardData,
   RecipeCardDto,
@@ -10,7 +11,13 @@ import type {
   RecipeFeedQuery,
   CreateRecipeData,
   RecipeTypeOption,
+  RecipeMediaFiles,
+  RecipeMapLocationDto,
+  RecipeMapMode,
+  MapLocation,
+  PhotonResponse,
 } from './recipe.model';
+
 import type { PageResponse } from '../shared/page-response';
 
 @Injectable({ providedIn: 'root' })
@@ -18,12 +25,26 @@ export class RecipeService {
 
   private readonly http = inject(HttpClient);
 
+  private readonly apiUrl = `${environment.apiHost}/api/recipes`;
+
+  private readonly photonUrl = 'https://photon.komoot.io/api/';
+
+  // ===== Recipe retrieval =====
+
   loadFeed(query: Signal<RecipeFeedQuery>) {
+
     return httpResource<PageResponse<RecipeCardDto>>(() => {
+
       const { feed, page, size, ingredientIds } = query();
-      const params: Record<string, string | number> = { sort: feed, page, size };
+
+      const params: Record<string, string | number> = {
+        sort: feed,
+        page,
+        size,
+      };
 
       if (feed === 'can-prepare') {
+
         if (ingredientIds.length === 0) {
           return undefined;
         }
@@ -32,17 +53,37 @@ export class RecipeService {
       }
 
       return {
-        url: `${environment.apiHost}/api/recipes`,
+        url: this.apiUrl,
         params,
       };
     });
   }
 
+  loadSearch(query: Signal<{ name: string; page: number }>) {
+    return httpResource<PageResponse<RecipeCardDto>>(() => {
+      const { name, page } = query();
+
+      return name
+        ? { url: this.apiUrl, params: { name, page, size: 6 } }
+        : undefined;
+    });
+  }
+
+  getRecipe(id: string): Observable<RecipeDetailDto> {
+
+    return this.http.get<RecipeDetailDto>(`${this.apiUrl}/${id}`);
+  }
+
+
+  // ===== DTO mapping =====
+
   toRecipeCard(dto: RecipeCardDto): RecipeCardData {
+
     return {
       id: dto.id,
       name: dto.name,
       authorName: dto.authorUsername,
+      authorRegion: dto.authorRegion,
       mealType: dto.mealTypeName,
       dishType: dto.dishTypeName,
       dietaryType: dto.dietaryTypeName,
@@ -56,40 +97,151 @@ export class RecipeService {
   }
 
   toRecipeDetail(dto: RecipeDetailDto): RecipeDetailData {
+
     return {
       ...this.toRecipeCard(dto),
+      additionalPhotoUrls: dto.additionalPhotoUrls,
+      videoUrl: dto.videoUrl,
+      uploadedVideoUrl: dto.uploadedVideoUrl,
       description: dto.description,
       origin: dto.origin,
+      originLatitude: dto.originLatitude,
+      originLongitude: dto.originLongitude,
       originStory: dto.originStory,
-      ingredients: [],
-      steps: [],
+      ingredients: dto.ingredients,
+      steps: dto.steps,
+      ratingCount: dto.ratingCount,
     };
   }
 
 
-  loadMealTypes() {
-    return httpResource<RecipeTypeOption[]>(
-      () => `${environment.apiHost}/api/meal-types`
+  // ===== Recipe types =====
+
+  loadMealTypes(): HttpResourceRef<RecipeTypeOption[] | undefined> {
+
+    return httpResource<RecipeTypeOption[]>(() => `${environment.apiHost}/api/meal-types`);
+  }
+
+  loadDishTypes(): HttpResourceRef<RecipeTypeOption[] | undefined> {
+
+    return httpResource<RecipeTypeOption[]>(() => `${environment.apiHost}/api/dish-types`);
+  }
+
+  loadDietaryTypes(): HttpResourceRef<RecipeTypeOption[] | undefined> {
+
+    return httpResource<RecipeTypeOption[]>(() => `${environment.apiHost}/api/dietary-types`);
+  }
+
+
+  // ===== Rating =====
+
+  rateRecipe(recipeId: string, value: number): Observable<void> {
+
+    return this.http.put<void>(
+      `${this.apiUrl}/${recipeId}/rating`,
+      { value },
     );
   }
 
-  loadDishTypes() {
-    return httpResource<RecipeTypeOption[]>(
-      () => `${environment.apiHost}/api/dish-types`
-    );
+
+  // ===== Create, update and delete =====
+
+  createRecipe(data: CreateRecipeData, files?: RecipeMediaFiles, stepPhotos: File[] = []): Observable<RecipeDetailDto> {
+    return this.http.post<RecipeDetailDto>(this.apiUrl, this.buildFormData(data, files, stepPhotos));
   }
 
-  loadDietaryTypes() {
-    return httpResource<RecipeTypeOption[]>(
-      () => `${environment.apiHost}/api/dietary-types`
-    );
+  updateRecipe(id: string, data: CreateRecipeData, files: RecipeMediaFiles, stepPhotos: File[]): Observable<RecipeDetailDto> {
+    return this.http.put<RecipeDetailDto>(`${this.apiUrl}/${id}`, this.buildFormData(data, files, stepPhotos));
   }
 
-  createRecipe(data: CreateRecipeData): Observable<RecipeDetailDto> {
-    return this.http.post<RecipeDetailDto>(
-      `${environment.apiHost}/api/recipes`,
-      data
-    );
+  deleteRecipe(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 
+
+  // ===== Multipart request =====
+
+  private buildFormData(data: CreateRecipeData, files: RecipeMediaFiles | undefined, stepPhotos: File[]): FormData {
+    const body = new FormData();
+
+    body.append('recipe', new Blob([JSON.stringify(data)], { type: 'application/json' }));
+
+    if (files) {
+      if (files.mainPhoto) {
+        body.append('mainPhoto', files.mainPhoto);
+      }
+
+      for (const photo of files.additionalPhotos) {
+        body.append('additionalPhotos', photo);
+      }
+
+      if (files.video) {
+        body.append('video', files.video);
+      }
+    }
+
+    for (const photo of stepPhotos) {
+      body.append('stepPhotos', photo);
+    }
+
+    return body;
+  }
+
+  // ===== Recipe map =====
+
+  loadMapLocations(mode: Signal<RecipeMapMode>) {
+    return httpResource<RecipeMapLocationDto[]>(() => ({
+      url: `${this.apiUrl}/map`,
+      params: { mode: mode() },
+    }));
+  }
+
+  searchMapLocations(query: string): Observable<MapLocation[]> {
+    return this.http.get<PhotonResponse>(this.photonUrl, {
+      params: {
+        q: query.trim(),
+        lang: 'en',
+        limit: 8,
+        layer: ['country', 'state'],
+      },
+    }).pipe(
+      map((response) => {
+        const locations: MapLocation[] = [];
+
+        for (const feature of response.features) {
+          const properties = feature.properties;
+          const [longitude, latitude] = feature.geometry.coordinates;
+
+          if (!properties.name) {
+            continue;
+          }
+
+          if (
+            !Number.isFinite(latitude) ||
+            !Number.isFinite(longitude) ||
+            Math.abs(latitude) > 90 ||
+            Math.abs(longitude) > 180
+          ) {
+            continue;
+          }
+
+          const isCountry =
+            properties.type === 'country' ||
+            properties.osm_value === 'country';
+
+          locations.push({
+            name: properties.name,
+            country: properties.country ?? properties.name,
+            type: isCountry ? 'COUNTRY' : 'REGION',
+            latitude,
+            longitude,
+            zoom: isCountry ? 6 : 8,
+            extent: properties.extent,
+          });
+        }
+
+        return locations;
+      }),
+    );
+  }
 }

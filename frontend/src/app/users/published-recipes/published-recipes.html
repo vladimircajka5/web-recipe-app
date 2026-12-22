@@ -1,34 +1,60 @@
 <section class="published-recipes-page">
 
-  <a class="back-link" [routerLink]="['/users', id()]">
-    Back to profile
-  </a>
-
-  <h1>My Recipes</h1>
-
-  
-<div class="recipes-toolbar">
-
-  <div class="feed-selector" role="group" aria-label="Recipe collections">
-    <span class="feed-tab feed-tab--active">
-      My Recipes
-    </span>
-
-    <span class="feed-tab feed-tab--disabled" title="Favorites are not available yet">
-      Favorites (coming soon)
-    </span>
-  </div>
-
-  @if (id() === '1') {
-    <a class="create-recipe-link" routerLink="/recipes/new">
-      Create Recipe
-    </a>
+  @if (isOwner()) {
+    <h1>My Recipes</h1>
+  } @else if (profileRequest.hasValue()) {
+    <h1><a class="profile-link" [routerLink]="['/users', id()]">{{ profileRequest.value().username }}</a>'s Recipes</h1>
+  } @else {
+    <h1>Published Recipes</h1>
   }
 
-</div>
+  @if (isOwner()) {
 
+    <div class="recipes-toolbar">
 
-  @if (recipesRequest.isLoading()) {
+      <div class="feed-selector" role="group" aria-label="Recipe collections">
+
+        <a
+          class="feed-tab"
+          [class.feed-tab--active]="!showFavorites()"
+          [routerLink]="[]"
+          [queryParams]="{}"
+          [attr.aria-current]="!showFavorites() ? 'page' : null"
+        >
+          My Recipes
+        </a>
+
+        <a
+          class="feed-tab"
+          [class.feed-tab--active]="showFavorites()"
+          [routerLink]="[]"
+          [queryParams]="{ tab: 'favorites' }"
+          [attr.aria-current]="showFavorites() ? 'page' : null"
+          (click)="reloadFavorites()"
+        >
+          Favorites
+        </a>
+
+      </div>
+
+      @if (!showFavorites()) {
+        <a
+          class="create-recipe-link"
+          routerLink="/recipes/new"
+          title="Create Recipe"
+          aria-label="Create Recipe"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 2v7a4 4 0 0 0 8 0V2M7 2v20M21 2v20M21 2c-4 2-6 6-6 10h6" />
+          </svg>
+        </a>
+      }
+
+    </div>
+
+  }
+
+  @if (activeRequest().isLoading()) {
 
     <p role="status">Loading recipes...</p>
 
@@ -37,28 +63,40 @@
     <h2>User not found</h2>
     <p>The requested user does not exist.</p>
 
-  } @else if (recipesRequest.error()) {
+  } @else if (activeRequest().error()) {
 
     <p role="alert">Could not load recipes.</p>
-    <button type="button" (click)="recipesRequest.reload()">
+
+    <button type="button" (click)="activeRequest().reload()">
       Try again
     </button>
 
-  } @else if (recipesRequest.hasValue()) {
+  } @else if (activeRequest().hasValue()) {
 
     @if (recipes().length === 0) {
 
-      <p role="status">This user has not published any recipes yet.</p>
+      <p role="status">
+        @if (showFavorites()) {
+          You have no favorite recipes yet.
+        } @else if (isOwner()) {
+          You have not published any recipes yet.
+        } @else {
+          This user has not published any recipes yet.
+        }
+      </p>
 
     } @else {
 
-      <section class="recipe-grid" aria-label="Published recipes">
+      <section class="recipe-grid" [attr.aria-label]="showFavorites() ? 'Favorite recipes' : 'Published recipes'">
+
         @for (recipe of recipes(); track recipe.id) {
           <app-recipe-card
             [recipe]="recipe"
             [publishedAt]="recipe.creationDate"
+            [collection]="isOwner() ? (showFavorites() ? 'favorites' : 'my-recipes') : null"
           />
         }
+
       </section>
 
     }

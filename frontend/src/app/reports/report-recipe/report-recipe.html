@@ -1,0 +1,39 @@
+<ng-template #reportContent>
+  @if (submitted()) {
+    <p role="status">Your report was submitted.</p>
+  } @else {
+    <form (submit)="submit($event)">
+      <label class="report-reason">
+        Reason for reporting this {{ targetLabel() }}
+        <textarea rows="4" [formField]="reportForm.reason"></textarea>
+      </label>
+
+      @if (reportForm.reason().touched()) {
+        @for (error of reportForm.reason().errors(); track $index) {
+          <p class="report-error">{{ error.message }}</p>
+        }
+      }
+
+      @if (saveError(); as message) {
+        <p class="report-error" role="alert">{{ message }}</p>
+      }
+
+      <button
+        class="app-button app-button--primary app-button--large"
+        type="submit"
+        [disabled]="!reportForm().valid() || pending()"
+      >
+        {{ pending() ? 'Submitting…' : 'Submit report' }}
+      </button>
+    </form>
+  }
+</ng-template>
+
+@if (targetType() === 'RECIPE') {
+  <details class="report-recipe disclosure">
+    <summary>Report recipe</summary>
+    <ng-container [ngTemplateOutlet]="reportContent" />
+  </details>
+} @else {
+  <ng-container [ngTemplateOutlet]="reportContent" />
+}

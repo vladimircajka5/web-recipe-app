@@ -1,49 +1,460 @@
-<a class="back-link" routerLink="/">← Back to recipes</a>
+@let user = currentUser();
 
-@if (recipeRequest.isLoading()) {
+@if (user && backToMyRecipes()) {
+  <a
+    class="back-link"
+    [routerLink]="['/users', user.id, 'recipes']"
+    [queryParams]="{ tab: returnToFavorites() ? 'favorites' : null }"
+  >
+    ← Back to My Recipes
+  </a>
+} @else {
+  <a class="back-link" routerLink="/">← Back to recipes</a>
+}
+
+@if (recipeRequest.isLoading() && !recipeRequest.hasValue()) {
+
   <p role="status">Loading recipe…</p>
+
 } @else if (notFound()) {
+
   <h1>Recipe not found</h1>
+
 } @else if (recipeRequest.error()) {
+
   <p role="alert">Couldn’t load this recipe.</p>
-  <button type="button" (click)="recipeRequest.reload()">Try again</button>
+
+  <button type="button" (click)="recipeRequest.reload()">
+    Try again
+  </button>
+
 } @else if (recipe(); as item) {
+
   <article class="recipe-detail">
-    @if (item.mainPhotoUrl; as photo) {
-      <img class="detail-photo" [src]="photo" alt="" />
+
+    <app-recipe-media-gallery [recipe]="item" />
+
+    <!-- Recipe heading -->
+
+    <div class="recipe-heading">
+
+      <h1 class="recipe-title">{{ item.name }}</h1>
+
+      <div class="owner-actions">
+
+        <app-favorite-button [recipeId]="item.id" />
+
+        @if (isOwner()) {
+
+          <a
+            class="owner-button"
+            [routerLink]="['/recipes', item.id, 'edit']"
+            title="Change Recipe"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m16 3 5 5M3 21l5-1L21 7a2.1 2.1 0 0 0-4-4L4 16l-1 5Z" />
+            </svg>
+
+            Change
+          </a>
+
+          <button
+            class="owner-button delete-icon-button"
+            type="button"
+            title="Delete Recipe"
+            aria-label="Delete Recipe"
+            [disabled]="deleting()"
+            (click)="openDeleteDialog(deleteDialog)"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" />
+            </svg>
+          </button>
+
+        }
+
+      </div>
+
+    </div>
+
+    @if (recipeRequest.hasValue()) {
+      <p>
+        By <a class="author-link" [routerLink]="['/users', recipeRequest.value().authorId, 'recipes']">{{ item.authorName }}</a>
+      </p>
     }
 
-    <h1>{{ item.name }}</h1>
-    <p>By {{ item.authorName }}</p>
-    <p>{{ item.mealType }} · {{ item.dishType }} · {{ item.dietaryType }}</p>
-    <p>{{ item.preparationTimeMinutes }} min · {{ item.servings }} servings</p>
-    <p>{{ item.description }}</p>
-    @if (item.origin) { <p><strong>Origin:</strong> {{ item.origin }}</p> }
-    @if (item.originStory) {
-      <h2>Recipe Story</h2>
-      <p>{{ item.originStory }}</p>
-    }
+    <!-- Delete confirmation -->
+
+    <dialog
+      #deleteDialog
+      class="app-dialog app-dialog--recipe-confirmation"
+      aria-labelledby="delete-dialog-title"
+    >
+
+      <h2 id="delete-dialog-title">Delete recipe?</h2>
+
+      <p>Are you sure you want to delete this recipe?</p>
+
+      @if (deleteError()) {
+        <p class="delete-error" role="alert">{{ deleteError() }}</p>
+      }
+
+      <div class="app-dialog-actions dialog-actions">
+
+        <button
+          class="owner-button"
+          type="button"
+          [disabled]="deleting()"
+          (click)="deleteDialog.close()"
+        >
+          Cancel
+        </button>
+
+        <button
+          class="delete-button"
+          type="button"
+          [disabled]="deleting()"
+          (click)="deleteRecipe(deleteDialog)"
+        >
+          {{ deleting() ? 'Deleting...' : 'Delete' }}
+        </button>
+
+      </div>
+
+    </dialog>
+
+    <hr class="recipe-detail-divider" />
+
+    <dl class="recipe-types">
+
+      <div>
+        <dt>Meal type</dt>
+        <dd>{{ item.mealType }}</dd>
+      </div>
+
+      <div>
+        <dt>Dish type</dt>
+        <dd>{{ item.dishType }}</dd>
+      </div>
+
+      <div>
+        <dt>Dietary type</dt>
+        <dd>{{ item.dietaryType }}</dd>
+      </div>
+
+    </dl>
+
     <p>
-      <strong>Allergens:</strong>
-      {{ item.allergens === null ? 'Information unavailable' : (item.allergens.join(', ') || 'None listed') }}
+      {{ item.preparationTimeMinutes }} min · {{ selectedServings() }} servings
     </p>
 
-    <h2>Ingredients</h2>
-    <ul>
-      @for (ingredient of item.ingredients; track $index) {
-        <li>{{ ingredient }}</li>
-      } @empty {
-        <li>Ingredient information unavailable.</li>
+    <!-- Rating -->
+
+    <p>
+
+      <strong>Rating</strong>
+
+      @if (item.averageRating !== null) {
+
+        {{ item.averageRating | number: '1.0-2' }} / 5 ·
+        {{ item.ratingCount }} {{ item.ratingCount === 1 ? 'rating' : 'ratings' }}
+
+      } @else {
+
+        No ratings yet
+
       }
+
+    </p>
+
+    @if (currentUser()) {
+
+      @if (myRatingRequest.isLoading()) {
+
+        <p role="status">Loading your rating…</p>
+
+      } @else if (myRatingRequest.error()) {
+
+        <p role="alert">Couldn’t load your rating.</p>
+
+        <button type="button" (click)="myRatingRequest.reload()">
+          Try again
+        </button>
+
+      } @else if (myRatingRequest.hasValue()) {
+
+        @let myRating = myRatingRequest.value().value;
+
+        <div class="rating-stars" role="group" aria-label="Your rating">
+
+          @for (star of ratingStars; track star) {
+
+            <button
+              type="button"
+              class="rating-star"
+              [class.rating-star--filled]="star <= (myRating ?? 0)"
+              [attr.aria-label]="star === 1 ? '1 star' : star + ' stars'"
+              [attr.aria-pressed]="star === myRating"
+              [attr.aria-disabled]="savingRating()"
+              (click)="saveRating(star)"
+            >
+
+              <span aria-hidden="true">
+                {{ star <= (myRating ?? 0) ? '★' : '☆' }}
+              </span>
+
+            </button>
+
+          }
+
+        </div>
+
+        <p class="rating-status" role="status">
+
+          @if (savingRating()) {
+
+            Saving your rating…
+
+          } @else if (myRating === null) {
+
+            Select a star to rate this recipe.
+
+          } @else {
+
+            Your rating is {{ myRating }} / 5.
+
+          }
+
+        </p>
+
+        @if (ratingSaveFailed()) {
+
+          <p role="alert">
+            Couldn’t save your rating. Select a star to try again.
+          </p>
+
+        }
+
+      }
+
+    }
+
+    <hr class="recipe-detail-divider" />
+
+    <!-- Description -->
+
+    <h2>Description</h2>
+
+    <p>{{ item.description }}</p>
+
+    @if (item.origin) {
+
+      <p><strong>Origin:</strong> {{ item.origin }}</p>
+
+    }
+
+    @if (item.originStory) {
+
+      <h2>Recipe Story</h2>
+
+      <p>{{ item.originStory }}</p>
+
+    }
+
+    <!-- Allergens -->
+
+    <section class="allergen-section">
+
+      <h2>Allergens</h2>
+
+      @if (item.allergens === null) {
+
+        <p class="allergen-status">
+          Allergen information unavailable.
+        </p>
+
+      } @else if (item.allergens.length > 0) {
+
+        <ul class="allergen-list">
+
+          @for (allergen of item.allergens; track allergen) {
+
+            <li class="allergen-tag">
+              {{ allergen }}
+            </li>
+
+          }
+
+        </ul>
+
+      } @else if (item.ingredients.length === 0) {
+
+        <p class="allergen-status">
+          No ingredients specified.
+        </p>
+
+      } @else {
+
+        <p class="allergen-status">
+          No allergens listed.
+        </p>
+
+      }
+
+    </section>
+
+    <hr class="recipe-detail-divider" />
+
+    <!-- Ingredients and recipe scaling -->
+
+    <div class="recipe-heading">
+
+      <h2>Ingredients</h2>
+
+      <div class="recipe-heading">
+
+        <button
+          class="owner-button"
+          type="button"
+          aria-label="Decrease servings"
+          [disabled]="selectedServings() <= 1"
+          (click)="selectedServings.set(selectedServings() - 1)"
+        >
+          −
+        </button>
+
+        <strong aria-live="polite">
+          {{ selectedServings() }} servings
+        </strong>
+
+        <button
+          class="owner-button"
+          type="button"
+          aria-label="Increase servings"
+          (click)="selectedServings.set(selectedServings() + 1)"
+        >
+          +
+        </button>
+
+      </div>
+
+    </div>
+
+    <ul class="recipe-ingredients">
+
+      @for (ingredient of item.ingredients; track ingredient.position) {
+
+        <li class="recipe-ingredient">
+
+          <span
+            class="ingredient-name"
+            [class.branded-ingredient]="ingredient.kind === 'BRANDED'"
+          >
+            {{ ingredient.ingredientName }}
+          </span>
+
+          <span class="ingredient-quantity">
+
+            @if (ingredient.quantity !== null) {
+
+              {{ (ingredient.quantity * selectedServings() / item.servings) | number: '1.0-2' }}
+
+              {{ ingredient.unitAbbreviation }}
+
+            } @else {
+
+              <span class="unspecified-quantity">To taste</span>
+
+            }
+
+          </span>
+
+        </li>
+
+      } @empty {
+
+        <li>No ingredients specified.</li>
+
+      }
+
     </ul>
 
-    <h2>Preparation steps</h2>
-    <ol>
-      @for (step of item.steps; track $index) {
-        <li>{{ step }}</li>
+    <hr class="recipe-detail-divider" />
+
+    <!-- Preparation steps -->
+
+    <details class="preparation-steps disclosure">
+
+      <summary>
+        <h2>Preparation steps</h2>
+      </summary>
+
+      @for (step of item.steps; track step.position) {
+
+        <section class="recipe-step">
+
+          <h3>
+            Step {{ step.position }}
+
+            @if (step.title) {
+              — {{ step.title }}
+            }
+          </h3>
+
+          <p class="step-type">
+
+            {{ step.preparationType.charAt(0) +
+               step.preparationType.slice(1).toLowerCase().replace('_', ' ') }}
+
+            @if (step.duration !== null) {
+              · {{ step.duration }} min
+            }
+
+          </p>
+
+          @if (step.description) {
+
+            <p class="step-description">
+              {{ step.description }}
+            </p>
+
+          }
+
+          @if (step.photoUrls.length > 0) {
+
+            <div class="step-photos">
+
+              @for (photo of step.photoUrls; track $index) {
+
+                <img
+                  [src]="photo"
+                  [alt]="'Preparation step ' + step.position"
+                />
+
+              }
+
+            </div>
+
+          }
+
+        </section>
+
       } @empty {
-        <li>Preparation steps unavailable.</li>
+
+        <p>Preparation steps unavailable.</p>
+
       }
-    </ol>
+
+    </details>
+
+    @if (currentUser()) {
+
+      <app-report-recipe [targetId]="item.id" />
+
+    }
+
+    <app-recipe-comments [recipeId]="item.id" />
+
   </article>
+
 }

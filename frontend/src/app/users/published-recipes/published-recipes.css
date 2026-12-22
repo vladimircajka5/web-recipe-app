@@ -2,14 +2,18 @@
   margin: 0;
   font-size: clamp(2rem, 5vw, 3.5rem);
   line-height: 1.1;
+  overflow-wrap: anywhere;
 }
 
-.back-link {
-  display: inline-block;
-  margin-bottom: 1.5rem;
+.profile-link {
   color: var(--color-accent);
   text-decoration: none;
-  font-weight: 600;
+  transition: color 160ms ease;
+}
+
+.profile-link:hover {
+  color: #963e4b;
+  text-decoration: underline;
 }
 
 .recipes-toolbar {
@@ -31,18 +35,23 @@
 }
 
 .feed-tab {
+  display: inline-flex;
+  align-items: center;
   padding: 0.5rem 0.9rem;
+  border: none;
   border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
   font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
 }
 
 .feed-tab--active {
   background: #f5e5e7;
   color: #7d3440;
-}
-
-.feed-tab--disabled {
-  color: #999;
 }
 
 .recipe-grid {
@@ -53,11 +62,30 @@
 }
 
 .create-recipe-link {
-  display: inline-block;
-  padding: 0.65rem 1.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 2.75rem;
+  height: 2.5rem;
   background: var(--color-accent);
   color: white;
   border-radius: 0.5rem;
   text-decoration: none;
-  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 160ms ease;
+}
+
+.create-recipe-link svg {
+  width: 1.4rem;
+  height: 1.4rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.create-recipe-link:hover {
+  opacity: 0.85;
 }

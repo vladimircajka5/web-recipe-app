@@ -236,35 +236,20 @@
     <footer class="pagination">
       <p>{{ data.totalElements }} items</p>
 
-      <div class="pagination-actions" aria-label="Pagination">
-        <button
-          type="button"
-          [disabled]="pending() || data.page === 0"
-          (click)="changePage(data.page - 1)"
-        >
-          Previous
-        </button>
-
-        <span aria-live="polite">
-          Page {{ data.totalPages === 0 ? 0 : data.page + 1 }}
-          of {{ data.totalPages }}
-        </span>
-
-        <button
-          type="button"
-          [disabled]="pending() || data.page + 1 >= data.totalPages"
-          (click)="changePage(data.page + 1)"
-        >
-          Next
-        </button>
-      </div>
+      <app-paginator
+        [page]="data.page"
+        [totalPages]="data.totalPages"
+        [disabled]="pending()"
+        label="Classification pages"
+        (pageChange)="changePage($event)"
+      />
     </footer>
   }
 </section>
 
 <dialog
   #confirmationDialog
-  class="confirmation-dialog"
+  class="app-dialog app-dialog--admin confirmation-dialog"
   aria-labelledby="confirmation-title"
   aria-describedby="confirmation-description"
   (cancel)="cancelConfirmation()"
@@ -281,7 +266,7 @@
     }
   </p>
 
-  <div class="dialog-actions">
+  <div class="app-dialog-actions dialog-actions">
     <button type="button" autofocus (click)="cancelConfirmation()">
       Cancel
     </button>

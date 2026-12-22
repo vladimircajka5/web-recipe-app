@@ -1,0 +1,61 @@
+<section class="reports-page">
+  <a class="back-link" [routerLink]="['/users', id()]">Back to profile</a>
+  <h1>My category requests</h1>
+
+  <p>Review the category suggestions you have submitted.</p>
+  <p>
+    <a 
+        class="category-request-action"
+        routerLink="/ingredient-category-requests/new"
+    >
+        Suggest a category
+    </a>
+  </p>
+
+  @if (requests.isLoading()) {
+    <p role="status">Loading category requests...</p>
+  } @else if (unauthorized()) {
+    <p role="alert">Sign in again to view your category requests.</p>
+    <a routerLink="/login">Sign in</a>
+  } @else if (requests.error()) {
+    <p role="alert">Could not load your category requests.</p>
+    <button type="button" (click)="requests.reload()">Try again</button>
+  } @else if (requests.hasValue()) {
+    @let result = requests.value();
+
+    @if (result.content.length === 0) {
+      <p>You haven't submitted any category requests yet.</p>
+    } @else {
+      @for (request of result.content; track request.id) {
+        <article class="report-card">
+          <h2>{{ request.suggestedCategoryName }}</h2>
+
+          <dl class="report-detail-meta">
+            <div>
+              <dt>Submitted</dt>
+              <dd>{{ request.createdAt | date: 'medium' }}</dd>
+            </div>
+            <div>
+              <dt>Status</dt>
+              <dd>{{ request.status.replaceAll('_', ' ') | titlecase }}</dd>
+            </div>
+          </dl>
+
+          <p>
+            <a [routerLink]="['/ingredient-category-requests', request.id]">
+              View details
+            </a>
+          </p>
+        </article>
+      }
+    }
+
+    <app-paginator
+      [page]="result.page"
+      [totalPages]="result.totalPages"
+      [disabled]="requests.isLoading()"
+      label="Category request pages"
+      (pageChange)="changePage($event)"
+    />
+  }
+</section>

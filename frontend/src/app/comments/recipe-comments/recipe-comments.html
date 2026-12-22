@@ -1,0 +1,274 @@
+<section class="recipe-comments">
+  <h2>Comments</h2>
+
+  @if (currentUser()) {
+    <app-comment-composer
+      #commentComposer
+      [busy]="writePending()"
+      [posting]="pendingAction() === 'post'"
+      [loadingComments]="commentsRequest.isLoading()"
+      [error]="saveError()"
+      (submitted)="postComment($event, commentComposer)"
+    />
+  }
+
+  <label class="comment-sort">
+    Sort comments
+    <select
+      #sortSelect
+      [value]="sortDirection()"
+      [disabled]="writePending()"
+      (change)="changeSort(sortSelect.value)"
+    >
+      <option value="DESC">Newest first</option>
+      <option value="ASC">Oldest first</option>
+    </select>
+  </label>
+
+  @if (commentActionError(); as message) {
+    <p role="alert">{{ message }}</p>
+  }
+
+  @if (commentsRequest.isLoading() && !commentsRequest.hasValue()) {
+    <p role="status">Loading comments…</p>
+  } @else if (commentsRequest.error()) {
+    <p role="alert">Could not load comments.</p>
+    <button class="app-button" type="button" (click)="commentsRequest.reload()">Try again</button>
+  } @else if (commentsRequest.hasValue()) {
+    <ng-container *ngTemplateOutlet="commentList; context: { $implicit: null }" />
+  }
+
+  <ng-template #commentList let-parentId>
+    @for (comment of commentsByParent().get(parentId) ?? []; track comment.id) {
+      <article class="comment">
+        <div class="comment-heading">
+          <p class="comment-byline">
+            <strong>{{ comment.authorUsername }}</strong>
+            <time [attr.datetime]="comment.createdAt">
+              {{ comment.createdAt | date: 'MMM d, y · h:mm a' }}
+            </time>
+          </p>
+
+          @if (currentUser(); as user) {
+            <div class="comment-actions">
+              @if (user.id === comment.authorId) {
+                <button
+                  class="app-button app-button--primary"
+                  type="button"
+                  [disabled]="writePending() || editingCommentId() === comment.id"
+                  (click)="startEdit(comment)"
+                >
+                  Edit
+                </button>
+
+                <button
+                  class="app-button app-button--danger"
+                  type="button"
+                  aria-haspopup="dialog"
+                  [disabled]="writePending()"
+                  (click)="openDeleteCommentDialog(comment.id, commentDeleteDialog)"
+                >
+                  Delete
+                </button>
+              }
+
+              <button
+                class="app-button app-button--icon"
+                type="button"
+                aria-label="Report comment"
+                aria-haspopup="dialog"
+                title="Report comment"
+                (click)="openCommentReport(comment.id, commentReportDialog)"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">flag</span>
+              </button>
+            </div>
+          }
+        </div>
+
+        @if (currentUser()?.id === comment.authorId && editingCommentId() === comment.id) {
+          <form (submit)="saveEdit($event, comment, editPhotoEditor)">
+            <label>
+              Edit comment
+              <textarea
+                rows="3"
+                [formField]="editForm.text"
+                [readOnly]="writePending()"
+              ></textarea>
+            </label>
+
+            <app-recipe-media-editor
+                #editPhotoEditor
+                [photosOnly]="true"
+                [allowPhotoSelection]="false"
+                [initialPhotos]="editPhotoUrls()"
+                [busy]="writePending()"
+                [hidden]="comment.photoIds.length === 0"
+              />
+
+            <div class="comment-actions">
+              <button
+                class="app-button app-button--primary app-button--large"
+                type="submit"
+                [disabled]="!editForm().valid() || writePending()"
+              >
+                Save changes
+              </button>
+
+              <button
+                class="app-button"
+                type="button"
+                [disabled]="writePending()"
+                (click)="cancelEdit()"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        } @else {
+          <p class="comment-text">{{ comment.text }}</p>
+
+          @if (comment.photoIds.length > 0) {
+            <div class="comment-photos">
+              @for (photoId of comment.photoIds; track photoId; let i = $index) {
+                @let url = commentPhotoUrl(photoId);
+                @let alt = 'Photo ' + (i + 1) + ' attached by ' + comment.authorUsername;
+
+                <button
+                  class="app-button comment-photo-button"
+                  type="button"
+                  aria-haspopup="dialog"
+                  [attr.aria-label]="'Enlarge ' + alt"
+                  (click)="openPhotoPreview(url, alt, commentPhotoDialog)"
+                >
+                  <img [src]="url" [alt]="alt" loading="lazy" />
+                </button>
+              }
+            </div>
+          }
+        }
+
+        @if (currentUser()) {
+          <button
+            class="app-button app-button--text comment-reply-button"
+            type="button"
+            [disabled]="writePending() || replyingToId() === comment.id"
+            [attr.aria-expanded]="replyingToId() === comment.id"
+            (click)="startReply(comment.id)"
+          >
+            Reply
+          </button>
+        }
+
+        @if (currentUser() && replyingToId() === comment.id) {
+          <app-comment-composer
+            [replyTo]="comment.authorUsername"
+            [busy]="writePending()"
+            [loadingComments]="commentsRequest.isLoading()"
+            [error]="replyError()"
+            (submitted)="postReply(comment.id, $event)"
+            (cancelled)="cancelReply()"
+          />
+        }
+
+        @if (commentsByParent().get(comment.id); as replies) {
+          @let expanded = !collapsedReplyIds().has(comment.id);
+
+          <button
+            class="app-button app-button--text comment-replies-toggle"
+            type="button"
+            [attr.aria-expanded]="expanded"
+            [attr.aria-controls]="'comment-replies-' + comment.id"
+            (click)="setRepliesExpanded(comment.id, !expanded)"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">
+              {{ expanded ? 'expand_more' : 'chevron_right' }}
+            </span>
+            {{ expanded ? 'Hide' : 'Show' }}
+            {{ replies.length }} {{ replies.length === 1 ? 'reply' : 'replies' }}
+          </button>
+
+          <div class="comment-replies" [id]="'comment-replies-' + comment.id" [hidden]="!expanded">
+            @if (expanded) {
+              <ng-container *ngTemplateOutlet="commentList; context: { $implicit: comment.id }" />
+            }
+          </div>
+        }
+      </article>
+    } @empty {
+      <p>No comments yet.</p>
+    }
+  </ng-template>
+
+  <dialog
+    #commentPhotoDialog
+    class="app-dialog comment-photo-dialog"
+    aria-label="Comment photo"
+    (close)="photoPreview.set(null)"
+  >
+    @if (photoPreview(); as photo) {
+      <img [src]="photo.url" [alt]="photo.alt" />
+    }
+
+    <form class="app-dialog-actions comment-actions comment-photo-actions" method="dialog">
+      <button class="app-button" type="submit" autofocus>Close</button>
+    </form>
+  </dialog>
+
+  <dialog
+    #commentReportDialog
+    class="app-dialog"
+    aria-labelledby="comment-report-title"
+    (close)="selectedCommentId.set(null)"
+  >
+    <div class="comment-heading">
+      <h2 id="comment-report-title">Report comment</h2>
+      <button class="app-button" type="button" (click)="commentReportDialog.close()">
+        Close
+      </button>
+    </div>
+
+    @if (selectedCommentId(); as commentId) {
+      <app-report-recipe [targetId]="commentId" targetType="COMMENT" />
+    }
+  </dialog>
+
+  <dialog
+    #commentDeleteDialog
+    class="app-dialog"
+    aria-labelledby="comment-delete-title"
+    aria-describedby="comment-delete-description"
+    (close)="commentToDeleteId.set(null)"
+    (cancel)="writePending() && $event.preventDefault()"
+  >
+    <h2 id="comment-delete-title">Delete comment?</h2>
+    <p id="comment-delete-description">
+      This will permanently delete your comment and any replies beneath it.
+    </p>
+
+    @if (deleteError(); as message) {
+      <p role="alert">{{ message }}</p>
+    }
+
+    <div class="app-dialog-actions comment-actions">
+      <button
+        class="app-button"
+        type="button"
+        autofocus
+        [disabled]="writePending()"
+        (click)="commentDeleteDialog.close()"
+      >
+        Cancel
+      </button>
+
+      <button
+        class="app-button app-button--danger"
+        type="button"
+        [disabled]="writePending()"
+        (click)="confirmDeleteComment(commentDeleteDialog)"
+      >
+        {{ pendingAction() === 'delete' ? 'Deleting…' : 'Delete comment' }}
+      </button>
+    </div>
+  </dialog>
+</section>

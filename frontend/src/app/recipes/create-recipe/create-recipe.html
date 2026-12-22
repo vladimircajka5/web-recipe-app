@@ -1,36 +1,85 @@
 <section class="create-recipe-page">
 
-  <a class="back-link" routerLink="/users/1/recipes">
-    Back to My Recipes
+  <a
+    class="back-link"
+    [routerLink]="editing()
+      ? ['/recipes', id()]
+      : ['/users', currentUser()?.id, 'recipes']"
+  >
+    {{ editing() ? 'Back to recipe' : 'Back to My Recipes' }}
   </a>
 
-  <h1>Create Recipe</h1>
+  <h1>{{ editing() ? 'Edit Recipe' : 'Create Recipe' }}</h1>
 
-  @if (mealTypes.isLoading() || dishTypes.isLoading() || dietaryTypes.isLoading()) {
+  @if (loadingRecipe()) {
+
+    <p role="status">Loading recipe...</p>
+
+  } @else if (loadError()) {
+
+    <p role="alert">{{ loadError() }}</p>
+
+  } @else if (
+    mealTypes.isLoading() ||
+    dishTypes.isLoading() ||
+    dietaryTypes.isLoading() ||
+    ingredients.isLoading() ||
+    measurementUnits.isLoading()
+  ) {
 
     <p role="status">Loading recipe options...</p>
 
-  } @else if (mealTypes.error() || dishTypes.error() || dietaryTypes.error()) {
+  } @else if (
+    mealTypes.error() ||
+    dishTypes.error() ||
+    dietaryTypes.error() ||
+    ingredients.error() ||
+    measurementUnits.error()
+  ) {
 
-    <p role="alert">Could not load recipe classifications.</p>
+    <p role="alert">Could not load recipe options.</p>
 
-  } @else if (mealTypes.hasValue() && dishTypes.hasValue() && dietaryTypes.hasValue()) {
+  } @else if (
+    (!editing() || existingRecipe()) &&
+    mealTypes.hasValue() &&
+    dishTypes.hasValue() &&
+    dietaryTypes.hasValue() &&
+    ingredients.hasValue() &&
+    measurementUnits.hasValue()
+  ) {
 
-    <form class="recipe-form" (submit)="submit($event)">
+    <form
+      class="recipe-form"
+      (submit)="submit($event, mediaEditor, confirmDialog)"
+      novalidate
+    >
 
       <div class="form-field">
-        <label for="name">Recipe Name *</label>
-        <input id="name" type="text" [formField]="recipeForm.name" />
+
+        <label for="name">
+          Recipe Name <span class="required-mark">*</span>
+        </label>
+
+        <input
+          id="name"
+          type="text"
+          [formField]="recipeForm.name"
+        />
 
         @if (recipeForm.name().touched()) {
           @for (error of recipeForm.name().errors(); track $index) {
             <p class="form-error">{{ error.message }}</p>
           }
         }
+
       </div>
 
       <div class="form-field">
-        <label for="description">Description *</label>
+
+        <label for="description">
+          Description <span class="required-mark">*</span>
+        </label>
+
         <textarea
           id="description"
           rows="4"
@@ -42,97 +91,580 @@
             <p class="form-error">{{ error.message }}</p>
           }
         }
+
       </div>
 
-      <div class="form-field">
-        <label for="mealType">Meal Type *</label>
-        <select id="mealType" [formField]="recipeForm.mealTypeId">
-          <option value="">Select meal type</option>
+      <div class="classification-row">
 
-          @for (type of mealTypes.value(); track type.id) {
-            <option [value]="type.id">{{ type.name }}</option>
-          }
-        </select>
-      </div>
+        <div class="form-field">
 
-      <div class="form-field">
-        <label for="dishType">Dish Type *</label>
-        <select id="dishType" [formField]="recipeForm.dishTypeId">
-          <option value="">Select dish type</option>
+          <label for="mealType">
+            Meal Type <span class="required-mark">*</span>
+          </label>
 
-          @for (type of dishTypes.value(); track type.id) {
-            <option [value]="type.id">{{ type.name }}</option>
-          }
-        </select>
-      </div>
+          <select id="mealType" [formField]="recipeForm.mealTypeId">
 
-      <div class="form-field">
-        <label for="dietaryType">Dietary Type *</label>
-        <select id="dietaryType" [formField]="recipeForm.dietaryTypeId">
-          <option value="">Select dietary type</option>
+            <option value="">Select meal type</option>
 
-          @for (type of dietaryTypes.value(); track type.id) {
-            <option [value]="type.id">{{ type.name }}</option>
-          }
-        </select>
+            @for (type of mealTypes.value(); track type.id) {
+              <option [value]="type.id">{{ type.name }}</option>
+            }
+
+          </select>
+
+        </div>
+
+        <div class="form-field">
+
+          <label for="dishType">
+            Dish Type <span class="required-mark">*</span>
+          </label>
+
+          <select id="dishType" [formField]="recipeForm.dishTypeId">
+
+            <option value="">Select dish type</option>
+
+            @for (type of dishTypes.value(); track type.id) {
+              <option [value]="type.id">{{ type.name }}</option>
+            }
+
+          </select>
+
+        </div>
+
+        <div class="form-field">
+
+          <label for="dietaryType">
+            Dietary Type <span class="required-mark">*</span>
+          </label>
+
+          <select id="dietaryType" [formField]="recipeForm.dietaryTypeId">
+
+            <option value="">Select dietary type</option>
+
+            @for (type of dietaryTypes.value(); track type.id) {
+              <option [value]="type.id">{{ type.name }}</option>
+            }
+
+          </select>
+
+        </div>
+
       </div>
 
       <div class="form-row">
+
         <div class="form-field">
-          <label for="servings">Servings *</label>
+
+          <label for="servings">
+            Servings <span class="required-mark">*</span>
+          </label>
+
           <input
             id="servings"
             type="number"
             [formField]="recipeForm.servings"
           />
+
         </div>
 
         <div class="form-field">
-          <label for="preparationTime">Preparation Time (minutes) *</label>
+
+          <label for="preparationTime">
+            Preparation Time (minutes)
+            <span class="required-mark">*</span>
+          </label>
+
           <input
             id="preparationTime"
             type="number"
             [formField]="recipeForm.preparationTime"
           />
+
         </div>
+
       </div>
 
       <div class="form-field">
+
         <label for="origin">Recipe Origin</label>
+
         <input
           id="origin"
           type="text"
           placeholder="e.g. Italy"
           [formField]="recipeForm.origin"
         />
+
       </div>
 
+      <app-recipe-origin-map
+        [coordinates]="originCoordinates()"
+        [disabled]="pending()"
+        (coordinatesChange)="onOriginCoordinatesChange($event)"
+      />
+
       <div class="form-field">
+
         <label for="originStory">Recipe Story</label>
+
         <textarea
           id="originStory"
           rows="4"
           [formField]="recipeForm.originStory"
         ></textarea>
+
       </div>
 
+      <!-- Ingredients -->
+
+      <section class="ingredients-section">
+
+        <h2>Ingredients</h2>
+
+        @for (entry of recipeForm.ingredients; track entry; let i = $index) {
+
+          <div class="ingredient-row">
+
+            <div class="form-field ingredient-select-field">
+
+              <label [attr.for]="'ingredient-' + i">
+                Ingredient <span class="required-mark">*</span>
+              </label>
+
+              <select
+                #ingredientSelect
+                [id]="'ingredient-' + i"
+                [formField]="entry.ingredientId"
+                [class.branded-ingredient]="isBranded(entry.ingredientId().value())"
+                (change)="selectDefaultUnit(i, ingredientSelect.value)"
+              >
+
+                <option value="">Select ingredient</option>
+
+                @for (ingredient of ingredients.value(); track ingredient.id) {
+
+                  <option
+                    [value]="ingredient.id"
+                    [class.branded-ingredient]="ingredient.kind === 'BRANDED'"
+                  >
+                    {{ ingredient.name }}
+                  </option>
+
+                }
+
+              </select>
+
+              @if (entry.ingredientId().touched()) {
+                @for (error of entry.ingredientId().errors(); track $index) {
+                  <p class="form-error">{{ error.message }}</p>
+                }
+              }
+
+            </div>
+
+            <div class="form-field">
+
+              <label [attr.for]="'quantity-' + i">Quantity</label>
+
+              <input
+                [id]="'quantity-' + i"
+                type="number"
+                step="any"
+                placeholder="Optional"
+                [formField]="entry.quantity"
+              />
+
+              @for (error of entry.quantity().errors(); track $index) {
+                <p class="form-error">{{ error.message }}</p>
+              }
+
+            </div>
+
+            <div class="form-field">
+
+              <label [attr.for]="'unit-' + i">
+
+                Unit
+
+                @if (entry.quantity().value() !== null) {
+                  <span class="required-mark">*</span>
+                }
+
+              </label>
+
+              <select
+                [id]="'unit-' + i"
+                [formField]="entry.unitId"
+              >
+
+                <option value="">None</option>
+
+                @for (unit of measurementUnits.value(); track unit.id) {
+                  <option [value]="unit.id">
+                    {{ unit.name }} ({{ unit.abbreviation }})
+                  </option>
+                }
+
+              </select>
+
+              @for (error of entry.unitId().errors(); track $index) {
+                <p class="form-error">{{ error.message }}</p>
+              }
+
+            </div>
+
+            <button
+              class="remove-ingredient-button"
+              type="button"
+              title="Remove ingredient"
+              [attr.aria-label]="'Remove ingredient ' + (i + 1)"
+              [disabled]="pending()"
+              (click)="removeIngredient(i)"
+            >
+
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 6h18" />
+                <path d="M19 6l-1 14H6L5 6" />
+                <path d="M9 6V3h6v3" />
+                <path d="M10 10v6" />
+                <path d="M14 10v6" />
+              </svg>
+
+            </button>
+
+          </div>
+
+        } @empty {
+
+          <p class="empty-ingredients">
+            No ingredients added yet.
+          </p>
+
+        }
+
+        <button
+          class="add-ingredient-button"
+          type="button"
+          [disabled]="pending()"
+          (click)="addIngredient()"
+        >
+
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M12 5v14" />
+            <path d="M5 12h14" />
+          </svg>
+
+          Add ingredient
+
+        </button>
+
+      </section>
+
+      <!-- Preparation steps -->
+
+      <section class="steps-section">
+
+        <h2>Preparation steps</h2>
+
+        @for (
+          step of recipeForm.steps;
+          track step;
+          let i = $index;
+          let first = $first;
+          let last = $last
+        ) {
+
+          <div class="step-card">
+
+            <div class="step-header">
+
+              <h3>Step {{ i + 1 }}</h3>
+
+              <div class="step-actions">
+
+                <button
+                  class="step-button"
+                  type="button"
+                  title="Move up"
+                  aria-label="Move step up"
+                  [disabled]="first || pending()"
+                  (click)="moveStep(i, -1)"
+                >
+                  ↑
+                </button>
+
+                <button
+                  class="step-button"
+                  type="button"
+                  title="Move down"
+                  aria-label="Move step down"
+                  [disabled]="last || pending()"
+                  (click)="moveStep(i, 1)"
+                >
+                  ↓
+                </button>
+
+                <button
+                  class="step-button"
+                  type="button"
+                  title="Remove step"
+                  aria-label="Remove step"
+                  [disabled]="pending()"
+                  (click)="removeStep(i)"
+                >
+
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 6h18" />
+                    <path d="M19 6l-1 14H6L5 6" />
+                    <path d="M9 6V3h6v3" />
+                    <path d="M10 10v6" />
+                    <path d="M14 10v6" />
+                  </svg>
+
+                </button>
+
+              </div>
+
+            </div>
+
+            <div class="form-field">
+
+              <label [attr.for]="'step-title-' + i">Title</label>
+
+              <input
+                [id]="'step-title-' + i"
+                type="text"
+                [formField]="step.title"
+              />
+
+              @for (error of step.title().errors(); track $index) {
+                <p class="form-error">{{ error.message }}</p>
+              }
+
+            </div>
+
+            <div class="form-field">
+
+              <label [attr.for]="'step-description-' + i">
+                Description
+              </label>
+
+              <textarea
+                [id]="'step-description-' + i"
+                rows="3"
+                [formField]="step.description"
+              ></textarea>
+
+              @for (error of step.description().errors(); track $index) {
+                <p class="form-error">{{ error.message }}</p>
+              }
+
+            </div>
+
+            <div class="form-row">
+
+              <div class="form-field">
+
+                <label [attr.for]="'step-type-' + i">
+                  Preparation type
+                  <span class="required-mark">*</span>
+                </label>
+
+                <select
+                  [id]="'step-type-' + i"
+                  [formField]="step.preparationType"
+                >
+
+                  @for (type of preparationTypes; track type) {
+                    <option [value]="type">
+                      {{ type.charAt(0) + type.slice(1).toLowerCase().replace('_', ' ') }}
+                    </option>
+                  }
+
+                </select>
+
+              </div>
+
+              <div class="form-field">
+
+                <label [attr.for]="'step-duration-' + i">
+
+                  Duration (minutes)
+
+                  @if (requiresDuration(step.preparationType().value())) {
+                    <span class="required-mark">*</span>
+                  }
+
+                </label>
+
+                <input
+                  [id]="'step-duration-' + i"
+                  type="number"
+                  step="1"
+                  [placeholder]="requiresDuration(step.preparationType().value()) ? 'Required' : 'Optional'"
+                  [formField]="step.duration"
+                />
+
+                @for (error of step.duration().errors(); track $index) {
+                  <p class="form-error">{{ error.message }}</p>
+                }
+
+              </div>
+
+            </div>
+
+            <app-recipe-media-editor
+              #stepMedia
+              [photosOnly]="true"
+              [initialPhotos]="step().value().photoUrls"
+              [busy]="pending()"
+            />
+
+          </div>
+
+        } @empty {
+
+          <p class="empty-ingredients">
+            No preparation steps added yet.
+          </p>
+
+        }
+
+        <button
+          class="add-ingredient-button"
+          type="button"
+          [disabled]="pending()"
+          (click)="addStep()"
+        >
+
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M12 5v14" />
+            <path d="M5 12h14" />
+          </svg>
+
+          Add step
+
+        </button>
+
+      </section>
+
+      <!-- Media -->
+
+      <section class="media-section">
+
+        <h2>Recipe media</h2>
+
+        <app-recipe-media-editor
+          #mediaEditor
+          [initialPhotos]="initialPhotos()"
+          [initialVideoUrl]="existingRecipe()?.videoUrl ?? null"
+          [initialUploadedVideoUrl]="existingRecipe()?.uploadedVideoUrl ?? null"
+          [busy]="pending()"
+        />
+
+      </section>
+
       @if (saveError()) {
-        <p class="form-error" role="alert">{{ saveError() }}</p>
+
+        <p class="form-error" role="alert">
+          {{ saveError() }}
+        </p>
+
       }
 
       <div class="form-actions">
+
         <button
           class="save-button"
           type="submit"
-          [disabled]="!recipeForm().valid() || pending()"
+          [disabled]="!canSave(mediaEditor)"
         >
-          {{ pending() ? 'Creating...' : 'Create Recipe' }}
+          {{ pending() ? 'Saving...' : editing() ? 'Save Changes' : 'Create Recipe' }}
         </button>
 
-        <a class="cancel-link" routerLink="/users/1/recipes">
+        <a
+          class="cancel-link"
+          [routerLink]="editing()
+            ? ['/recipes', id()]
+            : ['/users', currentUser()?.id, 'recipes']"
+        >
           Cancel
         </a>
+
       </div>
+
+      <!-- Update confirmation -->
+
+      <dialog
+        #confirmDialog
+        class="app-dialog app-dialog--recipe-confirmation"
+        aria-labelledby="edit-dialog-title"
+      >
+
+        <h2 id="edit-dialog-title">Save changes?</h2>
+
+        <p>Are you sure you want to update this recipe?</p>
+
+        <div class="app-dialog-actions form-actions">
+
+          <button
+            class="save-button"
+            type="button"
+            (click)="confirmDialog.close(); saveRecipe(mediaEditor)"
+          >
+            Confirm
+          </button>
+
+          <button
+            class="cancel-button"
+            type="button"
+            (click)="confirmDialog.close()"
+          >
+            Cancel
+          </button>
+
+        </div>
+
+      </dialog>
 
     </form>
 

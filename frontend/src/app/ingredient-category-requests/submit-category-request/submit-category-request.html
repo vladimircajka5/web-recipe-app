@@ -1,0 +1,113 @@
+<section class="request-page">
+  <div class="request-card">
+    @if (savedRequest(); as request) {
+      <h1>Request submitted</h1>
+
+      <p role="status">
+        Your category request was submitted successfully
+        and is awaiting review.
+      </p>
+
+      <p>
+        Suggested category:
+        <strong>{{ request.suggestedCategoryName }}</strong>
+      </p>
+
+      <div class="request-actions">
+        <a
+            class="cancel-link"
+            [routerLink]="['/ingredient-category-requests', request.id]"
+        >
+            View request details
+        </a>
+
+        <a class="cancel-link" routerLink="/">Back to recipes</a>
+      </div>
+    } @else {
+      <h1>Suggest an ingredient category</h1>
+
+      <p class="request-description">
+        Tell us which ingredient or element needs a new category.
+        An administrator will review your suggestion.
+      </p>
+
+      <form (submit)="submit($event)" novalidate>
+        <div class="request-field">
+          <label for="elementName">Ingredient or element name</label>
+
+          <input
+            id="elementName"
+            type="text"
+            [formField]="requestForm.elementName"
+          />
+
+          @if (
+            requestForm.elementName().dirty() ||
+            requestForm.elementName().touched()
+          ) {
+            @for (error of requestForm.elementName().errors(); track $index) {
+              <p class="request-error">{{ error.message }}</p>
+            }
+          }
+        </div>
+
+        <div class="request-field">
+          <label for="suggestedCategoryName">Suggested category name</label>
+
+          <input
+            id="suggestedCategoryName"
+            type="text"
+            [formField]="requestForm.suggestedCategoryName"
+          />
+
+          @if (
+            requestForm.suggestedCategoryName().dirty() ||
+            requestForm.suggestedCategoryName().touched()
+          ) {
+            @for (
+              error of requestForm.suggestedCategoryName().errors();
+              track $index
+            ) {
+              <p class="request-error">{{ error.message }}</p>
+            }
+          }
+        </div>
+
+        <div class="request-field">
+          <label for="explanation">Explanation (optional)</label>
+
+          <textarea
+            id="explanation"
+            rows="5"
+            [formField]="requestForm.explanation"
+          ></textarea>
+
+          @if (
+            requestForm.explanation().dirty() ||
+            requestForm.explanation().touched()
+          ) {
+            @for (error of requestForm.explanation().errors(); track $index) {
+              <p class="request-error">{{ error.message }}</p>
+            }
+          }
+        </div>
+
+        @if (saveError(); as message) {
+          <p class="request-error submit-error" role="alert">{{ message }}</p>
+        }
+
+        <div class="request-actions">
+          <button
+            class="submit-button"
+            type="submit"
+            [disabled]="!requestForm().valid() || pending()"
+          >
+            {{ pending() ? 'Submitting...' : 'Submit request' }}
+          </button>
+
+          <a class="cancel-link" routerLink="/">Cancel</a>
+        </div>
+      </form>
+    }
+  </div>
+</section>

@@ -1,4 +1,14 @@
+import type { IngredientKind } from '../ingredients/ingredient.model';
+
 export type RecipeFeed = 'popular' | 'newest' | 'can-prepare';
+
+export type PreparationType =
+  'BOILING' | 'BAKING' | 'FRYING' | 'STEWING' |
+  'GRILLING' | 'BREADING' | 'STEAMING' | 'NO_HEAT' | 'OTHER';
+
+export type RecipeMapMode = 'AUTHOR_REGION' | 'RECIPE_ORIGIN';
+
+export type MapLocationType = 'COUNTRY' | 'REGION';
 
 export interface RecipeFeedQuery {
   feed: RecipeFeed;
@@ -12,6 +22,7 @@ export interface RecipeCardDto {
   name: string;
   authorId: number;
   authorUsername: string;
+  authorRegion: string | null;
   mealTypeId: number;
   mealTypeName: string;
   dishTypeId: number;
@@ -26,16 +37,45 @@ export interface RecipeCardDto {
   allergens: readonly string[];
 }
 
+export interface RecipeIngredientDto {
+  ingredientId: number;
+  ingredientName: string;
+  kind: IngredientKind;
+  quantity: number | null;
+  unitId: number | null;
+  unitName: string | null;
+  unitAbbreviation: string | null;
+  position: number;
+}
+
+export interface RecipeStepDto {
+  title: string | null;
+  description: string | null;
+  preparationType: PreparationType;
+  duration: number | null;
+  position: number;
+  photoUrls: readonly string[];
+}
+
 export interface RecipeDetailDto extends RecipeCardDto {
   description: string;
   origin: string | null;
+  originLatitude: number | null;
+  originLongitude: number | null;
   originStory: string | null;
+  ratingCount: number;
+  additionalPhotoUrls: readonly string[];
+  videoUrl: string | null;
+  uploadedVideoUrl: string | null;
+  ingredients: readonly RecipeIngredientDto[];
+  steps: readonly RecipeStepDto[];
 }
 
 export interface RecipeCardData {
   id: number;
   name: string;
   authorName: string;
+  authorRegion: string | null;
   mealType: string;
   dishType: string;
   dietaryType: string;
@@ -48,16 +88,37 @@ export interface RecipeCardData {
 }
 
 export interface RecipeDetailData extends RecipeCardData {
+  additionalPhotoUrls: readonly string[];
+  videoUrl: string | null;
+  uploadedVideoUrl: string | null;
   description: string;
   origin: string | null;
+  originLatitude: number | null;
+  originLongitude: number | null;
   originStory: string | null;
-  ingredients: readonly string[];
-  steps: readonly string[];
+  ingredients: readonly RecipeIngredientDto[];
+  steps: readonly RecipeStepDto[];
+  ratingCount: number;
 }
 
 export interface RecipeTypeOption {
   id: number;
   name: string;
+}
+
+export interface CreateRecipeIngredientData {
+  ingredientId: number;
+  quantity: number | null;
+  unitId: number | null;
+}
+
+export interface CreateRecipeStepData {
+  title: string | null;
+  description: string | null;
+  preparationType: PreparationType;
+  duration: number | null;
+  photoCount: number;
+  retainedPhotoUrls: string[];
 }
 
 export interface CreateRecipeData {
@@ -69,5 +130,72 @@ export interface CreateRecipeData {
   servings: number;
   preparationTime: number;
   origin: string | null;
+  originLatitude?: number | null;
+  originLongitude?: number | null;
   originStory: string | null;
+  ingredients: CreateRecipeIngredientData[];
+  steps: CreateRecipeStepData[];
+  videoUrl?: string | null;
+  retainedPhotoUrls: string[];
+  retainedVideoUrl: string | null;
+}
+
+export interface MyRecipeRatingDto {
+  value: number | null;
+}
+
+export interface RecipeMediaFiles {
+  mainPhoto: File | null;
+  additionalPhotos: File[];
+  video: File | null;
+}
+
+export interface RecipeMapLocationDto {
+  recipeId: number;
+  latitude: number;
+  longitude: number;
+  photoUrl: string | null;
+  name: string;
+  author: string;
+  dishType: string;
+  origin: string | null;
+  originCountry: string | null;
+  originRegion: string | null;
+  originCity: string | null;
+  averageRating: number | null;
+}
+
+export interface MapLocation {
+  name: string;
+  country: string;
+  type: MapLocationType;
+  latitude: number;
+  longitude: number;
+  zoom: number;
+  extent?: [number, number, number, number];
+}
+
+export interface RecipeOriginCoordinates {
+  latitude: number;
+  longitude: number;
+}
+
+export interface PhotonResponse {
+  features: PhotonFeature[];
+}
+
+export interface PhotonFeature {
+  properties: {
+    name?: string;
+    country?: string;
+    countrycode?: string;
+    type?: string;
+    osm_value?: string;
+    extent?: [number, number, number, number];
+  };
+
+  geometry: {
+    type: string;
+    coordinates: [number, number];
+  };
 }

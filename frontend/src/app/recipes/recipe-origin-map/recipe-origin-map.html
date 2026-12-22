@@ -1,0 +1,50 @@
+<section class="origin-map">
+
+  <div class="origin-map-header">
+    <h3>Select recipe location</h3>
+
+    <span class="optional-label">Optional</span>
+  </div>
+
+  <p class="origin-map-description">
+    Click on the map to select the recipe's origin.
+    Click another location to move the marker.
+  </p>
+
+  <div
+    #map
+    class="origin-map-canvas"
+    role="application"
+    aria-label="Interactive map for selecting recipe origin"
+  ></div>
+
+  @if (coordinates(); as location) {
+    <div class="location-details">
+
+      <div class="location-coordinates">
+        <span>
+          Latitude: {{ location.latitude }}
+        </span>
+
+        <span>
+          Longitude: {{ location.longitude }}
+        </span>
+      </div>
+
+      <button
+        type="button"
+        class="clear-location"
+        [disabled]="disabled()"
+        (click)="clearLocation()"
+      >
+        Clear location
+      </button>
+
+    </div>
+  } @else {
+    <p class="location-placeholder">
+      No location selected.
+    </p>
+  }
+
+</section>

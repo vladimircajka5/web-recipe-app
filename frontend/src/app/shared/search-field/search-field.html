@@ -1,0 +1,23 @@
+<label [for]="inputId()">{{ label() }}</label>
+
+<div class="search-field">
+  <input
+    #searchInput
+    [id]="inputId()"
+    type="search"
+    [value]="value()"
+    (input)="value.set(searchInput.value)"
+    (keydown.enter)="handleEnter($event)"
+  />
+
+  @if (value()) {
+    <button
+      class="search-clear"
+      type="button"
+      [attr.aria-label]="'Clear ' + label().toLowerCase()"
+      (click)="clear()"
+    >
+      <span aria-hidden="true">×</span>
+    </button>
+  }
+</div>

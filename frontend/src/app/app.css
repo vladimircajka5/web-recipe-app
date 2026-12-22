@@ -120,11 +120,6 @@
     grid-row: 1;
   }
 
-  .site-account {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
   .site-nav {
     grid-column: 1 / -1;
     grid-row: 2;
@@ -154,4 +149,35 @@
   .site-logo {
     display: none;
   }
+}
+
+.site-account {
+    justify-self: end;
+    min-width: 9rem;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+
+.logout-button {
+  border: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.site-avatar {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.nav-button {
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
 }

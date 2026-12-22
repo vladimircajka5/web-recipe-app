@@ -3,9 +3,18 @@ import { Component, computed, effect, inject, input, signal } from '@angular/cor
 import { FormField, form, maxLength, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 
+import { AuthService } from '../../auth/auth.service';
 import { UserService } from '../user.service';
 import type { UpdateUserProfileData } from '../user.model';
+import { getHttpErrorMessage } from '../../shared/http-error-message';
 
+interface ProfileFormData {
+  profilePictureUrl: string;
+  region: string;
+  biography: string;
+}
+
+// Loads and updates the current user profile.
 @Component({
   selector: 'app-edit-profile',
   imports: [FormField, RouterLink],
@@ -14,14 +23,23 @@ import type { UpdateUserProfileData } from '../user.model';
 })
 export class EditProfile {
 
+  // ===== Dependencies =====
+
   private readonly userService = inject(UserService);
   private readonly router = inject(Router);
+  private readonly authService = inject(AuthService);
+
+
+  // ===== Profile input and resource =====
 
   readonly id = input.required<string>();
 
   protected readonly profile = this.userService.loadProfile(this.id);
 
-  private readonly model = signal({
+
+  // ===== Form data and validation =====
+
+  private readonly model = signal<ProfileFormData>({
     profilePictureUrl: '',
     region: '',
     biography: '',
@@ -34,16 +52,20 @@ export class EditProfile {
     maxLength(path.biography, 2000);
   });
 
-  protected readonly pending = signal(false);
+
+  // ===== View state =====
+
+  protected readonly pending = signal<boolean>(false);
   protected readonly saveError = signal<string | null>(null);
 
-  protected readonly notFound = computed(() => {
+  protected readonly notFound = computed<boolean>(() => {
     const error = this.profile.error();
     return error instanceof HttpErrorResponse && error.status === 404;
   });
 
-  
-  
+
+  // ===== Initialization =====
+
   constructor() {
     effect(() => {
       if (this.profile.hasValue()) {
@@ -51,7 +73,7 @@ export class EditProfile {
 
         this.model.set({
           profilePictureUrl: user.profilePictureUrl ?? '',
-          region: user.region,
+          region: user.region ?? '',
           biography: user.biography ?? '',
         });
       }
@@ -59,6 +81,7 @@ export class EditProfile {
   }
 
 
+  // ===== Form submission =====
 
   protected submit(event: Event): void {
     event.preventDefault();
@@ -78,6 +101,8 @@ export class EditProfile {
 
     this.userService.updateProfile(this.id(), data).subscribe({
       next: (updatedUser) => {
+        this.authService.updateProfilePicture(updatedUser.profilePictureUrl);
+
         this.router.navigate(['/users', updatedUser.id]);
       },
       error: (error: HttpErrorResponse) => {
@@ -85,6 +110,20 @@ export class EditProfile {
           this.saveError.set('Invalid profile data. Please check your entries.');
         } else if (error.status === 404) {
           this.saveError.set('User not found.');
+        } else if (error.status === 422) {
+          this.saveError.set(
+            getHttpErrorMessage(
+              error,
+              'The region could not be resolved or is ambiguous. Enter a more specific region.'
+            )
+          );
+        } else if (error.status === 503) {
+          this.saveError.set(
+            getHttpErrorMessage(
+              error,
+              'The location service is unavailable. Your profile was not updated. Try again later.'
+            )
+          );
         } else {
           this.saveError.set('Could not save profile changes.');
         }

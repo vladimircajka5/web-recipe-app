@@ -1,0 +1,271 @@
+<section class="reports-page">
+  <h1>Content Reports</h1>
+
+  <div class="report-status-filter">
+    <select
+      #statusSelect
+      aria-label="Filter reports by status"
+      [value]="query().status ?? ''"
+      (change)="changeStatus(statusSelect.value)"
+    >
+      <option value="">All statuses</option>
+      @for (status of statuses; track status) {
+        <option [value]="status">{{ status | titlecase }}</option>
+      }
+    </select>
+  </div>
+
+  @if (reportsRequest.isLoading()) {
+    <p role="status">Loading reports…</p>
+  } @else if (reportsRequest.error()) {
+    <p role="alert">Could not load content reports.</p>
+    <button class="app-button report-list-button" type="button" (click)="reportsRequest.reload()">
+      Try again
+    </button>
+  } @else if (reportsRequest.hasValue()) {
+    @let result = reportsRequest.value();
+
+    @for (report of result.content; track report.id) {
+      <article class="report-card">
+        <h2>
+          Report #{{ report.id }} · {{ report.targetType === 'PHOTO'
+          ? (report.photoKey ? 'Additional Photo' : 'Main Photo')
+          : (report.targetType | titlecase) }}
+        </h2>
+
+        <dl class="report-detail-meta">
+          <div>
+            <dt>Report</dt>
+            <dd>#{{ report.id }}</dd>
+          </div>
+          <div>
+            <dt>Reported by</dt>
+            <dd>{{ report.reporterUsername }}</dd>
+          </div>
+          <div>
+            <dt>Status</dt>
+            <dd>{{ report.status | titlecase }}</dd>
+          </div>
+          <div>
+            <dt>Submitted</dt>
+            <dd>{{ report.createdAt | date: 'medium' }}</dd>
+          </div>
+        </dl>
+
+        <p class="reported-comment-text">
+          <strong>Reason for reporting</strong><br />
+          {{ report.reason }}
+        </p>
+
+        <button
+          class="app-button report-list-button"
+          type="button"
+          [attr.aria-label]="'Open report ' + report.id"
+          (click)="openReport(report.id)"
+        >
+          Open report
+        </button>
+      </article>
+    } @empty {
+      <p>No reports match the selected status.</p>
+    }
+
+  
+    <app-paginator
+      [page]="result.page"
+      [totalPages]="result.totalPages"
+      label="Report pages"
+      (pageChange)="goToPage($event)"
+    />
+  }
+</section>
+
+<dialog
+  #reportDialog
+  class="app-dialog app-dialog--report-details"
+  aria-labelledby="report-dialog-title"
+  (cancel)="preventCloseWhileSaving($event)"
+  (close)="clearSelectedReport()"
+>
+  <h2 id="report-dialog-title">Report details</h2>
+
+  @if (decisionError(); as message) {
+    <p role="alert">{{ message }}</p>
+  }
+
+  @if (detailRequest.isLoading()) {
+    <p role="status">Loading report details…</p>
+  } @else if (reportNotFound()) {
+    <p role="alert">This report no longer exists.</p>
+  } @else if (detailRequest.error()) {
+    <p role="alert">Could not load report details.</p>
+    <button class="app-button report-list-button" type="button" (click)="detailRequest.reload()">
+      Try again
+    </button>
+  } @else if (detailRequest.hasValue()) {
+    @let detail = detailRequest.value();
+    @let report = detail.report;
+
+    <section class="report-detail-section">
+      <h3>Report information</h3>
+
+      <dl class="report-detail-meta">
+        <div>
+          <dt>Report</dt>
+          <dd>#{{ report.id }}</dd>
+        </div>
+        <div>
+          <dt>Reported by</dt>
+          <dd>{{ report.reporterUsername }}</dd>
+        </div>
+        <div>
+          <dt>Status</dt>
+          <dd>{{ report.status | titlecase }}</dd>
+        </div>
+        <div>
+          <dt>Submitted</dt>
+          <dd>{{ report.createdAt | date: 'medium' }}</dd>
+        </div>
+      </dl>
+
+      <p class="reported-comment-text">
+        <strong>Reason for reporting</strong><br />
+        {{ report.reason }}
+      </p>
+    </section>
+
+    <section class="report-detail-section">
+      <h3>Reported content</h3>
+
+      @if (detail.recipeId !== null) {
+        <p>
+          @if (detail.recipeVisible) {
+            <a class="back-link" [routerLink]="['/recipes', detail.recipeId]">
+              {{ detail.recipeName }}
+            </a>
+          } @else {
+            {{ detail.recipeName }} <span>(removed)</span>
+          }
+
+          @if (report.targetType === 'PHOTO') {
+            <span> – {{ report.photoKey ? 'Additional Photo' : 'Main Photo' }}</span>
+          } @else if (report.targetType === 'COMMENT') {
+            <span> – Comment #{{ report.targetId }}</span>
+          }
+        </p>
+
+        @if (detail.contentAuthorUsername; as author) {
+          <p>
+            <strong>{{ report.targetType === 'COMMENT' ? 'Comment author: ' : 'Recipe author: ' }}</strong>
+            {{ author }}
+          </p>
+        }
+
+        @if (detail.contentText; as text) {
+          <p class="reported-comment-text">
+            <strong>{{ report.targetType === 'COMMENT' ? 'Comment text' : 'Recipe description' }}</strong><br />
+            {{ text }}
+          </p>
+        }
+
+        @if (detail.photoUrl; as photoUrl) {
+          <img
+            class="reported-photo"
+            [src]="photoUrl"
+            [alt]="detail.recipeName ?? 'Reported photo'"
+          />
+        } @else if (report.targetType === 'PHOTO') {
+          <p>Photo unavailable.</p>
+        }
+      } @else {
+        <p>{{ report.targetType === 'PHOTO' ? 'Photo unavailable.' : 'The reported content is unavailable.' }}</p>
+      }
+    </section>
+
+    @if (report.rejectionReason; as reason) {
+      <section class="report-detail-section">
+        <h3>Decision</h3>
+        <p class="reported-comment-text"><strong>Rejection reason</strong><br />{{ reason }}</p>
+      </section>
+    }
+
+    @if (report.status === 'NEW') {
+      @if (decision(); as action) {
+        @if (action === 'reject') {
+          <label class="report-decision-field">
+            Rejection reason
+            <textarea
+              #reasonInput
+              rows="3"
+              required
+              [value]="rejectionReason()"
+              [disabled]="decisionPending()"
+              (input)="rejectionReason.set(reasonInput.value)"
+            ></textarea>
+          </label>
+        } @else {
+          <p>Accept this report?</p>
+        }
+
+       @if (action === 'accept' && detail.recipeId !== null &&
+        (report.targetType !== 'PHOTO' || detail.photoUrl !== null)) {
+          <label class="report-removal-option">
+            <input
+              #removeContentInput
+              type="checkbox"
+              [checked]="removeContent()"
+              [disabled]="decisionPending()"
+              (change)="removeContent.set(removeContentInput.checked)"
+            />
+            Remove reported content
+          </label>
+        }
+
+        <div class="report-decision-actions">
+          <button
+            class="app-button report-list-button"
+            type="button"
+            [disabled]="decisionPending()"
+            (click)="cancelDecision()"
+          >
+            Cancel
+          </button>
+          <button
+            class="app-button report-list-button"
+            type="button"
+            [disabled]="decisionPending() || (action === 'reject' && !rejectionReason().trim())"
+            (click)="confirmDecision()"
+          >
+            @if (decisionPending()) {
+              Saving…
+            } @else if (action === 'accept') {
+              Confirm acceptance
+            } @else {
+              Confirm rejection
+            }
+          </button>
+        </div>
+      } @else {
+        <div class="report-decision-actions">
+          <button class="app-button report-list-button" type="button" (click)="decision.set('accept')">
+            Accept
+          </button>
+          <button class="app-button report-list-button" type="button" (click)="decision.set('reject')">
+            Reject
+          </button>
+        </div>
+      }
+    }
+  }
+
+  <form class="app-dialog-actions" method="dialog">
+    <button
+      class="app-button report-list-button"
+      type="submit"
+      [disabled]="decisionPending()"
+      autofocus
+    >
+      Close
+    </button>
+  </form>
+</dialog>

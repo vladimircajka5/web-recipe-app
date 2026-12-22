@@ -46,13 +46,17 @@
           <p class="profile-label">User profile</p>
           <h1>{{ user.username }}</h1>
           <p class="profile-region">
-            <strong>Region:</strong> {{ user.region }}
+            <strong>Region:</strong> {{ user.region || 'Not specified' }}
           </p>
-          <a class="edit-profile-link" [routerLink]="['/users', user.id, 'edit']">
-            Edit Profile
-          </a>
+          @if (currentUser()?.id === user.id) {
+            <a class="profile-action-link"
+              [routerLink]="['/users', user.id, 'edit']">
+              Edit Profile
+            </a>
+          }
 
         </div>
+
 
       </div>
 
@@ -70,6 +74,79 @@
 
       </div>
 
+        @if (currentUser()?.id === user.id) {
+          <section class="profile-suggestion">
+            <div class="profile-suggestion-info">
+              <h2>Missing an ingredient category?</h2>
+              <p>Suggest a new category for administrator review.</p>
+            </div>
+
+            <a
+              class="profile-action-link category-request-link"
+              routerLink="/ingredient-category-requests/new"
+            >
+              Suggest category
+            </a>
+          </section>
+        }
+
+        @if (currentUser()?.id === user.id) {
+          <section class="profile-suggestion">
+            <div class="profile-suggestion-info">
+              <h2>My category requests</h2>
+              <p>View your submitted category suggestions and their status.</p>
+            </div>
+
+            <a
+              class="profile-action-link category-request-link"
+              [routerLink]="['/users', user.id, 'category-requests']"
+            >
+              My category requests
+            </a>
+          </section>
+        }
+
+        @if (currentUser()?.id === user.id) {
+
+          <section class="profile-suggestion">
+
+            <div class="profile-suggestion-info">
+              <h2>Reported inappropriate content?</h2>
+              <p>View your submitted reports and track their current status.</p>
+            </div>
+
+            <a class="profile-action-link category-request-link"
+              [routerLink]="['/users', user.id, 'reports']">
+              My Reports
+            </a>
+
+          </section>
+
+        }
+
+
+        @if (currentUser()?.id === user.id) {
+
+          <section class="profile-suggestion">
+
+            <div class="profile-suggestion-info">
+
+              <h2>Account Security</h2>
+
+              <p>Update your password to keep your account secure.</p>
+
+            </div>
+
+            <a class="profile-action-link category-request-link"
+              routerLink="/change-password">
+              Change Password
+            </a>
+
+          </section>
+
+        }
+
+        
     </div>
 
   } @else {

@@ -1,0 +1,36 @@
+@let author = replyTo();
+@let isReply = author !== null;
+
+<form [class.comment-reply-form]="isReply" (submit)="submit($event, photoEditor)">
+  <label>
+    {{ isReply ? 'Reply to ' + author : 'Write a comment' }}
+    <textarea rows="3" [formField]="draftForm.text" [readOnly]="isReply && busy()"></textarea>
+  </label>
+
+  <app-recipe-media-editor #photoEditor [photosOnly]="true" [busy]="busy()" />
+
+  @if (error(); as message) {
+    <p role="alert">{{ message }}</p>
+  }
+
+  <div class="comment-actions">
+    <button
+      class="app-button app-button--primary app-button--large"
+      type="submit"
+      [disabled]="!canSubmit()"
+    >
+      {{ isReply ? 'Post reply' : posting() ? 'Posting…' : 'Post comment' }}
+    </button>
+
+    @if (isReply) {
+      <button
+        class="app-button"
+        type="button"
+        [disabled]="busy()"
+        (click)="cancelled.emit()"
+      >
+        Cancel
+      </button>
+    }
+  </div>
+</form>

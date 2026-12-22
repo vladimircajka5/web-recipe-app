@@ -5,48 +5,128 @@
   </a>
 
   <ul class="site-nav" aria-label="Main navigation">
-    <li class="site-link">
-      <span class="material-symbols-outlined site-icon" aria-hidden="true">search</span>
-      Search
-    </li>
 
-    <li class="site-link">
-      <span class="material-symbols-outlined site-icon" aria-hidden="true">map</span>
-      Recipe map
-    </li>
-
-    <li class="site-link">
-      <span class="material-symbols-outlined site-icon" aria-hidden="true">inventory_2</span>
-      My pantry
-    </li>
-
-    <li class="site-link">
-      <span class="material-symbols-outlined site-icon" aria-hidden="true">shopping_cart</span>
-      Shopping lists
+    <li>
+      <a class="site-link" routerLink="/search">
+        <span class="material-symbols-outlined site-icon" aria-hidden="true">search</span>
+        Search
+      </a>
     </li>
 
     <li>
-      <a class="site-link" routerLink="/users/1/recipes">
-        <span class="material-symbols-outlined site-icon" aria-hidden="true">menu_book</span>
+      <a class="site-link" routerLink="/recipes/map">
+        <span class="material-symbols-outlined site-icon" aria-hidden="true">
+          map
+        </span>
+        Recipe map
+      </a>
+    </li>
+
+    <li>
+      <a class="site-link" routerLink="/pantry">
+        <span class="material-symbols-outlined site-icon" aria-hidden="true">
+          inventory_2
+        </span>
+        My pantry
+      </a>
+    </li>
+
+    <li>
+      <button class="site-link nav-button"
+              type="button"
+              (click)="openPendingFeature()">
+        <span class="material-symbols-outlined site-icon" aria-hidden="true">
+          shopping_cart
+        </span>
+        Shopping lists
+      </button>
+    </li>
+
+    <li>
+      <a class="site-link"
+        [routerLink]="currentUser()
+          ? ['/users', currentUser()?.id, 'recipes']
+          : ['/login']">
+        <span class="material-symbols-outlined site-icon" aria-hidden="true">
+          menu_book
+        </span>
         My Recipes
       </a>
     </li>
 
     <li>
-      <a class="site-link" routerLink="/users/1">
-        <span class="material-symbols-outlined site-icon" aria-hidden="true">person</span>
-        My profile
+      <a class="site-link"
+        [routerLink]="!currentUser()
+          ? '/login'
+          : currentUser()?.roles?.includes('ROLE_ADMIN')
+            ? '/admin/notifications'
+            : '/notifications'">
+        <span class="material-symbols-outlined site-icon" aria-hidden="true">
+          notifications
+        </span>
+        Notifications
       </a>
     </li>
-  </ul>
 
-  <div class="site-link site-link--account site-account">
-    <span class="material-symbols-outlined site-icon" aria-hidden="true">login</span>
-    Sign in
+    @if (currentUser()?.roles?.includes('ROLE_ADMIN')) {
+      <li>
+        <a class="site-link" routerLink="/admin">
+          <span class="material-symbols-outlined site-icon" aria-hidden="true">
+            admin_panel_settings
+          </span>
+          Administration
+        </a>
+      </li>
+    }
+
+  </ul>
+ <div class="site-account">
+    @if (currentUser(); as user) {
+
+      <a class="site-link site-link--account"
+        [routerLink]="['/users', user.id]">
+
+        @if (user.profilePictureUrl) {
+          <img class="site-avatar"
+              [src]="user.profilePictureUrl"
+              alt="" />
+        } @else {
+          <span class="material-symbols-outlined site-icon"
+                aria-hidden="true">
+            person
+          </span>
+        }
+
+        {{ user.username }}
+      </a>
+
+      <button class="site-link site-link--account logout-button"
+              type="button"
+              (click)="logout()">
+        <span class="material-symbols-outlined site-icon" aria-hidden="true">
+          logout
+        </span>
+        Logout
+      </button>
+
+    } @else {
+
+      <a class="site-link site-link--account"
+        routerLink="/login">
+        <span class="material-symbols-outlined site-icon" aria-hidden="true">
+          login
+        </span>
+        Sign in
+      </a>
+
+    }
   </div>
+
 </header>
 
 
 <main class="page">
   <router-outlet />
 </main>
+
+<app-notification-toast />

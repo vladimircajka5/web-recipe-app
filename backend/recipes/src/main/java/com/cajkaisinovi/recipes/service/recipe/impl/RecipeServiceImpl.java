@@ -1,0 +1,734 @@
+package com.cajkaisinovi.recipes.service.recipe.impl;
+
+import com.cajkaisinovi.recipes.domain.*;
+import com.cajkaisinovi.recipes.domain.recipe.PreparationType;
+import com.cajkaisinovi.recipes.domain.recipe.Recipe;
+import com.cajkaisinovi.recipes.domain.recipe.RecipeIngredient;
+import com.cajkaisinovi.recipes.domain.recipe.RecipeStep;
+import com.cajkaisinovi.recipes.domain.user.User;
+import com.cajkaisinovi.recipes.dto.*;
+import com.cajkaisinovi.recipes.dto.map.RecipeMapLocationDto;
+import com.cajkaisinovi.recipes.dto.map.RecipeMapMode;
+import com.cajkaisinovi.recipes.dto.rating.MyRecipeRatingDto;
+import com.cajkaisinovi.recipes.dto.rating.RatingSummaryDto;
+import com.cajkaisinovi.recipes.dto.recipe.*;
+import com.cajkaisinovi.recipes.repository.*;
+import com.cajkaisinovi.recipes.repository.recipe.RecipeIngredientRepository;
+import com.cajkaisinovi.recipes.repository.recipe.RecipeRepository;
+import com.cajkaisinovi.recipes.repository.recipe.RecipeStepRepository;
+import com.cajkaisinovi.recipes.repository.user.UserRepository;
+import com.cajkaisinovi.recipes.service.recipe.IRecipeMediaService;
+import com.cajkaisinovi.recipes.service.recipe.IRecipeService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+import com.cajkaisinovi.recipes.exception.GeocodingProviderException;
+import com.cajkaisinovi.recipes.service.geocoding.GeocodingResult;
+import com.cajkaisinovi.recipes.service.geocoding.ILocationGeocodingService;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.Locale;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.Optional;
+
+// Handles recipe retrieval, saving and ratings
+@Service
+public class RecipeServiceImpl implements IRecipeService {
+
+    // ===== Constants =====
+
+    private static final List<Integer> PAGE_SIZES = List.of(6, 12, 21);
+
+
+    // ===== Dependencies =====
+
+    @Autowired
+    private RecipeRepository recipeRepository;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private MealTypeRepository mealTypeRepository;
+
+    @Autowired
+    private DishTypeRepository dishTypeRepository;
+
+    @Autowired
+    private DietaryTypeRepository dietaryTypeRepository;
+
+    @Autowired
+    private RatingRepository ratingRepository;
+
+    @Autowired
+    private IngredientRepository ingredientRepository;
+
+    @Autowired
+    private RecipeIngredientRepository recipeIngredientRepository;
+
+    @Autowired
+    private MeasurementUnitRepository measurementUnitRepository;
+
+    @Autowired
+    private RecipeStepRepository recipeStepRepository;
+
+    @Autowired
+    private IRecipeMediaService recipeMediaService;
+
+    @Autowired
+    private ILocationGeocodingService locationGeocodingService;
+
+
+    // ===== Recipe retrieval =====
+
+    @Override
+    @Transactional(readOnly = true)
+    public RecipeDetailDto findById(Long recipeId) {
+        Recipe recipe = recipeRepository.findById(recipeId).orElse(null);
+
+        // NOT_FOUND
+        if (recipe == null) {
+            return null;
+        }
+
+        // OK
+        return toDetailDto(recipe);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<RecipeDetailDto> findByAuthorId(Long userId) {
+        // NOT_FOUND
+        if (!userRepository.existsById(userId)) {
+            return null;
+        }
+
+        List<RecipeDetailDto> recipes = new ArrayList<>();
+
+        for (Recipe recipe : recipeRepository.findByAuthorId(userId)) {
+            recipes.add(toDetailDto(recipe));
+        }
+
+        // OK
+        return recipes;
+    }
+
+
+    // ===== Recipe discovery =====
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponseDto<RecipeCardDto> getRecipes(String sort, int page, int size, List<Long> ingredientIds, String name) {
+        validatePage(page, size);
+
+        Pageable pageable = PageRequest.of(page, size);
+
+        if (name == null || name.isBlank()) {
+            return toRecipePageDto(findRecipePage(sort, pageable, ingredientIds));
+        }
+
+        if (sort != null && !sort.equals("newest")) {
+            throw new IllegalArgumentException("Name search supports only the default or newest sort.");
+        }
+        if (ingredientIds != null && !ingredientIds.isEmpty()) {
+            throw new IllegalArgumentException("Name search cannot be combined with ingredient filtering.");
+        }
+
+        Sort searchOrder = "newest".equals(sort)
+                ? Sort.by(Sort.Direction.DESC, "creationDate", "id")
+                : Sort.by("id");
+
+        Pageable searchPage = PageRequest.of(page, size, searchOrder);
+        return toRecipePageDto(recipeRepository.findByNameContainingIgnoreCase(name.strip(), searchPage));
+    }
+
+    // BAD_REQUEST if the page number or size is invalid
+    private void validatePage(int page, int size) {
+        if (!PAGE_SIZES.contains(size) || page < 0 || page > Integer.MAX_VALUE / size) {
+            throw new IllegalArgumentException("Invalid page number or size.");
+        }
+    }
+
+    // BAD_REQUEST if the requested sort or ingredient identifiers are invalid
+    private Page<Recipe> findRecipePage(String sort, Pageable pageable, List<Long> ingredientIds) {
+        if (sort == null) {
+            Pageable sorted = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by("id"));
+            return recipeRepository.findAll(sorted);
+        }
+
+        if (sort.equals("newest")) {
+            Sort newestFirst = Sort.by(Sort.Direction.DESC, "creationDate", "id");
+            Pageable sorted = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), newestFirst);
+            return recipeRepository.findAll(sorted);
+        }
+
+        if (sort.equals("popular")) {
+            LocalDateTime now = LocalDateTime.now();
+            return recipeRepository.findPopularRecipes(now.minusMonths(1), now, pageable);
+        }
+
+        if (sort.equals("can-prepare")) {
+            if (ingredientIds == null || ingredientIds.isEmpty()) {
+                return Page.empty(pageable);
+            }
+
+            validateIngredientIds(ingredientIds);
+            return recipeRepository.findRecipesICanPrepare(ingredientIds, pageable);
+        }
+
+        throw new IllegalArgumentException("Invalid recipe sort.");
+    }
+
+    // BAD_REQUEST if an ingredient identifier is invalid
+    private void validateIngredientIds(List<Long> ingredientIds) {
+        for (Long id : ingredientIds) {
+            if (id == null || id <= 0) {
+                throw new IllegalArgumentException("Invalid ingredient identifier.");
+            }
+        }
+    }
+
+
+    // ===== Recipe creation and modification =====
+
+    @Override
+    @Transactional
+    public RecipeDetailDto createRecipe(
+            SaveRecipeDto dto,
+            Long authorId,
+            MultipartFile mainPhoto,
+            List<MultipartFile> additionalPhotos,
+            MultipartFile video,
+            List<MultipartFile> stepPhotos) {
+        User author = userRepository.findById(authorId).orElse(null);
+
+        // NOT_FOUND
+        if (author == null) {
+            throw new NoSuchElementException("Author not found.");
+        }
+
+        Recipe recipe = new Recipe();
+
+        recipe.setAuthor(author);
+        recipe.setAuthorRegion(author.getRegion());
+        recipe.setCreationDate(LocalDateTime.now());
+        recipe.setAuthorRegionLatitude(author.getRegionLatitude());
+        recipe.setAuthorRegionLongitude(author.getRegionLongitude());
+
+        // CREATED
+        return saveRecipe(recipe, dto, mainPhoto, additionalPhotos, video, stepPhotos);
+    }
+
+    @Override
+    @Transactional
+    public RecipeDetailDto updateRecipe(
+            Long recipeId,
+            Long authorId,
+            SaveRecipeDto dto,
+            MultipartFile mainPhoto,
+            List<MultipartFile> additionalPhotos,
+            MultipartFile video,
+            List<MultipartFile> stepPhotos) {
+        Recipe recipe = findOwnedRecipe(recipeId, authorId);
+
+        // OK
+        return saveRecipe(recipe, dto, mainPhoto, additionalPhotos, video, stepPhotos);
+    }
+
+    @Override
+    @Transactional
+    public void deleteRecipe(Long recipeId, Long authorId) {
+        Recipe recipe = findOwnedRecipe(recipeId, authorId);
+
+        // NO_CONTENT
+        recipeRepository.delete(recipe);
+    }
+
+    // NOT_FOUND if the recipe is missing; FORBIDDEN if it belongs to another user
+    private Recipe findOwnedRecipe(Long recipeId, Long authorId) {
+        Recipe recipe = recipeRepository.findOneById(recipeId).orElse(null);
+
+        if (recipe == null) {
+            throw new NoSuchElementException("Recipe not found.");
+        }
+
+        if (!recipe.getAuthor().getId().equals(authorId)) {
+            throw new SecurityException("You do not own this recipe.");
+        }
+
+        return recipe;
+    }
+
+    // NOT_FOUND for missing referenced entities; BAD_REQUEST for invalid recipe data
+    private RecipeDetailDto saveRecipe(
+            Recipe recipe,
+            SaveRecipeDto dto,
+            MultipartFile mainPhoto,
+            List<MultipartFile> additionalPhotos,
+            MultipartFile video,
+            List<MultipartFile> stepPhotos) {
+        applyOriginLocation(recipe, dto);
+        applyRecipeData(recipe, dto);
+
+        Recipe saved = recipeRepository.saveAndFlush(recipe);
+
+        saveIngredients(saved, dto.getIngredients());
+
+        saveSteps(saved, dto.getSteps(), stepPhotos);
+
+        recipeMediaService.applyMedia(saved, dto, mainPhoto, additionalPhotos, video);
+
+        recipeRepository.saveAndFlush(saved);
+
+        return toDetailDto(saved);
+    }
+
+    // NOT_FOUND if a referenced classification does not exist
+    private void applyRecipeData(Recipe recipe, SaveRecipeDto dto) {
+        MealType mealType = mealTypeRepository.findById(dto.getMealTypeId()).orElse(null);
+
+        if (mealType == null) {
+            throw new NoSuchElementException("Meal type not found.");
+        }
+
+        DishType dishType = dishTypeRepository.findById(dto.getDishTypeId()).orElse(null);
+
+        if (dishType == null) {
+            throw new NoSuchElementException("Dish type not found.");
+        }
+
+        DietaryType dietaryType = dietaryTypeRepository.findById(dto.getDietaryTypeId()).orElse(null);
+
+        if (dietaryType == null) {
+            throw new NoSuchElementException("Dietary type not found.");
+        }
+
+        recipe.setName(dto.getName().trim());
+        recipe.setDescription(dto.getDescription().trim());
+        recipe.setMealType(mealType);
+        recipe.setDishType(dishType);
+        recipe.setDietaryType(dietaryType);
+        recipe.setServings(dto.getServings());
+        recipe.setPreparationTime(dto.getPreparationTime());
+        recipe.setOriginStory(dto.getOriginStory());
+    }
+
+    private void applyOriginLocation(Recipe recipe, SaveRecipeDto dto) {
+        boolean coordinatesCleared = dto.hasOriginCoordinates()
+                && dto.getOriginLatitude() == null
+                && dto.getOriginLongitude() == null;
+
+        if (dto.hasOriginCoordinates() && !coordinatesCleared) {
+            applySelectedOriginLocation(recipe, dto);
+            return;
+        }
+
+        if (!dto.hasOrigin() && !dto.hasStructuredOrigin() && !coordinatesCleared) {
+            return;
+        }
+
+        String origin = cleanLocation(dto.getOrigin());
+        String country = cleanLocation(dto.getOriginCountry());
+        String region = cleanLocation(dto.getOriginRegion());
+        String city = cleanLocation(dto.getOriginCity());
+
+        if (coordinatesCleared && !dto.hasOrigin()
+                && !dto.hasStructuredOrigin()) {
+            origin = recipe.getOrigin();
+        }
+
+        boolean existingStructuredOrigin =
+                recipe.getOriginCountry() != null
+                        || recipe.getOriginRegion() != null
+                        || recipe.getOriginCity() != null;
+
+        if (!dto.hasStructuredOrigin()
+                && existingStructuredOrigin
+                && (origin == null
+                || normalizeLocation(origin)
+                .equals(normalizeLocation(recipe.getOrigin())))) {
+
+            if (!coordinatesCleared) {
+                return;
+            }
+
+            origin = recipe.getOrigin();
+            country = recipe.getOriginCountry();
+            region = recipe.getOriginRegion();
+            city = recipe.getOriginCity();
+        }
+
+        String currentQuery = buildOriginQuery(
+                recipe.getOrigin(),
+                recipe.getOriginCountry(),
+                recipe.getOriginRegion(),
+                recipe.getOriginCity()
+        );
+
+        String requestedQuery = buildOriginQuery(origin, country, region, city);
+
+        BigDecimal latitude = recipe.getOriginLatitude();
+        BigDecimal longitude = recipe.getOriginLongitude();
+
+        if (requestedQuery == null) {
+            if (coordinatesCleared
+                    || dto.hasStructuredOrigin()
+                    || cleanLocation(recipe.getOrigin()) != null) {
+                latitude = null;
+                longitude = null;
+            }
+
+        } else if (coordinatesCleared
+                || !normalizeLocation(currentQuery)
+                .equals(normalizeLocation(requestedQuery))) {
+
+            GeocodingResult result;
+
+            try {
+                result = locationGeocodingService.geocode(requestedQuery);
+            } catch (GeocodingProviderException exception) {
+                throw new ResponseStatusException(
+                        HttpStatus.SERVICE_UNAVAILABLE,
+                        "The location provider is unavailable.",
+                        exception
+                );
+            }
+
+            switch (result.status()) {
+                case RESOLVED -> {
+                    latitude = result.latitude();
+                    longitude = result.longitude();
+                }
+                case NOT_FOUND -> throw new IllegalArgumentException(
+                        "The recipe origin could not be found. Check the location name or select a point on the map."
+                );
+                case AMBIGUOUS -> throw new IllegalArgumentException(
+                        "Multiple locations were found. Enter a more specific location or select a point on the map."
+                );
+            }
+        }
+
+        recipe.setOrigin(origin);
+        recipe.setOriginCountry(country);
+        recipe.setOriginRegion(region);
+        recipe.setOriginCity(city);
+        recipe.setOriginLatitude(latitude);
+        recipe.setOriginLongitude(longitude);
+    }
+
+    private void applySelectedOriginLocation(Recipe recipe, SaveRecipeDto dto) {
+        if (dto.hasOrigin()) {
+            recipe.setOrigin(cleanLocation(dto.getOrigin()));
+        }
+
+        if (dto.hasStructuredOrigin()) {
+            recipe.setOriginCountry(cleanLocation(dto.getOriginCountry()));
+            recipe.setOriginRegion(cleanLocation(dto.getOriginRegion()));
+            recipe.setOriginCity(cleanLocation(dto.getOriginCity()));
+        }
+
+        recipe.setOriginLatitude(dto.getOriginLatitude());
+        recipe.setOriginLongitude(dto.getOriginLongitude());
+    }
+
+    // ===== Ingredients =====
+
+    // NOT_FOUND for missing ingredients or units; BAD_REQUEST for invalid quantities or units
+    private void saveIngredients(Recipe recipe, List<SaveRecipeIngredientDto> entries) {
+        List<RecipeIngredient> oldIngredients = recipeIngredientRepository.findByRecipeIdOrderByPositionAsc(recipe.getId());
+
+        recipeIngredientRepository.deleteAll(oldIngredients);
+        recipeIngredientRepository.flush();
+
+        List<RecipeIngredient> ingredients = new ArrayList<>();
+
+        int position = 1;
+
+        for (SaveRecipeIngredientDto entry : entries) {
+            ingredients.add(toRecipeIngredient(recipe, entry, position));
+            position++;
+        }
+
+        recipeIngredientRepository.saveAllAndFlush(ingredients);
+    }
+
+    // NOT_FOUND for a missing ingredient or unit; BAD_REQUEST for an invalid quantity
+    private RecipeIngredient toRecipeIngredient(Recipe recipe, SaveRecipeIngredientDto entry, int position) {
+        Ingredient ingredient = ingredientRepository.findById(entry.getIngredientId()).orElse(null);
+
+        if (ingredient == null) {
+            throw new NoSuchElementException("Ingredient not found.");
+        }
+
+        validateIngredientQuantity(entry.getQuantity(), entry.getUnitId());
+
+        MeasurementUnit unit = null;
+
+        if (entry.getUnitId() != null) {
+            unit = measurementUnitRepository.findById(entry.getUnitId()).orElse(null);
+
+            if (unit == null) {
+                throw new NoSuchElementException("Measurement unit not found.");
+            }
+        }
+
+        return new RecipeIngredient(recipe, ingredient, entry.getQuantity(), unit, position);
+    }
+
+    // BAD_REQUEST if a specified quantity is invalid or has no measurement unit
+    private void validateIngredientQuantity(Double quantity, Long unitId) {
+        if (quantity == null) {
+            return;
+        }
+
+        if (!Double.isFinite(quantity) || quantity <= 0) {
+            throw new IllegalArgumentException("Ingredient quantity must be positive.");
+        }
+
+        if (unitId == null) {
+            throw new IllegalArgumentException("A measurement unit is required when quantity is specified.");
+        }
+    }
+
+
+    // ===== Preparation steps =====
+
+    // BAD_REQUEST if step data or its photographs are invalid
+    private void saveSteps(Recipe recipe, List<SaveRecipeStepDto> entries, List<MultipartFile> photos) {
+        if (photos == null) {
+            photos = List.of();
+        }
+
+        List<RecipeStep> oldSteps = recipeStepRepository.findByRecipeIdOrderByPositionAsc(recipe.getId());
+
+        List<String> oldPhotoUrls = new ArrayList<>();
+
+        for (RecipeStep step : oldSteps) {
+            oldPhotoUrls.addAll(step.getPhotoUrls());
+        }
+
+        recipeStepRepository.deleteAll(oldSteps);
+        recipeStepRepository.flush();
+
+        List<RecipeStep> steps = new ArrayList<>();
+
+        int position = 1;
+        int photoIndex = 0;
+
+        for (SaveRecipeStepDto entry : entries) {
+            validateStep(entry);
+
+            int photoCount = entry.getPhotoCount();
+
+            if (photoCount < 0 || photoCount > photos.size() - photoIndex) {
+                throw new IllegalArgumentException("Invalid number of step photographs.");
+            }
+
+            RecipeStep step = new RecipeStep(
+                    recipe, entry.getTitle(), entry.getDescription(), entry.getPreparationType(), entry.getDuration(), position);
+
+            List<MultipartFile> stepPhotos = photos.subList(photoIndex, photoIndex + photoCount);
+            List<String> photoUrls = recipeMediaService.prepareStepPhotos(
+                    recipe.getId(), entry.getRetainedPhotoUrls(), oldPhotoUrls, stepPhotos);
+
+            step.getPhotoUrls().addAll(photoUrls);
+            photoIndex += photoCount;
+
+            steps.add(step);
+            position++;
+        }
+
+        if (photoIndex != photos.size()) {
+            throw new IllegalArgumentException("Invalid number of step photographs.");
+        }
+
+        recipeStepRepository.saveAllAndFlush(steps);
+    }
+
+    // BAD_REQUEST if the preparation type or duration is invalid
+    private void validateStep(SaveRecipeStepDto entry) {
+        PreparationType type = entry.getPreparationType();
+        Integer duration = entry.getDuration();
+
+        if (type == null) {
+            throw new IllegalArgumentException("Preparation type is required.");
+        }
+
+        if (duration == null && type != PreparationType.NO_HEAT && type != PreparationType.OTHER) {
+            throw new IllegalArgumentException("Duration is required for this preparation type.");
+        }
+
+        if (duration != null && duration <= 0) {
+            throw new IllegalArgumentException("Step duration must be positive.");
+        }
+    }
+
+
+    // ===== Recipe ratings =====
+
+    @Override
+    @Transactional
+    public boolean rateRecipe(Long recipeId, Long userId, BigDecimal value) {
+        // NO_CONTENT if saved; NOT_FOUND otherwise
+        return ratingRepository.saveRating(recipeId, userId, value.intValueExact(), LocalDateTime.now()) == 1;
+    }
+
+    @Override
+    public Optional<MyRecipeRatingDto> findMyRating(Long recipeId, Long userId) {
+        // NOT_FOUND
+        if (!recipeRepository.existsById(recipeId)) {
+            return Optional.empty();
+        }
+
+        Rating rating = ratingRepository.findByRecipe_IdAndUser_Id(recipeId, userId).orElse(null);
+        Integer value = null;
+
+        if (rating != null) {
+            value = rating.getValue();
+        }
+
+        // OK
+        return Optional.of(new MyRecipeRatingDto(value));
+    }
+
+
+    // ===== DTO mapping =====
+
+    private PageResponseDto<RecipeCardDto> toRecipePageDto(Page<Recipe> recipes) {
+        List<RecipeCardDto> content = new ArrayList<>();
+
+        for (Recipe recipe : recipes.getContent()) {
+            content.add(toCardDto(recipe));
+        }
+
+        Page<RecipeCardDto> result = new PageImpl<>(content, recipes.getPageable(), recipes.getTotalElements());
+
+        return new PageResponseDto<>(result);
+    }
+
+    private RecipeCardDto toCardDto(Recipe recipe) {
+        RatingSummaryDto summary = ratingRepository.findSummaryByRecipeId(recipe.getId());
+
+        List<String> allergens = recipeRepository.findAllergenNamesByRecipeId(recipe.getId());
+
+        return new RecipeCardDto(recipe, summary.averageRating(), allergens);
+    }
+
+    private RecipeDetailDto toDetailDto(Recipe recipe) {
+        RatingSummaryDto summary = ratingRepository.findSummaryByRecipeId(recipe.getId());
+
+        List<String> allergens = recipeRepository.findAllergenNamesByRecipeId(recipe.getId());
+
+        List<RecipeIngredient> ingredients = recipeIngredientRepository.findByRecipeIdOrderByPositionAsc(recipe.getId());
+
+        List<RecipeIngredientDto> ingredientDtos = new ArrayList<>();
+
+        for (RecipeIngredient ingredient : ingredients) {
+            ingredientDtos.add(new RecipeIngredientDto(ingredient));
+        }
+
+        List<RecipeStep> steps = recipeStepRepository.findByRecipeIdOrderByPositionAsc(recipe.getId());
+
+        List<RecipeStepDto> stepDtos = new ArrayList<>();
+
+        for (RecipeStep step : steps) {
+            stepDtos.add(new RecipeStepDto(step));
+        }
+
+        return new RecipeDetailDto(recipe, summary, allergens, ingredientDtos, stepDtos);
+    }
+
+
+    // ===== Recipe Map =====
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<RecipeMapLocationDto> getMapLocations(RecipeMapMode mode) {
+        List<Recipe> recipes = switch (mode) {
+            case AUTHOR_REGION -> recipeRepository.findWithValidAuthorRegionCoordinates();
+            case RECIPE_ORIGIN -> recipeRepository.findWithValidOriginCoordinates();
+        };
+
+        List<RecipeMapLocationDto> result = new ArrayList<>();
+
+        for (Recipe recipe : recipes) {
+            BigDecimal latitude = mode == RecipeMapMode.AUTHOR_REGION
+                    ? recipe.getAuthorRegionLatitude()
+                    : recipe.getOriginLatitude();
+
+            BigDecimal longitude = mode == RecipeMapMode.AUTHOR_REGION
+                    ? recipe.getAuthorRegionLongitude()
+                    : recipe.getOriginLongitude();
+
+            RatingSummaryDto rating = ratingRepository.findSummaryByRecipeId(recipe.getId());
+
+            result.add(new RecipeMapLocationDto(
+                    recipe.getId(),
+                    latitude,
+                    longitude,
+                    recipe.getMainPhotoUrl(),
+                    recipe.getName(),
+                    recipe.getAuthor().getUsername(),
+                    recipe.getDishType().getName(),
+                    recipe.getOrigin(),
+                    recipe.getOriginCountry(),
+                    recipe.getOriginRegion(),
+                    recipe.getOriginCity(),
+                    rating.averageRating()
+            ));
+        }
+        return result;
+    }
+
+    // helpers
+    private String cleanLocation(String location) {
+        if (location == null || location.isBlank()) {
+            return null;
+        }
+
+        return location.strip().replaceAll("\\s+", " ");
+    }
+
+    private String normalizeLocation(String location) {
+        String cleaned = cleanLocation(location);
+
+        return cleaned == null ? "" : cleaned.toLowerCase(Locale.ROOT);
+    }
+
+    private String buildOriginQuery(String origin, String country, String region, String city) {
+
+        List<String> parts = new ArrayList<>();
+
+        if (cleanLocation(city) != null) {
+            parts.add(cleanLocation(city));
+        }
+
+        if (cleanLocation(region) != null) {
+            parts.add(cleanLocation(region));
+        }
+
+        if (cleanLocation(country) != null) {
+            parts.add(cleanLocation(country));
+        }
+
+        if (!parts.isEmpty()) {
+            return String.join(", ", parts);
+        }
+
+        return cleanLocation(origin);
+    }
+
+}

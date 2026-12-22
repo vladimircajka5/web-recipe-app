@@ -1,0 +1,153 @@
+<section class="recipe-map-page">
+  <header class="map-header">
+    <h1>Explore recipes on the map</h1>
+    <p>Choose whether to explore recipes by author region or recipe origin.</p>
+  </header>
+
+  <div class="map-mode" role="group" aria-label="Recipe map mode">
+    <button
+      type="button"
+      [class.active]="mode() === 'AUTHOR_REGION'"
+      [attr.aria-pressed]="mode() === 'AUTHOR_REGION'"
+      (click)="setMode('AUTHOR_REGION')"
+    >
+      Author regions
+    </button>
+
+    <button
+      type="button"
+      [class.active]="mode() === 'RECIPE_ORIGIN'"
+      [attr.aria-pressed]="mode() === 'RECIPE_ORIGIN'"
+      (click)="setMode('RECIPE_ORIGIN')"
+    >
+      Recipe origins
+    </button>
+  </div>
+
+  <div
+    #searchContainer
+    class="map-search"
+    (keydown.escape)="closeSuggestions()"
+  >
+    <app-search-field
+      inputId="map-location-search"
+      label="Search for a country or region"
+      [submitOnEnter]="false"
+      [value]="searchText()"
+      (valueChange)="onSearchChange($event)"
+    />
+
+    @if (searchLoading()) {
+      <p class="map-status" role="status">
+        Loading locations...
+      </p>
+    } @else if (searchError()) {
+      <div class="map-status map-error" role="alert">
+        <p>Could not load search locations.</p>
+
+        <button
+          class="app-button"
+          type="button"
+          (click)="retrySearchLocations()"
+        >
+          Try again
+        </button>
+      </div>
+    } @else if (suggestionsOpen()) {
+
+      @if (suggestions().length > 0) {
+        <ul class="location-suggestions">
+          @for (location of suggestions(); track location) {
+            <li>
+              <button
+                type="button"
+                class="location-option"
+                (click)="selectLocation(location)"
+              >
+                <span>{{ locationLabel(location) }}</span>
+
+                <span class="location-type">
+                  {{ location.type === 'COUNTRY' ? 'Country' : 'Region' }}
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="map-status" role="status">
+          No matching locations found.
+        </p>
+      }
+    }
+  </div>
+
+  @if (locations.isLoading()) {
+    <p class="map-status" role="status">Loading recipe locations...</p>
+  }
+
+  @if (locations.error()) {
+    <div class="map-status map-error" role="alert">
+      <p>Could not load recipe locations.</p>
+      <button class="app-button" type="button" (click)="retry()">Try again</button>
+    </div>
+  }
+
+  @if (hasNoLocations()) {
+    <p class="map-status" role="status">
+      No recipes with a valid location are available in this mode yet.
+    </p>
+  }
+
+  <div class="map-layout" [attr.aria-busy]="locations.isLoading()">
+    <div
+      #map
+      class="map-canvas"
+      role="application"
+      aria-label="Interactive recipe map. Use the map controls to pan and zoom, then select a marker."
+    ></div>
+
+    <aside class="map-details" aria-live="polite">
+      <h2>Recipes at this location</h2>
+
+      @if (selectedGroup(); as group) {
+        @if (group.recipes.length > 1) {
+          <p>{{ group.recipes.length }} recipes share this location.</p>
+        }
+
+        @for (recipe of group.recipes; track recipe.recipeId) {
+          <article class="map-recipe">
+            @if (recipe.photoUrl) {
+              <img [src]="recipe.photoUrl" [alt]="recipe.name" />
+            } @else {
+              <div class="map-recipe-placeholder" aria-hidden="true">
+                <span class="material-symbols-outlined">restaurant</span>
+              </div>
+            }
+
+            <div class="map-recipe-info">
+              <h3>
+                <a [routerLink]="['/recipes', recipe.recipeId]">
+                  {{ recipe.name }}
+                </a>
+              </h3>
+
+              <p>By {{ recipe.author }}</p>
+              <p>{{ recipe.dishType }}</p>
+              <p>{{ originLabel(recipe) }}</p>
+
+              @if (recipe.averageRating !== null) {
+                <p>Rating: {{ recipe.averageRating }} / 5</p>
+              } @else {
+                <p>Not rated yet</p>
+              }
+
+              <a [routerLink]="['/recipes', recipe.recipeId]">View recipe</a>
+            </div>
+          </article>
+        }
+      } @else {
+        <p>Select a marker to see its recipes.</p>
+      }
+    </aside>
+  </div>
+</section>

@@ -1,0 +1,192 @@
+<section class="pantry-page">
+  <h1>My Pantry</h1>
+
+  <form class="pantry-form" (submit)="saveItem($event)" novalidate>
+    <h2 #formHeading id="pantry-form-title" tabindex="-1">
+      {{ editingItemId() === null ? 'Add ingredient' : 'Edit ingredient' }}
+    </h2>
+
+    <fieldset class="pantry-fields" aria-labelledby="pantry-form-title" [disabled]="busy()">
+      <div class="form-field">
+        <span id="pantry-ingredient-label">
+          Ingredient <span class="required-mark" aria-hidden="true">*</span>
+        </span>
+        <details
+          #ingredientPicker
+          class="ingredient-picker disclosure"
+          [attr.inert]="busy() ? '' : null"
+          (toggle)="ingredientPicker.open && searchInput.focus()"
+          (keydown.escape)="ingredientPicker.open && closeIngredientPicker(ingredientPicker, ingredientSummary)"
+        >
+          <summary
+            #ingredientSummary
+            aria-labelledby="pantry-ingredient-label pantry-ingredient-selection"
+          >
+            <span id="pantry-ingredient-selection">
+              {{ selectedIngredient()?.name ?? 'Select an ingredient' }}
+            </span>
+          </summary>
+
+          <div class="ingredient-picker-content">
+            <app-search-field
+              #searchInput
+              inputId="pantry-ingredient-search"
+              label="Search ingredients"
+              [(value)]="ingredientSearch"
+              [submitOnEnter]="false"
+            />
+            @if (ingredients.isLoading()) {
+              <p role="status">Loading ingredients…</p>
+            } @else if (ingredients.hasValue()) {
+              <ul class="ingredient-options">
+                @for (item of filteredIngredients(); track item.id) {
+                  <li>
+                    <button
+                      class="app-button app-button--text"
+                      type="button"
+                      (click)="selectIngredient(item.id, ingredientPicker, ingredientSummary)"
+                    >
+                      {{ item.name }}
+                    </button>
+                  </li>
+                } @empty {
+                  <li>No matching ingredients.</li>
+                }
+              </ul>
+            }
+          </div>
+        </details>
+      </div>
+
+      @if (ingredients.error()) {
+        <p class="form-error" role="alert">Could not load the ingredient catalog.</p>
+        <button class="app-button" type="button" (click)="ingredients.reload()">Try again</button>
+      }
+
+      <div class="form-row">
+        <label class="form-field">
+          Brand
+          <input type="text" [formField]="pantryForm.brand" />
+          @for (error of pantryForm.brand().errors(); track $index) {
+            <span class="form-error">{{ error.message }}</span>
+          }
+        </label>
+
+        <label class="form-field">
+          Expiration date
+          <input type="date" [formField]="pantryForm.expirationDate" />
+        </label>
+      </div>
+
+      <div class="form-row">
+        <label class="form-field">
+          Quantity
+          <input type="number" step="any" [formField]="pantryForm.quantity" />
+          @for (error of pantryForm.quantity().errors(); track $index) {
+            <span class="form-error">{{ error.message }}</span>
+          }
+        </label>
+
+        <label class="form-field">
+          Measurement unit
+          <select [formField]="pantryForm.unitId">
+            <option value="">None</option>
+            @if (units.hasValue()) {
+              @for (unit of units.value(); track unit.id) {
+                <option [value]="unit.id">{{ unit.name }} ({{ unit.abbreviation }})</option>
+              }
+            }
+          </select>
+        </label>
+      </div>
+
+      @if (saveError(); as message) {
+        <p class="form-error" role="alert">{{ message }}</p>
+      }
+
+      <div class="pantry-actions">
+        <button
+          class="app-button app-button--primary app-button--large"
+          type="submit"
+          [disabled]="!pantryForm().valid()"
+        >
+          {{ saving() ? 'Saving…' : editingItemId() === null ? 'Add ingredient' : 'Save changes' }}
+        </button>
+        @if (editingItemId() !== null) {
+          <button class="app-button" type="button" (click)="cancelEdit()">Cancel</button>
+        }
+      </div>
+    </fieldset>
+  </form>
+
+  @if (inventory.isLoading()) {
+    <p role="status">Loading pantry…</p>
+  } @else if (inventory.error()) {
+    <p role="alert">Could not load your pantry.</p>
+    <button class="app-button" type="button" (click)="inventory.reload()">Try again</button>
+  } @else if (inventory.hasValue()) {
+    @for (item of inventory.value(); track item.id) {
+      <article
+        class="pantry-item"
+        [class.pantry-item--highlighted]="'' + item.id === reminderItemId()"
+      >
+        <h2>{{ item.ingredientName }}</h2>
+
+        @if (item.brand) {
+          <p>Brand: {{ item.brand }}</p>
+        }
+
+        @if (item.quantity !== null || item.unitAbbreviation) {
+          <p>Amount: {{ item.quantity ?? '' }} {{ item.unitAbbreviation ?? '' }}</p>
+        }
+
+        @if (item.expirationDate) {
+          <p>Expires: {{ item.expirationDate }}</p>
+        }
+
+        <div class="pantry-actions pantry-item-actions">
+          <button class="app-button" type="button" [disabled]="busy()" (click)="startEdit(item, formHeading)">
+            Edit
+          </button>
+          <button
+            class="app-button app-button--danger"
+            type="button"
+            [disabled]="busy()"
+            (click)="openRemoveDialog(item, removeDialog)"
+          >
+            Remove
+          </button>
+        </div>
+      </article>
+    } @empty {
+      <p>Your pantry is empty.</p>
+    }
+  }
+
+  <dialog
+    #removeDialog
+    class="app-dialog app-dialog--recipe-confirmation"
+    aria-labelledby="pantry-remove-title"
+    aria-describedby="pantry-remove-description"
+    (close)="itemToRemove.set(null)"
+    (cancel)="removing() && $event.preventDefault()"
+  >
+    <h2 id="pantry-remove-title">Remove ingredient?</h2>
+    <p id="pantry-remove-description">
+      Remove {{ itemToRemove()?.ingredientName }} from your pantry?
+    </p>
+
+    @if (removeError(); as message) {
+      <p class="form-error" role="alert">{{ message }}</p>
+    }
+
+    <div class="app-dialog-actions pantry-actions">
+      <button class="app-button" type="button" autofocus [disabled]="removing()" (click)="removeDialog.close()">
+        Cancel
+      </button>
+      <button class="app-button app-button--danger" type="button" [disabled]="removing()" (click)="removeItem(removeDialog)">
+        {{ removing() ? 'Removing…' : 'Remove ingredient' }}
+      </button>
+    </div>
+  </dialog>
+</section>

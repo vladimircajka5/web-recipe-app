@@ -39,30 +39,11 @@
         Try again
       </button>
     } @else if (ingredientsRequest.hasValue()) {
-      <div class="ingredient-search">
-        <label for="ingredient-search-input">Search ingredients</label>
-
-        <div class="ingredient-search-field">
-          <input
-            #searchInput
-            id="ingredient-search-input"
-            type="search"
-            [value]="ingredientSearch()"
-            (input)="ingredientSearch.set(searchInput.value)"
-          />
-
-          @if (ingredientSearch()) {
-            <button
-              class="ingredient-search-clear"
-              type="button"
-              aria-label="Clear ingredient search"
-              (click)="ingredientSearch.set(''); searchInput.focus()"
-            >
-              <span aria-hidden="true">×</span>
-            </button>
-          }
-        </div>
-      </div>
+      <app-search-field
+        inputId="ingredient-search-input"
+        label="Search ingredients"
+        [(value)]="ingredientSearch"
+      />
 
       <div class="ingredient-options">
         @for (ingredient of filteredIngredients(); track ingredient.id) {
@@ -110,27 +91,10 @@
     <p role="status">No recipes have been published yet.</p>
   }
 
-  <nav class="pagination" aria-label="Recipe pages">
-    <button type="button" [disabled]="result.page === 0" (click)="goToPage(result.page - 1)">
-      Previous
-    </button>
-
-    <span aria-live="polite">
-      @if (result.totalPages === 0) {
-        Page 0 of 0
-      } @else if (result.page < result.totalPages) {
-        Page {{ result.page + 1 }} of {{ result.totalPages }}
-      } @else {
-        Page unavailable
-      }
-    </span>
-
-    <button
-      type="button"
-      [disabled]="result.page + 1 >= result.totalPages"
-      (click)="goToPage(result.page + 1)"
-    >
-      Next
-    </button>
-  </nav>
+  <app-paginator
+    [page]="result.page"
+    [totalPages]="result.totalPages"
+    label="Recipe pages"
+    (pageChange)="goToPage($event)"
+  />
 }

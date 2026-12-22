@@ -1,0 +1,398 @@
+<section class="management-page">
+  <header class="management-header">
+    <a routerLink="/">Back to recipes</a>
+    <h1>Ingredient category requests</h1>
+    <p>Browse submitted requests and inspect their details.</p>
+  </header>
+
+  <div class="controls">
+    <label class="control-field" for="request-status">
+      Status
+      <select
+        id="request-status"
+        #statusSelect
+        [value]="query().status"
+        (change)="changeStatus(statusSelect.value)"
+      >
+        <option value="">All statuses</option>
+
+        @for (status of statuses; track status.value) {
+          <option [value]="status.value">{{ status.label }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="control-field" for="request-page-size">
+      Items per page
+      <select
+        id="request-page-size"
+        #sizeSelect
+        [value]="query().size"
+        (change)="changeSize(sizeSelect.value)"
+      >
+        @for (size of pageSizes; track size) {
+          <option [value]="size">{{ size }}</option>
+        }
+      </select>
+    </label>
+  </div>
+
+  <form class="search-form" (submit)="applySearch($event)">
+    <label class="control-field search-field" for="request-search">
+      Search category, ingredient or requester
+      <input
+        id="request-search"
+        #searchInput
+        type="search"
+        maxlength="255"
+        [value]="searchText()"
+        (input)="searchText.set(searchInput.value)"
+        placeholder="Enter a name"
+      />
+    </label>
+
+    <button class="primary-button" type="submit">Search</button>
+  </form>
+
+  @if (request.isLoading()) {
+    <p role="status">Loading category requests...</p>
+  } @else if (request.error()) {
+    <div class="notice notice-error" role="alert">
+      <p>Could not load category requests.</p>
+      <button type="button" (click)="request.reload()">Try again</button>
+    </div>
+  } @else if (result(); as data) {
+    <div class="table-container">
+      <table aria-label="Ingredient category requests">
+        <thead>
+          <tr>
+            @for (column of columns; track column.value) {
+              <th scope="col" [attr.aria-sort]="sortState(column.value)">
+                <button
+                  class="sort-button"
+                  type="button"
+                  (click)="sortBy(column.value)"
+                >
+                  {{ column.label }}
+
+                  @if (query().sortBy === column.value) {
+                    <span aria-hidden="true">
+                      {{ query().sortDirection === 'asc' ? '↑' : '↓' }}
+                    </span>
+                  }
+                </button>
+              </th>
+            }
+
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (item of data.content; track item.id) {
+            <tr>
+              <td>{{ item.id }}</td>
+              <td>{{ item.suggestedCategoryName }}</td>
+              <td>{{ item.requesterUsername }}</td>
+              <td>{{ item.createdAt | date: 'medium' }}</td>
+              <td>{{ item.status.replaceAll('_', ' ') | titlecase }}</td>
+              <td>
+                <button
+                  class="details-button"
+                  type="button"
+                  (click)="openDetails(item.id)"
+                >
+                  View details
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6">No matching category requests.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="pagination">
+      <p>{{ data.totalElements }} requests</p>
+
+      <app-paginator
+        [page]="data.page"
+        [totalPages]="data.totalPages"
+        [disabled]="request.isLoading()"
+        label="Category request pages"
+        (pageChange)="changePage($event)"
+      />
+    </footer>
+  }
+</section>
+
+<dialog
+  #requestDialog
+  class="app-dialog app-dialog--admin request-dialog"
+  aria-labelledby="request-details-title"
+  (cancel)="$event.preventDefault(); closeDetails()"
+>
+  <h2 id="request-details-title">Category request details</h2>
+
+  @if (decisionMessage(); as message) {
+    <p class="notice" role="status">{{ message }}</p>
+  }
+
+  @if (decisionError(); as message) {
+    <p class="notice notice-error" role="alert">{{ message }}</p>
+  }
+
+  @if (detailsRequest.isLoading()) {
+    <p role="status">Loading request details...</p>
+  } @else if (detailNotFound()) {
+    <p role="alert">The category request no longer exists.</p>
+  } @else if (detailsRequest.error()) {
+    <p role="alert">Could not load request details.</p>
+    <button type="button" (click)="detailsRequest.reload()">Try again</button>
+  } @else if (detailsRequest.hasValue()) {
+    @let details = detailsRequest.value();
+
+    <dl class="request-details">
+      <div>
+        <dt>ID</dt>
+        <dd>{{ details.id }}</dd>
+      </div>
+
+      <div>
+        <dt>Ingredient or element</dt>
+        <dd>{{ details.elementName }}</dd>
+      </div>
+
+      <div>
+        <dt>Suggested category</dt>
+        <dd>{{ details.suggestedCategoryName }}</dd>
+      </div>
+
+      <div>
+        <dt>Explanation</dt>
+        <dd class="explanation">
+          {{ details.explanation || 'No explanation provided.' }}
+        </dd>
+      </div>
+
+      <div>
+        <dt>Requester</dt>
+        <dd>{{ details.requesterUsername }}</dd>
+      </div>
+
+      <div>
+        <dt>Submitted</dt>
+        <dd>{{ details.createdAt | date: 'medium' }}</dd>
+      </div>
+
+      <div>
+        <dt>Status</dt>
+        <dd>{{ details.status.replaceAll('_', ' ') | titlecase }}</dd>
+      </div>
+
+      @if (details.createdCategoryId !== null) {
+        <div>
+          <dt>Created category</dt>
+          <dd>
+            {{ details.createdCategoryName }}
+            (#{{ details.createdCategoryId }})
+          </dd>
+        </div>
+      }
+
+      @if (details.decidedAt) {
+        <div>
+          <dt>Decided by</dt>
+          <dd>{{ details.decidedByUsername }}</dd>
+        </div>
+
+        <div>
+          <dt>Decision date</dt>
+          <dd>{{ details.decidedAt | date: 'medium' }}</dd>
+        </div>
+      }
+      @if (details.alternativeCategoryId !== null) {
+        <div>
+          <dt>Alternative category</dt>
+          <dd>{{ details.alternativeCategoryName }}</dd>
+        </div>
+
+        <div>
+          <dt>Administrator comment</dt>
+          <dd class="explanation">
+            {{ details.alternativeComment || 'No comment provided.' }}
+          </dd>
+        </div>
+      }
+    </dl>
+
+   @if (details.status === 'PENDING') {
+    @if (confirmation(); as action) {
+      <section
+        class="decision-confirmation"
+        aria-labelledby="decision-confirmation-title"
+      >
+        <h3 id="decision-confirmation-title">
+          @if (action === 'alternative') {
+            Suggest alternative category
+          } @else {
+            {{ action === 'approve' ? 'Accept request?' : 'Reject request?' }}
+          }
+        </h3>
+
+        <form
+          class="alternative-form"
+          novalidate
+          (submit)="confirmDecision($event)"
+        >
+          @if (action === 'alternative') {
+            <p>Choose an existing category for this ingredient or element.</p>
+
+            @if (categoriesRequest.isLoading()) {
+              <p role="status">Loading categories...</p>
+            } @else if (categoriesRequest.error()) {
+              <div role="alert">
+                <p>Could not load categories.</p>
+                <button
+                  type="button"
+                  [disabled]="pending()"
+                  (click)="categoriesRequest.reload()"
+                >
+                  Try again
+                </button>
+              </div>
+            } @else if (categoriesRequest.hasValue()) {
+              @if (categoriesRequest.value().length === 0) {
+                <p>No existing categories are available.</p>
+              } @else {
+                <div class="control-field">
+                  <label for="alternative-category">Existing category</label>
+
+                  <select
+                    id="alternative-category"
+                    [formField]="alternativeForm.categoryId"
+                  >
+                    <option value="">Select a category</option>
+
+                    @for (
+                      category of categoriesRequest.value();
+                      track category.id
+                    ) {
+                      <option [value]="category.id">{{ category.name }}</option>
+                    }
+                  </select>
+
+                  @if (alternativeForm.categoryId().touched()) {
+                    @for (
+                      error of alternativeForm.categoryId().errors();
+                      track $index
+                    ) {
+                      <p class="form-error">{{ error.message }}</p>
+                    }
+                  }
+                </div>
+
+                <div class="control-field">
+                  <label for="alternative-comment">Comment (optional)</label>
+
+                  <textarea
+                    id="alternative-comment"
+                    rows="4"
+                    [formField]="alternativeForm.comment"
+                  ></textarea>
+
+                  @if (
+                    alternativeForm.comment().dirty() ||
+                    alternativeForm.comment().touched()
+                  ) {
+                    @for (
+                      error of alternativeForm.comment().errors();
+                      track $index
+                    ) {
+                      <p class="form-error">{{ error.message }}</p>
+                    }
+                  }
+                </div>
+              }
+            }
+          } @else {
+            <p>
+              @if (action === 'approve') {
+                Accept this request and create the category
+                "{{ details.suggestedCategoryName }}"?
+              } @else {
+                Reject this category request?
+              }
+            </p>
+          }
+
+          <div class="decision-actions">
+            <button
+              type="button"
+              [disabled]="pending()"
+              (click)="cancelDecision()"
+            >
+              Cancel
+            </button>
+
+            <button
+              type="submit"
+              [class.primary-button]="action !== 'reject'"
+              [class.danger-button]="action === 'reject'"
+              [disabled]="
+                pending() ||
+                (
+                  action === 'alternative' &&
+                  (!alternativeForm().valid() || !canSuggestAlternative())
+                )
+              "
+            >
+              @if (pending()) {
+                Saving...
+              } @else if (action === 'alternative') {
+                Confirm alternative
+              } @else {
+                {{ action === 'approve' ? 'Confirm acceptance' : 'Confirm rejection' }}
+              }
+            </button>
+          </div>
+        </form>
+      </section>
+    } @else {
+      <div class="decision-actions">
+        <button
+          class="primary-button"
+          type="button"
+          [disabled]="pending()"
+          (click)="requestDecision('approve')"
+        >
+          Accept
+        </button>
+
+        <button
+          class="danger-button"
+          type="button"
+          [disabled]="pending()"
+          (click)="requestDecision('reject')"
+        >
+          Reject
+        </button>
+
+        <button
+          type="button"
+          [disabled]="pending()"
+          (click)="requestDecision('alternative')"
+        >
+          Suggest alternative
+        </button>
+      </div>
+    }
+  }
+}
+  <div class="app-dialog-actions dialog-actions">
+    <button type="button" autofocus [disabled]="pending()" (click)="closeDetails()">Close</button>
+  </div>
+</dialog>

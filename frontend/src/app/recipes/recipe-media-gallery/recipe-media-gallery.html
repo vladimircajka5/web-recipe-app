@@ -1,0 +1,153 @@
+@if (active(); as activeItem) {
+
+  <section class="gallery" aria-label="Recipe media">
+
+    <div class="gallery-stage">
+
+      @for (item of [activeItem]; track item.url) {
+
+        <div class="active-media">
+
+          @if (item.kind === 'main' || item.kind === 'photo') {
+
+            <img
+              [src]="item.url"
+              [alt]="item.label + ' of ' + recipe().name"
+            />
+
+          } @else if (item.kind === 'video' || isDirectVideo(item.url)) {
+
+            <video
+              [src]="item.url"
+              controls
+              preload="metadata"
+              playsinline
+            ></video>
+
+          } @else if (youtubeEmbed(); as embed) {
+
+            <iframe
+              [src]="embed"
+              title="Preparation video"
+              allowfullscreen
+              referrerpolicy="strict-origin-when-cross-origin"
+            ></iframe>
+
+          } @else {
+
+            <div class="external-video">
+
+              <a
+                [href]="item.url"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Open preparation video
+              </a>
+
+            </div>
+
+          }
+
+        </div>
+
+      }
+
+      @if (currentUser() && activePhotoReportTarget(); as target) {
+
+        <button
+          class="app-button app-button--icon photo-report-button"
+          type="button"
+          aria-label="Report photo"
+          aria-haspopup="dialog"
+          title="Report photo"
+          (click)="openPhotoReport(target, photoReportDialog)"
+        >
+
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M5 21V4m0 1h12l-3 4 3 4H5" />
+          </svg>
+
+        </button>
+
+        <dialog
+          #photoReportDialog
+          (close)="reportingPhoto.set(null)"
+          class="app-dialog"
+          aria-labelledby="photo-report-title"
+        >
+
+          <div class="photo-report-heading">
+
+            <h2 id="photo-report-title">Report photo</h2>
+
+            <button
+              class="app-button"
+              type="button"
+              (click)="photoReportDialog.close()"
+            >
+              Close
+            </button>
+
+          </div>
+
+          @if (reportingPhoto(); as photo) {
+            <app-report-recipe
+              [targetId]="photo.recipeId"
+              [photoId]="photo.photoId"
+              targetType="PHOTO"
+            />
+          }
+
+        </dialog>
+
+      }
+
+    </div>
+
+    @if (items().length > 1) {
+
+      <div class="thumbnail-strip">
+
+        @for (item of items(); track item.url) {
+
+          <button
+            type="button"
+            class="thumbnail"
+            [class.active-thumbnail]="selected() === item.url"
+            [attr.aria-pressed]="selected() === item.url"
+            [attr.aria-label]="item.label"
+            (click)="selected.set(item.url)"
+          >
+
+            @if (item.kind === 'main' || item.kind === 'photo') {
+
+              <img [src]="item.url" alt="" />
+
+            } @else {
+
+              <span class="video-thumbnail">▶</span>
+
+            }
+
+          </button>
+
+        }
+
+      </div>
+
+    }
+
+  </section>
+
+}

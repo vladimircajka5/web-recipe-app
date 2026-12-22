@@ -3,7 +3,7 @@ import { Injectable, inject, type Signal } from '@angular/core';
 import { Observable } from 'rxjs'
 
 import { environment } from '../../env/environment';
-import type { AllergenOption, IngredientOption, UpdateIngredientAllergensData, } from './ingredient.model';
+import type { AllergenOption, IngredientOption, UpdateIngredientAllergensData, MeasurementUnitOption } from './ingredient.model';
 
 @Injectable({ providedIn: 'root' })
 export class IngredientService {
@@ -35,6 +35,10 @@ export class IngredientService {
 
       return `${environment.apiHost}/api/ingredients/${id}/allergens`;
     });
+  }
+
+  loadMeasurementUnits() {
+    return httpResource<MeasurementUnitOption[]>(() => `${environment.apiHost}/api/ingredients/measurement-units`);
   }
 
   updateIngredientAllergens(

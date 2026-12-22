@@ -120,7 +120,21 @@ public class NominatimLocationGeocodingServiceImpl
         }
 
         if (matches.length > 1) {
-            return GeocodingResult.ambiguous();
+            NominatimMatch first = matches[0];
+            NominatimMatch second = matches[1];
+
+            boolean sameLocationName = first.displayName() != null
+                    && first.displayName().equalsIgnoreCase(second.displayName());
+
+            if (sameLocationName && "city".equals(first.addressType())
+                    && "county".equals(second.addressType())) {
+                // Keep the city coordinates.
+            } else if (sameLocationName && "city".equals(second.addressType())
+                    && "county".equals(first.addressType())) {
+                matches[0] = second;
+            } else {
+                return GeocodingResult.ambiguous();
+            }
         }
 
         try {
@@ -186,7 +200,8 @@ public class NominatimLocationGeocodingServiceImpl
     public record NominatimMatch(
             String lat,
             String lon,
-            @JsonProperty("display_name") String displayName
+            @JsonProperty("display_name") String displayName,
+            @JsonProperty("addresstype") String addressType
     ) {
     }
 }

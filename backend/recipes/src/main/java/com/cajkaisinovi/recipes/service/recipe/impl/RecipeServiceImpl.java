@@ -393,13 +393,11 @@ public class RecipeServiceImpl implements IRecipeService {
                     latitude = result.latitude();
                     longitude = result.longitude();
                 }
-                case NOT_FOUND -> throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "The recipe origin could not be found."
+                case NOT_FOUND -> throw new IllegalArgumentException(
+                        "The recipe origin could not be found. Check the location name or select a point on the map."
                 );
-                case AMBIGUOUS -> throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "The recipe origin is ambiguous."
+                case AMBIGUOUS -> throw new IllegalArgumentException(
+                        "Multiple locations were found. Enter a more specific location or select a point on the map."
                 );
             }
         }

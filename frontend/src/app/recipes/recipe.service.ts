@@ -14,6 +14,7 @@ import type {
   RecipeMediaFiles,
   RecipeMapLocationDto,
   RecipeMapMode,
+  RecipeMapFilters,
   MapLocation,
   PhotonResponse,
 } from './recipe.model';
@@ -189,11 +190,23 @@ export class RecipeService {
 
   // ===== Recipe map =====
 
-  loadMapLocations(mode: Signal<RecipeMapMode>) {
-    return httpResource<RecipeMapLocationDto[]>(() => ({
-      url: `${this.apiUrl}/map`,
-      params: { mode: mode() },
-    }));
+  loadMapLocations(mode: Signal<RecipeMapMode>, filters: Signal<RecipeMapFilters>) {
+    return httpResource<RecipeMapLocationDto[]>(() => {
+      const params: Record<string, string | number> = {
+        mode: mode(),
+      };
+
+      for (const [key, value] of Object.entries(filters())) {
+        if (value !== undefined && value !== null && value !== '') {
+          params[key] = value;
+        }
+      }
+
+      return {
+        url: `${this.apiUrl}/map`,
+        params,
+      };
+    });
   }
 
   searchMapLocations(query: string): Observable<MapLocation[]> {

@@ -10,6 +10,16 @@ export type RecipeMapMode = 'AUTHOR_REGION' | 'RECIPE_ORIGIN';
 
 export type MapLocationType = 'COUNTRY' | 'REGION';
 
+export interface RecipeMapFilters{
+  dishTypeId?: number;
+  mealTypeId?: number;
+  country?: string;
+  region?: string;
+  minPreparationTime?: number;
+  maxPreparationTime?: number;
+  minRating?: number;
+}
+
 export interface RecipeFeedQuery {
   feed: RecipeFeed;
   page: number;

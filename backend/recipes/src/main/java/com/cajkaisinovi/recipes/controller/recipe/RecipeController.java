@@ -12,7 +12,10 @@ import com.cajkaisinovi.recipes.dto.recipe.RecipeDetailDto;
 import com.cajkaisinovi.recipes.dto.recipe.SaveRecipeDto;
 import com.cajkaisinovi.recipes.service.recipe.IRecipeMediaService;
 import com.cajkaisinovi.recipes.service.recipe.IRecipeService;
+import com.cajkaisinovi.recipes.dto.map.RecipeMapFilterDto;
+
 import jakarta.validation.Valid;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
@@ -23,6 +26,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.validation.BindingResult;
 
 import java.util.List;
 import java.util.Map;
@@ -217,10 +221,28 @@ public class RecipeController {
     // ===== Recipe Map =====
 
     @GetMapping(value = "/map", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<List<RecipeMapLocationDto>> getMapLocations(
-            @RequestParam("mode") RecipeMapMode mode) {
+    public ResponseEntity<?> getMapLocations(
+            @RequestParam("mode") RecipeMapMode mode,
+            @Valid @ModelAttribute RecipeMapFilterDto filters,
+            BindingResult bindingResult) {
 
-        return ResponseEntity.ok(recipeService.getMapLocations(mode));
+        if (bindingResult.hasErrors()) {
+            String message = bindingResult.getAllErrors().get(0).getDefaultMessage();
+
+            return ResponseEntity.badRequest().body(
+                    Map.of("message", message != null ? message : "Invalid map filter values.")
+            );
+        }
+
+        try {
+            List<RecipeMapLocationDto> locations = recipeService.getMapLocations(mode, filters);
+            return ResponseEntity.ok(locations);
+
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.badRequest().body(
+                    Map.of("message", exception.getMessage())
+            );
+        }
     }
 
 }

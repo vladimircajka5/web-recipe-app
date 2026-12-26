@@ -657,20 +657,32 @@ public class RecipeServiceImpl implements IRecipeService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<RecipeMapLocationDto> getMapLocations(RecipeMapMode mode) {
-        List<Recipe> recipes = switch (mode) {
-            case AUTHOR_REGION -> recipeRepository.findWithValidAuthorRegionCoordinates();
-            case RECIPE_ORIGIN -> recipeRepository.findWithValidOriginCoordinates();
-        };
+    public List<RecipeMapLocationDto> getMapLocations(RecipeMapMode mode, RecipeMapFilterDto filters) {
+        validateMapFilters(filters);
+
+        boolean authorRegion = mode == RecipeMapMode.AUTHOR_REGION;
+
+        List<Recipe> recipes = recipeRepository.findFilteredMapRecipes(
+                authorRegion,
+                filters.dishTypeId(),
+                filters.mealTypeId(),
+                filters.minPreparationTime(),
+                filters.maxPreparationTime(),
+                filters.minRating()
+        );
 
         List<RecipeMapLocationDto> result = new ArrayList<>();
 
         for (Recipe recipe : recipes) {
-            BigDecimal latitude = mode == RecipeMapMode.AUTHOR_REGION
+            if (!matchesLocationFilters(recipe, mode, filters)) {
+                continue;
+            }
+
+            BigDecimal latitude = authorRegion
                     ? recipe.getAuthorRegionLatitude()
                     : recipe.getOriginLatitude();
 
-            BigDecimal longitude = mode == RecipeMapMode.AUTHOR_REGION
+            BigDecimal longitude = authorRegion
                     ? recipe.getAuthorRegionLongitude()
                     : recipe.getOriginLongitude();
 
@@ -691,6 +703,7 @@ public class RecipeServiceImpl implements IRecipeService {
                     rating.averageRating()
             ));
         }
+
         return result;
     }
 
@@ -734,6 +747,18 @@ public class RecipeServiceImpl implements IRecipeService {
 
 
     // ===== Recipe map location filters =====
+
+    private void validateMapFilters(RecipeMapFilterDto filters) {
+        if (filters.dishTypeId() != null
+                && !dishTypeRepository.existsById(filters.dishTypeId())) {
+            throw new IllegalArgumentException("Dish type not found.");
+        }
+
+        if (filters.mealTypeId() != null
+                && !mealTypeRepository.existsById(filters.mealTypeId())) {
+            throw new IllegalArgumentException("Meal type not found.");
+        }
+    }
 
     private boolean matchesLocationFilters(Recipe recipe, RecipeMapMode mode, RecipeMapFilterDto filters) {
         String country = cleanLocation(filters.country());

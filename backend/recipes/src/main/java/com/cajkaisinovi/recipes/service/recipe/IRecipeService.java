@@ -7,6 +7,8 @@ import com.cajkaisinovi.recipes.dto.PageResponseDto;
 import com.cajkaisinovi.recipes.dto.recipe.RecipeCardDto;
 import com.cajkaisinovi.recipes.dto.recipe.RecipeDetailDto;
 import com.cajkaisinovi.recipes.dto.recipe.SaveRecipeDto;
+import com.cajkaisinovi.recipes.dto.map.RecipeMapFilterDto;
+
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
@@ -57,5 +59,8 @@ public interface IRecipeService {
     Optional<MyRecipeRatingDto> findMyRating(Long recipeId, Long userId);
 
     // ===== Map =====
-    List<RecipeMapLocationDto> getMapLocations(RecipeMapMode mode);
+
+    List<RecipeMapLocationDto> getMapLocations(
+            RecipeMapMode mode,
+            RecipeMapFilterDto filters);
 }

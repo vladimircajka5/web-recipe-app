@@ -122,31 +122,7 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
         WHERE r.id IN (:ids)
         """, nativeQuery = true)
     List<ReportedRecipeDetails> findReportDetailsByIds(@Param("ids") List<Long> ids);
-
-
-    @EntityGraph(attributePaths = {"author", "dishType"})
-    @Query("""
-        SELECT recipe
-        FROM Recipe recipe
-        WHERE recipe.authorRegionLatitude IS NOT NULL
-          AND recipe.authorRegionLongitude IS NOT NULL
-          AND recipe.authorRegionLatitude BETWEEN -90 AND 90
-          AND recipe.authorRegionLongitude BETWEEN -180 AND 180
-        ORDER BY recipe.id
-        """)
-    List<Recipe> findWithValidAuthorRegionCoordinates();
-
-    @EntityGraph(attributePaths = {"author", "dishType"})
-    @Query("""
-        SELECT recipe
-        FROM Recipe recipe
-        WHERE recipe.originLatitude IS NOT NULL
-          AND recipe.originLongitude IS NOT NULL
-          AND recipe.originLatitude BETWEEN -90 AND 90
-          AND recipe.originLongitude BETWEEN -180 AND 180
-        ORDER BY recipe.id
-        """)
-    List<Recipe> findWithValidOriginCoordinates();
+    
 
     // Recipe map filtering
     @EntityGraph(attributePaths = {"author", "dishType"})

@@ -1,0 +1,201 @@
+<details class="filters-panel">
+  <summary class="filters-toggle">
+    <span>Filters</span>
+    <span
+        class="material-symbols-outlined filter-arrow"
+        aria-hidden="true"
+    >
+        expand_more
+    </span>
+  </summary>
+
+  <form
+    class="filters-form"
+    (submit)="applyFilters($event)"
+    novalidate
+  >
+    @if (dishTypes.isLoading() || mealTypes.isLoading()) {
+      <p class="filter-status" role="status">
+        Loading filter options...
+      </p>
+    }
+
+    @if (dishTypes.error() || mealTypes.error()) {
+      <div class="filter-error" role="alert">
+        <p>Could not load filter options.</p>
+
+        <button
+          class="app-button"
+          type="button"
+          (click)="retryClassifications()"
+        >
+          Try again
+        </button>
+      </div>
+    }
+
+    <div class="filters-grid">
+
+      <!-- Dish type -->
+
+      <div class="filter-field">
+        <label for="map-dish-type">Dish type</label>
+
+        <select
+          id="map-dish-type"
+          [formField]="filterForm.dishTypeId"
+        >
+          <option value="">All dish types</option>
+
+          @if (dishTypes.hasValue()) {
+            @for (type of dishTypes.value(); track type.id) {
+              <option [value]="type.id">
+                {{ type.name }}
+              </option>
+            }
+          }
+        </select>
+      </div>
+
+      <!-- Meal type -->
+
+      <div class="filter-field">
+        <label for="map-meal-type">Meal type</label>
+
+        <select
+          id="map-meal-type"
+          [formField]="filterForm.mealTypeId"
+        >
+          <option value="">All meal types</option>
+
+          @if (mealTypes.hasValue()) {
+            @for (type of mealTypes.value(); track type.id) {
+              <option [value]="type.id">
+                {{ type.name }}
+              </option>
+            }
+          }
+        </select>
+      </div>
+
+      <!-- Country -->
+
+      <div class="filter-field">
+        <label for="map-country">Country</label>
+
+        <input
+          id="map-country"
+          type="text"
+          placeholder="Enter country"
+          [formField]="filterForm.country"
+        />
+
+        @if (filterForm.country().touched()) {
+          @for (error of filterForm.country().errors(); track $index) {
+            <small class="field-error">{{ error.message }}</small>
+          }
+        }
+      </div>
+
+      <!-- Region -->
+
+      <div class="filter-field">
+        <label for="map-region">Region</label>
+
+        <input
+          id="map-region"
+          type="text"
+          placeholder="Enter region"
+          [formField]="filterForm.region"
+        />
+
+        @if (filterForm.region().touched()) {
+          @for (error of filterForm.region().errors(); track $index) {
+            <small class="field-error">{{ error.message }}</small>
+          }
+        }
+      </div>
+
+      <!-- Minimum preparation time -->
+
+      <div class="filter-field">
+        <label for="map-min-time">Min. preparation time (min)</label>
+
+        <input
+          id="map-min-time"
+          type="number"
+          placeholder="Minimum"
+          [formField]="filterForm.minPreparationTime"
+        />
+
+        @if (filterForm.minPreparationTime().touched()) {
+          @for (
+            error of filterForm.minPreparationTime().errors();
+            track $index
+          ) {
+            <small class="field-error">{{ error.message }}</small>
+          }
+        }
+      </div>
+
+      <!-- Maximum preparation time -->
+
+      <div class="filter-field">
+        <label for="map-max-time">Max. preparation time (min)</label>
+
+        <input
+          id="map-max-time"
+          type="number"
+          placeholder="Maximum"
+          [formField]="filterForm.maxPreparationTime"
+        />
+
+        @if (filterForm.maxPreparationTime().touched()) {
+          @for (
+            error of filterForm.maxPreparationTime().errors();
+            track $index
+          ) {
+            <small class="field-error">{{ error.message }}</small>
+          }
+        }
+      </div>
+
+      <!-- Minimum rating -->
+
+      <div class="filter-field">
+        <label for="map-rating">Minimum rating</label>
+
+        <select
+          id="map-rating"
+          [formField]="filterForm.minRating"
+        >
+          <option value="">Any rating</option>
+
+          @for (rating of ratings; track rating) {
+            <option [value]="rating">
+              {{ rating }} ★ {{ rating < 5 ? '& above' : '' }}
+            </option>
+          }
+        </select>
+      </div>
+
+    </div>
+
+    <div class="filter-actions">
+      <button
+        class="app-button"
+        type="button"
+        (click)="clearFilters()"
+      >
+        Clear filters
+      </button>
+
+      <button
+        class="app-button app-button--primary"
+        type="submit"
+      >
+        Apply filters
+      </button>
+    </div>
+  </form>
+</details>

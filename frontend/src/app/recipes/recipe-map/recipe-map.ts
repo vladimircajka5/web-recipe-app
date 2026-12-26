@@ -21,6 +21,7 @@ import type {
   RecipeMapFilters,
   MapLocation,
 } from '../recipe.model';
+import { RecipeMapFilterControls } from '../recipe-map-filters/recipe-map-filters';
 import { SearchField } from '../../shared/search-field/search-field';
 
 interface RecipeMapGroup {
@@ -31,7 +32,7 @@ interface RecipeMapGroup {
 
 @Component({
   selector: 'app-recipe-map',
-  imports: [RouterLink, SearchField],
+  imports: [RouterLink, SearchField, RecipeMapFilterControls],
   templateUrl: './recipe-map.html',
   styleUrl: './recipe-map.css',
   host: { '(document:click)': 'onDocumentClick($event)', },
@@ -168,6 +169,11 @@ export class RecipeMap implements AfterViewInit {
 
     this.selectedGroup.set(null);
     this.mode.set(mode);
+  }
+
+  protected applyFilters(filters: RecipeMapFilters): void {
+    this.selectedGroup.set(null);
+    this.filters.set(filters);
   }
 
   protected retry(): void {

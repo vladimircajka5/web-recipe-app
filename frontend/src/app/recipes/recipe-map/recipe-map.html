@@ -81,6 +81,10 @@
     }
   </div>
 
+  <app-recipe-map-filters
+    (filtersApplied)="applyFilters($event)"
+  />
+
   @if (locations.isLoading()) {
     <p class="map-status" role="status">Loading recipe locations...</p>
   }

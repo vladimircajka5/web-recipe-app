@@ -15,7 +15,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, Subject, catchError, of, switchMap, timer } from 'rxjs';
 
 import { RecipeService } from '../recipe.service';
-import type { RecipeMapLocationDto, RecipeMapMode, MapLocation, } from '../recipe.model';
+import type {
+  RecipeMapLocationDto,
+  RecipeMapMode,
+  RecipeMapFilters,
+  MapLocation,
+} from '../recipe.model';
 import { SearchField } from '../../shared/search-field/search-field';
 
 interface RecipeMapGroup {
@@ -38,7 +43,8 @@ export class RecipeMap implements AfterViewInit {
   private readonly searchContainer = viewChild.required<ElementRef<HTMLDivElement>>('searchContainer');
 
   protected readonly mode = signal<RecipeMapMode>('AUTHOR_REGION');
-  protected readonly locations = this.recipeService.loadMapLocations(this.mode);
+  protected readonly filters = signal<RecipeMapFilters>({});
+  protected readonly locations = this.recipeService.loadMapLocations(this.mode, this.filters, );
   protected readonly selectedGroup = signal<RecipeMapGroup | null>(null);
   
   protected readonly searchText = signal('');

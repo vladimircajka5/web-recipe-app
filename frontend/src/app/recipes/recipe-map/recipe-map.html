@@ -98,10 +98,13 @@
 
   @if (hasNoLocations()) {
     <p class="map-status" role="status">
-      No recipes with a valid location are available in this mode yet.
+      @if (hasActiveFilters()) {
+        No recipes match the selected filters. Try changing or clearing them.
+      } @else {
+        No recipes with a valid location are available in this mode yet.
+      }
     </p>
   }
-
   <div class="map-layout" [attr.aria-busy]="locations.isLoading()">
     <div
       #map

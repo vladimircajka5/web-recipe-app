@@ -63,6 +63,10 @@ export class RecipeMap implements AfterViewInit {
       this.locations.value().length === 0,
   );
 
+  protected readonly hasActiveFilters = computed(
+    () => Object.keys(this.filters()).length > 0,
+  );
+
   private readonly mapInstance = signal<L.Map | null>(null);
   private markerLayer?: L.LayerGroup;
 

@@ -147,4 +147,56 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
         ORDER BY recipe.id
         """)
     List<Recipe> findWithValidOriginCoordinates();
+
+    // Recipe map filtering
+    @EntityGraph(attributePaths = {"author", "dishType"})
+    @Query("""
+        SELECT recipe
+        FROM Recipe recipe
+        WHERE (
+            (
+                :authorRegion = true
+                AND recipe.authorRegionLatitude BETWEEN -90 AND 90
+                AND recipe.authorRegionLongitude BETWEEN -180 AND 180
+            )
+            OR
+            (
+                :authorRegion = false
+                AND recipe.originLatitude BETWEEN -90 AND 90
+                AND recipe.originLongitude BETWEEN -180 AND 180
+            )
+        )
+        AND (
+            :dishTypeId IS NULL
+            OR recipe.dishType.id = :dishTypeId
+        )
+        AND (
+            :mealTypeId IS NULL
+            OR recipe.mealType.id = :mealTypeId
+        )
+        AND (
+            :minPreparationTime IS NULL
+            OR recipe.preparationTime >= :minPreparationTime
+        )
+        AND (
+            :maxPreparationTime IS NULL
+            OR recipe.preparationTime <= :maxPreparationTime
+        )
+        AND (
+            :minRating IS NULL
+            OR (
+                SELECT AVG(rating.value)
+                FROM Rating rating
+                WHERE rating.recipe = recipe
+            ) >= :minRating
+        )
+        ORDER BY recipe.id
+        """)
+    List<Recipe> findFilteredMapRecipes(
+            @Param("authorRegion") boolean authorRegion,
+            @Param("dishTypeId") Long dishTypeId,
+            @Param("mealTypeId") Long mealTypeId,
+            @Param("minPreparationTime") Integer minPreparationTime,
+            @Param("maxPreparationTime") Integer maxPreparationTime,
+            @Param("minRating") Double minRating);
 }

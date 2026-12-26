@@ -31,6 +31,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.cajkaisinovi.recipes.exception.GeocodingProviderException;
 import com.cajkaisinovi.recipes.service.geocoding.GeocodingResult;
 import com.cajkaisinovi.recipes.service.geocoding.ILocationGeocodingService;
+import com.cajkaisinovi.recipes.dto.map.RecipeMapFilterDto;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -729,6 +730,63 @@ public class RecipeServiceImpl implements IRecipeService {
         }
 
         return cleanLocation(origin);
+    }
+
+
+    // ===== Recipe map location filters =====
+
+    private boolean matchesLocationFilters(Recipe recipe, RecipeMapMode mode, RecipeMapFilterDto filters) {
+        String country = cleanLocation(filters.country());
+        String region = cleanLocation(filters.region());
+
+        if (country == null && region == null) {
+            return true;
+        }
+        String locationCountry;
+        String locationRegion;
+
+        if (mode == RecipeMapMode.AUTHOR_REGION) {
+            locationCountry = extractCountry(recipe.getAuthorRegion());
+            locationRegion = extractRegion(recipe.getAuthorRegion());
+        } else {
+            locationCountry = cleanLocation(recipe.getOriginCountry());
+            locationRegion = cleanLocation(recipe.getOriginRegion());
+            if (locationCountry == null
+                    && locationRegion == null
+                    && cleanLocation(recipe.getOriginCity()) == null) {
+
+                locationCountry = extractCountry(recipe.getOrigin());
+                locationRegion = extractRegion(recipe.getOrigin());
+            }
+        }
+
+        return matchesLocationValue(locationCountry, country) && matchesLocationValue(locationRegion, region);
+    }
+
+    private boolean matchesLocationValue(String value, String filter) {
+        return filter == null || normalizeLocation(value).equals(normalizeLocation(filter));
+    }
+
+    private String extractCountry(String location) {
+        String cleaned = cleanLocation(location);
+        if (cleaned == null) {
+            return null;
+        }
+        String[] parts = cleaned.split(",");
+
+        return parts.length > 0 ? cleanLocation(parts[parts.length - 1]) : null;
+    }
+
+    private String extractRegion(String location) {
+        String cleaned = cleanLocation(location);
+
+        if (cleaned == null) {
+            return null;
+        }
+
+        String[] parts = cleaned.split(",");
+
+        return parts.length >= 3 ? cleanLocation(parts[parts.length - 2]) : null;
     }
 
 }

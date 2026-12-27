@@ -60,31 +60,88 @@
           }
         </div>
 
-        <div class="edit-field">
-          <label for="profilePictureUrl">Profile Picture URL</label>
-          <input
-            id="profilePictureUrl"
-            type="text"
-            [formField]="form.profilePictureUrl"
-            placeholder="https://example.com/photo.jpg"
-          />
+        <!-- Profile picture -->
 
-          @if (form.profilePictureUrl().touched()) {
-            @for (error of form.profilePictureUrl().errors(); track $index) {
-              <p class="edit-error">{{ error.message }}</p>
-            }
+        <fieldset class="picture-field" [disabled]="pending()">
+
+          <h3>Profile Picture</h3>
+
+          <div class="picture-row">
+
+            <div class="picture-preview">
+
+              @if (pictureUrl(); as url) {
+
+                <img [src]="url" alt="Profile picture preview" />
+
+                <button
+                  type="button"
+                  aria-label="Remove profile picture"
+                  (click)="removePicture()"
+                >
+                  ×
+                </button>
+
+              } @else {
+
+                <div class="picture-placeholder">
+                  {{ user.username.charAt(0).toUpperCase() }}
+                </div>
+
+              }
+
+            </div>
+
+            <label
+              class="drop-zone"
+              (dragover)="$event.preventDefault()"
+              (drop)="dropPicture($event)"
+            >
+
+              <input
+                type="file"
+                accept="image/jpeg,image/png"
+                (change)="choosePicture($event)"
+              />
+
+              <span>
+                {{ pictureUrl() ? '+ Change photo' : '+ Add photo' }}
+              </span>
+
+              <small>or drop photo here · max 5 MB</small>
+
+            </label>
+
+          </div>
+
+          @if (removeProfilePicture() || pictureUrl() !== user.profilePictureUrl || pictureError()) {
+
+            <button
+              class="picture-reset"
+              type="button"
+              (click)="resetPicture()"
+            >
+              Undo picture changes
+            </button>
+
           }
-        </div>
+
+          @if (pictureError(); as error) {
+            <p class="edit-error" role="alert">{{ error }}</p>
+          }
+
+        </fieldset>
 
         @if (saveError()) {
           <p class="edit-error" role="alert">{{ saveError() }}</p>
         }
 
         <div class="edit-actions">
+
           <button
             class="save-button"
             type="submit"
-            [disabled]="!form().valid() || pending()"
+            [disabled]="!form().valid() || pending() || !!pictureError()"
           >
             {{ pending() ? 'Saving...' : 'Save Changes' }}
           </button>
@@ -92,6 +149,7 @@
           <a class="cancel-link" [routerLink]="['/users', id()]">
             Cancel
           </a>
+
         </div>
 
       </form>

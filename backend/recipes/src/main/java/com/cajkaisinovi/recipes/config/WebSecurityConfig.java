@@ -116,6 +116,7 @@ public class WebSecurityConfig {
                     "/api/recipes",
                     "/api/recipes/*",
                     "/api/recipes/*/media/*",
+                    "/api/recipes/*/modifications",
                     "/api/users/*",
                     "/api/users/*/recipes",
                     "/api/recipes/*/comments"

@@ -24,6 +24,8 @@ public interface IRecipeService {
 
     List<RecipeDetailDto> findByAuthorId(Long userId);
 
+    List<RecipeCardDto> findModifications(Long recipeId);
+
 
     // ===== Recipe discovery =====
 

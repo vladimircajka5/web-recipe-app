@@ -328,3 +328,14 @@
   object-fit: cover;
   border-radius: 0.5rem;
 }
+
+/* Recipe modifications */
+
+.recipe-modifications h2 {
+  margin: 0 0 0.75rem;
+}
+
+.recipe-modifications .owner-button:hover {
+  background: var(--color-accent);
+  color: white;
+}

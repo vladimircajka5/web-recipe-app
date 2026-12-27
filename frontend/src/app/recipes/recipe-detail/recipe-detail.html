@@ -455,6 +455,18 @@
 
     <app-recipe-comments [recipeId]="item.id" />
 
+    <hr class="recipe-detail-divider" />
+
+    <section class="recipe-modifications">
+
+      <h2>Modifications</h2>
+
+      <a class="owner-button" [routerLink]="['/recipes', item.id, 'modify']">
+        Create modification
+      </a>
+
+    </section>
+
   </article>
 
 }

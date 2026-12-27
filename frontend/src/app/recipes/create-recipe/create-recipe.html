@@ -2,14 +2,14 @@
 
   <a
     class="back-link"
-    [routerLink]="editing()
+    [routerLink]="(editing() || modifying())
       ? ['/recipes', id()]
       : ['/users', currentUser()?.id, 'recipes']"
   >
-    {{ editing() ? 'Back to recipe' : 'Back to My Recipes' }}
+    {{ editing() || modifying() ? 'Back to recipe' : 'Back to My Recipes' }}
   </a>
 
-  <h1>{{ editing() ? 'Edit Recipe' : 'Create Recipe' }}</h1>
+  <h1>{{ editing() ? 'Edit Recipe' : modifying() ? 'Create Modification' : 'Create Recipe' }}</h1>
 
   @if (loadingRecipe()) {
 
@@ -40,7 +40,7 @@
     <p role="alert">Could not load recipe options.</p>
 
   } @else if (
-    (!editing() || existingRecipe()) &&
+    ((!editing() && !modifying()) || existingRecipe()) &&
     mealTypes.hasValue() &&
     dishTypes.hasValue() &&
     dietaryTypes.hasValue() &&
@@ -93,6 +93,28 @@
         }
 
       </div>
+
+      @if (showModificationDescription()) {
+
+        <div class="form-field">
+
+          <label for="modificationDescription">Description of changes (optional)</label>
+
+          <textarea
+            id="modificationDescription"
+            rows="4"
+            [formField]="recipeForm.modificationDescription"
+          ></textarea>
+
+          @if (recipeForm.modificationDescription().touched()) {
+            @for (error of recipeForm.modificationDescription().errors(); track $index) {
+              <p class="form-error">{{ error.message }}</p>
+            }
+          }
+
+        </div>
+
+      }
 
       <div class="classification-row">
 
@@ -199,7 +221,7 @@
       </div>
 
       <app-recipe-origin-map
-        [coordinates]="originCoordinates()"
+        [coordinates]="displayedOriginCoordinates()"
         [disabled]="pending()"
         (coordinatesChange)="onOriginCoordinatesChange($event)"
       />
@@ -618,12 +640,12 @@
           type="submit"
           [disabled]="!canSave(mediaEditor)"
         >
-          {{ pending() ? 'Saving...' : editing() ? 'Save Changes' : 'Create Recipe' }}
+          {{ pending() ? 'Saving...' : editing() ? 'Save Changes' : modifying() ? 'Create Modification' : 'Create Recipe' }}
         </button>
 
         <a
           class="cancel-link"
-          [routerLink]="editing()
+          [routerLink]="(editing() || modifying())
             ? ['/recipes', id()]
             : ['/users', currentUser()?.id, 'recipes']"
         >

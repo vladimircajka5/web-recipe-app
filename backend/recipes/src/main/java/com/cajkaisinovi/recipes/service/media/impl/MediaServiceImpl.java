@@ -14,6 +14,7 @@ import javax.imageio.stream.MemoryCacheImageInputStream;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Iterator;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 
 // Validates uploaded images and videos and stores them in the database
@@ -51,6 +52,18 @@ public class MediaServiceImpl implements IMediaService {
         validateVideo(content, file.getContentType());
 
         return saveMedia("video/mp4", content);
+    }
+
+    @Override
+    @Transactional
+    public String copyMedia(String id) {
+        MediaFile media = mediaFileRepository.findById(id).orElse(null);
+
+        if (media == null) {
+            throw new NoSuchElementException("Media not found.");
+        }
+
+        return saveMedia(media.getContentType(), media.getContent());
     }
 
     private String saveMedia(String contentType, byte[] content) {

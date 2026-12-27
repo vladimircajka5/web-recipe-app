@@ -118,6 +118,7 @@ public class WebSecurityConfig {
                     "/api/recipes/*/media/*",
                     "/api/recipes/*/modifications",
                     "/api/users/*",
+                    "/api/users/*/media/*",
                     "/api/users/*/recipes",
                     "/api/recipes/*/comments"
             ).permitAll();

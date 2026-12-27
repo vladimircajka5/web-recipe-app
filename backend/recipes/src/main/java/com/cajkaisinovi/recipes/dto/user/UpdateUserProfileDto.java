@@ -9,8 +9,7 @@ public class UpdateUserProfileDto {
 
     // ===== Attributes =====
 
-    @Size(max = 255)
-    private String profilePictureUrl;
+    private boolean removeProfilePicture;
 
     @NotBlank
     @Size(max = 255)
@@ -37,8 +36,8 @@ public class UpdateUserProfileDto {
 
     // ===== Getters =====
 
-    public String getProfilePictureUrl() {
-        return profilePictureUrl;
+    public boolean isRemoveProfilePicture() {
+        return removeProfilePicture;
     }
 
     public String getRegion() {
@@ -56,8 +55,8 @@ public class UpdateUserProfileDto {
 
     // ===== Setters =====
 
-    public void setProfilePictureUrl(String profilePictureUrl) {
-        this.profilePictureUrl = profilePictureUrl;
+    public void setRemoveProfilePicture(boolean removeProfilePicture) {
+        this.removeProfilePicture = removeProfilePicture;
     }
 
     public void setRegion(String region) {

@@ -1,5 +1,6 @@
 package com.cajkaisinovi.recipes.service.user.impl;
 
+import com.cajkaisinovi.recipes.domain.media.MediaFile;
 import com.cajkaisinovi.recipes.domain.user.Role;
 import com.cajkaisinovi.recipes.domain.user.User;
 import com.cajkaisinovi.recipes.dto.PageResponseDto;
@@ -12,8 +13,10 @@ import com.cajkaisinovi.recipes.repository.user.RoleRepository;
 import com.cajkaisinovi.recipes.repository.user.UserRepository;
 import com.cajkaisinovi.recipes.service.geocoding.GeocodingResult;
 import com.cajkaisinovi.recipes.service.geocoding.ILocationGeocodingService;
+import com.cajkaisinovi.recipes.service.media.IMediaService;
 import com.cajkaisinovi.recipes.service.user.IUserService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -24,10 +27,12 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.NoSuchElementException;
 
 // Manages user profiles and administrator roles
 @Service
@@ -53,6 +58,15 @@ public class UserServiceImpl implements IUserService {
     @Autowired
     private ILocationGeocodingService locationGeocodingService;
 
+    @Autowired
+    private IMediaService mediaService;
+
+
+    // ===== Configuration =====
+
+    @Value("${app.backend-url}")
+    private String backendUrl;
+
 
     // ===== User profiles =====
 
@@ -70,7 +84,8 @@ public class UserServiceImpl implements IUserService {
     }
 
     @Override
-    public UserDto updateProfile(Long userId, Long currentUserId, UpdateUserProfileDto dto) {
+    @Transactional
+    public UserDto updateProfile(Long userId, Long currentUserId, UpdateUserProfileDto dto, MultipartFile profilePicture) {
         validateProfileOwner(userId, currentUserId);
 
         User user = this.userRepository.findById(userId).orElse(null);
@@ -86,7 +101,7 @@ public class UserServiceImpl implements IUserService {
             updateRegionCoordinates(user, newRegion);
         }
 
-        user.setProfilePictureUrl(dto.getProfilePictureUrl());
+        applyProfilePicture(user, dto.isRemoveProfilePicture(), profilePicture);
         user.setRegion(newRegion);
         user.setBiography(dto.getBiography());
 
@@ -94,6 +109,44 @@ public class UserServiceImpl implements IUserService {
 
         // OK
         return toUserDto(saved);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public MediaFile findProfilePicture(Long userId, String mediaId) {
+        User user = userRepository.findById(userId).orElse(null);
+
+        // NOT_FOUND if the media does not belong to this profile
+        if (user == null || !buildProfilePictureUrl(userId, mediaId).equals(user.getProfilePictureUrl())) {
+            throw new NoSuchElementException("Profile picture not found.");
+        }
+
+        return mediaService.findById(mediaId)
+                .orElseThrow(() -> new NoSuchElementException("Profile picture not found."));
+    }
+
+    // BAD_REQUEST if a new picture and removal are requested together
+    private void applyProfilePicture(User user, boolean removeProfilePicture, MultipartFile profilePicture) {
+        if (removeProfilePicture && profilePicture != null) {
+            throw new IllegalArgumentException("Choose either a new profile picture or removal.");
+        }
+
+        if (profilePicture != null) {
+            String mediaId = mediaService.storeImage(profilePicture);
+            user.setProfilePictureUrl(buildProfilePictureUrl(user.getId(), mediaId));
+        } else if (removeProfilePicture) {
+            user.setProfilePictureUrl(null);
+        }
+    }
+
+    private String buildProfilePictureUrl(Long userId, String mediaId) {
+        String base = backendUrl;
+
+        if (base.endsWith("/")) {
+            base = base.substring(0, base.length() - 1);
+        }
+
+        return base + "/api/users/" + userId + "/media/" + mediaId;
     }
 
     // FORBIDDEN if the authenticated user does not own the profile

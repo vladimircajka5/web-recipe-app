@@ -9,7 +9,7 @@ export interface UserProfileData {
 }
 
 export interface UpdateUserProfileData {
-  profilePictureUrl: string | null;
+  removeProfilePicture: boolean;
   region: string;
   biography: string | null;
 }

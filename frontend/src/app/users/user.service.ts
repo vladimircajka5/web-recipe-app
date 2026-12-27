@@ -18,7 +18,14 @@ export class UserService {
     return httpResource<RecipeDetailDto[]>(() => `${environment.apiHost}/api/users/${id()}/recipes`);
   }
 
-  updateProfile(id: string, data: UpdateUserProfileData): Observable<UserProfileData> {
-    return this.http.put<UserProfileData>(`${environment.apiHost}/api/users/${id}`, data);
+  updateProfile(id: string, data: UpdateUserProfileData, profilePicture: File | null): Observable<UserProfileData> {
+    const formData = new FormData();
+    formData.append('profile', new Blob([JSON.stringify(data)], { type: 'application/json' }));
+
+    if (profilePicture !== null) {
+      formData.append('profilePicture', profilePicture);
+    }
+
+    return this.http.put<UserProfileData>(`${environment.apiHost}/api/users/${id}`, formData);
   }
 }

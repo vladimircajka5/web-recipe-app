@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, type OnDestroy } from '@angular/core';
 import { FormField, form, maxLength, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 
@@ -9,7 +9,6 @@ import type { UpdateUserProfileData } from '../user.model';
 import { getHttpErrorMessage } from '../../shared/http-error-message';
 
 interface ProfileFormData {
-  profilePictureUrl: string;
   region: string;
   biography: string;
 }
@@ -21,7 +20,7 @@ interface ProfileFormData {
   templateUrl: './edit-profile.html',
   styleUrl: './edit-profile.css',
 })
-export class EditProfile {
+export class EditProfile implements OnDestroy {
 
   // ===== Dependencies =====
 
@@ -40,7 +39,6 @@ export class EditProfile {
   // ===== Form data and validation =====
 
   private readonly model = signal<ProfileFormData>({
-    profilePictureUrl: '',
     region: '',
     biography: '',
   });
@@ -48,8 +46,27 @@ export class EditProfile {
   protected readonly form = form(this.model, (path) => {
     required(path.region, { message: 'Region is required.' });
     maxLength(path.region, 255);
-    maxLength(path.profilePictureUrl, 255);
     maxLength(path.biography, 2000);
+  });
+
+
+  // ===== Profile picture =====
+
+  private readonly selectedPicture = signal<File | null>(null);
+  private readonly previewUrl = signal<string | null>(null);
+  protected readonly removeProfilePicture = signal<boolean>(false);
+  protected readonly pictureError = signal<string | null>(null);
+
+  protected readonly pictureUrl = computed<string | null>(() => {
+    if (this.removeProfilePicture()) {
+      return null;
+    }
+
+    if (this.previewUrl() !== null) {
+      return this.previewUrl();
+    }
+
+    return this.profile.hasValue() ? this.profile.value().profilePictureUrl : null;
   });
 
 
@@ -72,7 +89,6 @@ export class EditProfile {
         const user = this.profile.value();
 
         this.model.set({
-          profilePictureUrl: user.profilePictureUrl ?? '',
           region: user.region ?? '',
           biography: user.biography ?? '',
         });
@@ -81,12 +97,92 @@ export class EditProfile {
   }
 
 
+  // ===== Picture selection =====
+
+  protected choosePicture(event: Event): void {
+    const control = event.target;
+
+    if (!(control instanceof HTMLInputElement) || this.pending()) {
+      return;
+    }
+
+    const file = control.files?.[0];
+    control.value = '';
+
+    if (file) {
+      this.selectPicture(file);
+    }
+  }
+
+  protected dropPicture(event: DragEvent): void {
+    event.preventDefault();
+
+    if (this.pending()) {
+      return;
+    }
+
+    const files = event.dataTransfer?.files;
+
+    if (!files || files.length === 0) {
+      return;
+    }
+
+    if (files.length !== 1) {
+      this.pictureError.set('Choose one profile picture.');
+      return;
+    }
+
+    this.selectPicture(files[0]);
+  }
+
+  private selectPicture(file: File): void {
+    this.pictureError.set(null);
+
+    if ((file.type !== 'image/jpeg' && file.type !== 'image/png') || file.size === 0 || file.size > 5 * 1024 * 1024) {
+      this.pictureError.set('Choose a JPEG or PNG image up to 5 MB.');
+      return;
+    }
+
+    this.releasePreview();
+    this.selectedPicture.set(file);
+    this.previewUrl.set(URL.createObjectURL(file));
+    this.removeProfilePicture.set(false);
+  }
+
+  protected removePicture(): void {
+    this.releasePreview();
+    this.selectedPicture.set(null);
+    this.removeProfilePicture.set(true);
+    this.pictureError.set(null);
+  }
+
+  protected resetPicture(): void {
+    this.releasePreview();
+    this.selectedPicture.set(null);
+    this.removeProfilePicture.set(false);
+    this.pictureError.set(null);
+  }
+
+  private releasePreview(): void {
+    const url = this.previewUrl();
+
+    if (url !== null) {
+      URL.revokeObjectURL(url);
+      this.previewUrl.set(null);
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.releasePreview();
+  }
+
+
   // ===== Form submission =====
 
   protected submit(event: Event): void {
     event.preventDefault();
 
-    if (!this.form().valid() || this.pending()) {
+    if (!this.form().valid() || this.pending() || this.pictureError()) {
       return;
     }
 
@@ -94,12 +190,12 @@ export class EditProfile {
     this.saveError.set(null);
 
     const data: UpdateUserProfileData = {
-      profilePictureUrl: this.model().profilePictureUrl.trim() || null,
+      removeProfilePicture: this.removeProfilePicture(),
       region: this.model().region.trim(),
       biography: this.model().biography.trim() || null,
     };
 
-    this.userService.updateProfile(this.id(), data).subscribe({
+    this.userService.updateProfile(this.id(), data, this.selectedPicture()).subscribe({
       next: (updatedUser) => {
         this.authService.updateProfilePicture(updatedUser.profilePictureUrl);
 
@@ -107,7 +203,11 @@ export class EditProfile {
       },
       error: (error: HttpErrorResponse) => {
         if (error.status === 400) {
-          this.saveError.set('Invalid profile data. Please check your entries.');
+          this.saveError.set(getHttpErrorMessage(error, 'Invalid profile data. Please check your entries.'));
+        } else if (error.status === 403) {
+          this.saveError.set('You can only edit your own profile.');
+        } else if (error.status === 413) {
+          this.saveError.set('The uploaded picture is too large.');
         } else if (error.status === 404) {
           this.saveError.set('User not found.');
         } else if (error.status === 422) {

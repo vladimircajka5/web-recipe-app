@@ -6,12 +6,13 @@ import { CreateRecipe } from './create-recipe/create-recipe';
 import { RecipeDetail } from './recipe-detail/recipe-detail';
 import { RecipeMap } from './recipe-map/recipe-map';
 
-// Routes for recipe creation, editing and details
+// Routes for recipe creation, editing, modification and details
 const routes: Routes = [
   {
     path: 'new',
     component: CreateRecipe,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: { mode: 'create' }
   },
   {
     path: 'map',
@@ -20,7 +21,14 @@ const routes: Routes = [
   {
     path: ':id/edit',
     component: CreateRecipe,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: { mode: 'edit' }
+  },
+  {
+    path: ':id/modify',
+    component: CreateRecipe,
+    canActivate: [authGuard],
+    data: { mode: 'modify' }
   },
   {
     path: ':id',

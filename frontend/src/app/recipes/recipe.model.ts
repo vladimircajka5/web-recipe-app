@@ -68,8 +68,13 @@ export interface RecipeStepDto {
 }
 
 export interface RecipeDetailDto extends RecipeCardDto {
+  originalRecipeId: number | null;
+  modificationDescription: string | null;
   description: string;
   origin: string | null;
+  originCountry: string | null;
+  originRegion: string | null;
+  originCity: string | null;
   originLatitude: number | null;
   originLongitude: number | null;
   originStory: string | null;
@@ -132,6 +137,8 @@ export interface CreateRecipeStepData {
 }
 
 export interface CreateRecipeData {
+  originalRecipeId: number | null;
+  modificationDescription: string | null;
   name: string;
   description: string;
   mealTypeId: number;
@@ -140,6 +147,9 @@ export interface CreateRecipeData {
   servings: number;
   preparationTime: number;
   origin: string | null;
+  originCountry?: string | null;
+  originRegion?: string | null;
+  originCity?: string | null;
   originLatitude?: number | null;
   originLongitude?: number | null;
   originStory: string | null;

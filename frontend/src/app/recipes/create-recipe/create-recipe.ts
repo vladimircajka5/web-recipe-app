@@ -37,8 +37,11 @@ interface RecipeStepFormData {
   photoUrls: string[];
 }
 
+type RecipeFormMode = 'create' | 'edit' | 'modify';
+
 interface RecipeFormData {
   name: string;
+  modificationDescription: string;
   description: string;
   mealTypeId: string;
   dishTypeId: string;
@@ -51,7 +54,7 @@ interface RecipeFormData {
   steps: RecipeStepFormData[];
 }
 
-// Handles recipe creation and editing, including ingredients, steps and media.
+// Handles recipe creation, editing and modification, including ingredients, steps and media.
 @Component({
   selector: 'app-create-recipe',
   imports: [FormField, RouterLink, RecipeMediaEditor, RecipeOriginMap],
@@ -73,10 +76,16 @@ export class CreateRecipe implements OnInit {
   protected readonly currentUser = this.authService.currentUser;
 
   readonly id = input<string>();
+  readonly mode = input<RecipeFormMode>('create');
 
-  protected readonly editing = computed<boolean>(() => !!this.id());
+  protected readonly editing = computed<boolean>(() => this.mode() === 'edit');
+  protected readonly modifying = computed<boolean>(() => this.mode() === 'modify');
 
   protected readonly existingRecipe = signal<RecipeDetailDto | null>(null);
+
+  protected readonly showModificationDescription = computed<boolean>(() =>
+    this.modifying() || (this.editing() && this.existingRecipe()?.originalRecipeId != null),
+  );
   protected readonly originCoordinates = signal<RecipeOriginCoordinates | null>(null);
   private readonly originCoordinatesChanged = signal(false);
   
@@ -130,6 +139,7 @@ export class CreateRecipe implements OnInit {
 
   private readonly model = signal<RecipeFormData>({
     name: '',
+    modificationDescription: '',
     description: '',
     mealTypeId: '',
     dishTypeId: '',
@@ -142,12 +152,21 @@ export class CreateRecipe implements OnInit {
     steps: [],
   });
 
+  protected readonly displayedOriginCoordinates = computed<RecipeOriginCoordinates | null>(() => {
+    if (this.modifying() && !this.originCoordinatesChanged() && !this.originMatchesSource()) {
+      return null;
+    }
+
+    return this.originCoordinates();
+  });
+
   protected readonly recipeForm = form(this.model, (path) => {
     required(path.name);
     maxLength(path.name, 255);
 
     required(path.description);
     maxLength(path.description, 2000);
+    maxLength(path.modificationDescription, 2000);
 
     required(path.mealTypeId);
     required(path.dishTypeId);
@@ -244,11 +263,11 @@ export class CreateRecipe implements OnInit {
   ngOnInit(): void {
     const id = this.id();
 
-    if (!id) {
+    if (!this.editing() && !this.modifying()) {
       return;
     }
 
-    if (!/^[1-9]\d*$/.test(id)) {
+    if (!id || !/^[1-9]\d*$/.test(id)) {
       this.loadError.set('Recipe not found.');
       return;
     }
@@ -257,7 +276,7 @@ export class CreateRecipe implements OnInit {
 
     this.recipeService.getRecipe(id).subscribe({
       next: recipe => {
-        if (recipe.authorId !== this.currentUser()?.id) {
+        if (this.editing() && recipe.authorId !== this.currentUser()?.id) {
           this.loadError.set('You cannot edit this recipe.');
         } else {
           this.populateForm(recipe);
@@ -323,6 +342,7 @@ export class CreateRecipe implements OnInit {
 
     this.model.set({
       name: recipe.name,
+      modificationDescription: this.editing() ? recipe.modificationDescription ?? '' : '',
       description: recipe.description,
       mealTypeId: String(recipe.mealTypeId),
       dishTypeId: String(recipe.dishTypeId),
@@ -471,9 +491,9 @@ export class CreateRecipe implements OnInit {
       return;
     }
 
-    const id = this.id();
+    const id = this.editing() ? this.id() : undefined;
 
-    if (id && this.existingRecipe()?.authorId !== this.currentUser()?.id) {
+    if (this.editing() && (!id || this.existingRecipe()?.authorId !== this.currentUser()?.id)) {
       return;
     }
 
@@ -503,7 +523,7 @@ export class CreateRecipe implements OnInit {
         if (error.status === 400 || error.status === 422) {
           this.saveError.set(getHttpErrorMessage(error, 'Invalid recipe data.'));
         } else if (error.status === 403) {
-          this.saveError.set('You cannot edit this recipe.');
+          this.saveError.set(this.editing() ? 'You cannot edit this recipe.' : 'You cannot create this recipe.');
         } else if (error.status === 404) {
           this.saveError.set('Recipe or referenced entity not found.');
         } else if (error.status === 413) {
@@ -525,6 +545,10 @@ export class CreateRecipe implements OnInit {
   }
 
   protected canSave(media: RecipeMediaEditor): boolean {
+    if ((this.editing() || this.modifying()) && !this.existingRecipe()) {
+      return false;
+    }
+
     return this.recipeForm().valid() && media.valid() && !this.pending();
   }
 
@@ -576,6 +600,12 @@ export class CreateRecipe implements OnInit {
     return { steps, stepPhotos };
   }
 
+  private originMatchesSource(): boolean {
+    const source = this.existingRecipe();
+
+    return source !== null && this.model().origin.trim() === (source.origin ?? '').trim();
+  }
+
   private buildRecipeData(
     media: RecipeMediaEditor,
     ingredients: CreateRecipeIngredientData[],
@@ -583,8 +613,13 @@ export class CreateRecipe implements OnInit {
   ): CreateRecipeData {
     const model = this.model();
     const coordinates = this.originCoordinates();
+    const source = this.existingRecipe();
+    const copyOriginalOrigin = this.modifying() && this.originMatchesSource();
+    const includeCoordinates = this.originCoordinatesChanged() || (copyOriginalOrigin && coordinates !== null);
 
     return {
+      originalRecipeId: this.modifying() ? source?.id ?? null : source?.originalRecipeId ?? null,
+      modificationDescription: model.modificationDescription.trim() || null,
       name: model.name.trim(),
       description: model.description.trim(),
       mealTypeId: Number(model.mealTypeId),
@@ -594,7 +629,15 @@ export class CreateRecipe implements OnInit {
       preparationTime: model.preparationTime,
       origin: model.origin.trim() || null,
 
-      ...(this.originCoordinatesChanged()
+      ...(copyOriginalOrigin && source
+        ? {
+            originCountry: source.originCountry,
+            originRegion: source.originRegion,
+            originCity: source.originCity,
+          }
+        : {}),
+
+      ...(includeCoordinates
         ? {
             originLatitude: coordinates?.latitude ?? null,
             originLongitude: coordinates?.longitude ?? null,

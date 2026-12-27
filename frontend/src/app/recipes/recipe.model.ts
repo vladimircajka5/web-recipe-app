@@ -69,6 +69,7 @@ export interface RecipeStepDto {
 
 export interface RecipeDetailDto extends RecipeCardDto {
   originalRecipeId: number | null;
+  originalRecipeName: string | null;
   modificationDescription: string | null;
   description: string;
   origin: string | null;
@@ -103,6 +104,9 @@ export interface RecipeCardData {
 }
 
 export interface RecipeDetailData extends RecipeCardData {
+  originalRecipeId: number | null;
+  originalRecipeName: string | null;
+  modificationDescription: string | null;
   additionalPhotoUrls: readonly string[];
   videoUrl: string | null;
   uploadedVideoUrl: string | null;

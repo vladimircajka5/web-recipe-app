@@ -83,6 +83,17 @@
       </p>
     }
 
+    @if (item.originalRecipeId !== null) {
+      <p class="recipe-original">
+        Modification of
+        @if (item.originalRecipeName !== null) {
+          <a class="author-link" [routerLink]="['/recipes', item.originalRecipeId]">{{ item.originalRecipeName }}</a>
+        } @else {
+          <span>an unavailable recipe</span>
+        }
+      </p>
+    }
+
     <!-- Delete confirmation -->
 
     <dialog
@@ -246,6 +257,14 @@
     <h2>Description</h2>
 
     <p>{{ item.description }}</p>
+
+    @if (item.modificationDescription) {
+
+      <h2>Description of changes</h2>
+
+      <p class="modification-description">{{ item.modificationDescription }}</p>
+
+    }
 
     @if (item.origin) {
 
@@ -464,6 +483,36 @@
       <a class="owner-button" [routerLink]="['/recipes', item.id, 'modify']">
         Create modification
       </a>
+
+      @if (modificationsRequest.isLoading()) {
+
+        <p role="status">Loading modifications…</p>
+
+      } @else if (modificationsRequest.error()) {
+
+        <p role="alert">Couldn’t load recipe modifications.</p>
+
+        <button class="owner-button" type="button" (click)="modificationsRequest.reload()">
+          Try again
+        </button>
+
+      } @else if (modificationsRequest.hasValue()) {
+
+        @if (modifications().length > 0) {
+
+          <div class="recipe-grid">
+            @for (modification of modifications(); track modification.id) {
+              <app-recipe-card [recipe]="modification" [publishedAt]="modification.creationDate" />
+            }
+          </div>
+
+        } @else {
+
+          <p role="status">No modifications yet.</p>
+
+        }
+
+      }
 
     </section>
 

@@ -7,11 +7,12 @@ import { Router, RouterLink } from '@angular/router';
 
 import { environment } from '../../../env/environment';
 
-import type { MyRecipeRatingDto, RecipeDetailDto } from '../recipe.model';
+import type { MyRecipeRatingDto, RecipeCardData, RecipeDetailDto } from '../recipe.model';
 
 import { RecipeService } from '../recipe.service';
 import { FavoriteRecipeService } from '../favorite-recipe.service';
 import { FavoriteButton } from '../../shared/favorite-button/favorite-button';
+import { RecipeCard } from '../../shared/recipe-card/recipe-card';
 import { AuthService } from '../../auth/auth.service';
 import { RecipeMediaGallery } from '../recipe-media-gallery/recipe-media-gallery';
 import { ReportRecipe } from '../../reports/report-recipe/report-recipe';
@@ -20,7 +21,7 @@ import { getHttpErrorMessage } from '../../shared/http-error-message';
 
 @Component({
   selector: 'app-recipe-detail',
-  imports: [DecimalPipe, RouterLink, ReportRecipe, RecipeComments, RecipeMediaGallery, FavoriteButton],
+  imports: [DecimalPipe, RouterLink, ReportRecipe, RecipeComments, RecipeMediaGallery, FavoriteButton, RecipeCard],
   templateUrl: './recipe-detail.html',
   styleUrls: ['../../shared/disclosure.css', './recipe-detail.css'],
 })
@@ -96,6 +97,25 @@ export class RecipeDetail {
   protected readonly returnToFavorites = computed<boolean>(() => this.from() === 'favorites');
 
   protected readonly backToMyRecipes = computed<boolean>(() => this.from() === 'my-recipes' || this.returnToFavorites());
+
+
+  // ===== Recipe modifications =====
+
+  protected readonly modificationsRequest = this.recipeService.loadModifications(
+    computed<string | undefined>(() => this.validId() ? this.id() : undefined),
+  );
+
+  protected readonly modifications = computed<RecipeCardData[]>(() => {
+    const recipes: RecipeCardData[] = [];
+
+    if (this.modificationsRequest.hasValue()) {
+      for (const dto of this.modificationsRequest.value()) {
+        recipes.push(this.recipeService.toRecipeCard(dto));
+      }
+    }
+
+    return recipes;
+  });
 
 
   // ===== Recipe scaling =====

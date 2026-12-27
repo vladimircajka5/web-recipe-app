@@ -76,6 +76,15 @@ export class RecipeService {
   }
 
 
+  loadModifications(recipeId: Signal<string | undefined>): HttpResourceRef<RecipeCardDto[] | undefined> {
+    return httpResource<RecipeCardDto[]>(() => {
+      const id = recipeId();
+
+      return id ? `${this.apiUrl}/${id}/modifications` : undefined;
+    });
+  }
+
+
   // ===== DTO mapping =====
 
   toRecipeCard(dto: RecipeCardDto): RecipeCardData {
@@ -101,6 +110,9 @@ export class RecipeService {
 
     return {
       ...this.toRecipeCard(dto),
+      originalRecipeId: dto.originalRecipeId,
+      originalRecipeName: dto.originalRecipeName,
+      modificationDescription: dto.modificationDescription,
       additionalPhotoUrls: dto.additionalPhotoUrls,
       videoUrl: dto.videoUrl,
       uploadedVideoUrl: dto.uploadedVideoUrl,

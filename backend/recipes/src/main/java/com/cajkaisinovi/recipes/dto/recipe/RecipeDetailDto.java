@@ -27,6 +27,8 @@ public final class RecipeDetailDto extends RecipeCardDto {
     private final List<String> additionalPhotoUrls;
     private final String videoUrl;
     private final String uploadedVideoUrl;
+    private final Long originalRecipeId;
+    private final String modificationDescription;
 
 
     // ===== Constructors =====
@@ -56,6 +58,8 @@ public final class RecipeDetailDto extends RecipeCardDto {
         this.additionalPhotoUrls = List.copyOf(recipe.getAdditionalPhotoUrls());
         this.videoUrl = recipe.getVideoUrl();
         this.uploadedVideoUrl = recipe.getUploadedVideoUrl();
+        this.originalRecipeId = recipe.getOriginalRecipeId();
+        this.modificationDescription = recipe.getModificationDescription();
     }
 
 
@@ -106,4 +110,7 @@ public final class RecipeDetailDto extends RecipeCardDto {
     public String getUploadedVideoUrl() {
         return uploadedVideoUrl;
     }
+    public Long getOriginalRecipeId() { return originalRecipeId; }
+
+    public String getModificationDescription() { return modificationDescription; }
 }

@@ -157,27 +157,31 @@ public class RecipeMediaServiceImpl implements IRecipeMediaService {
     @Override
     public void applyMedia(
             Recipe recipe,
+            Recipe originalRecipe,
             SaveRecipeDto dto,
             MultipartFile mainPhoto,
             List<MultipartFile> additionalPhotos,
             MultipartFile video) {
-        applyRecipePhotos(recipe, dto.getRetainedPhotoUrls(), mainPhoto, additionalPhotos);
-        applyRecipeVideo(recipe, dto.getVideoUrl(), dto.getRetainedVideoUrl(), video);
+        Recipe source = originalRecipe == null ? recipe : originalRecipe;
+
+        applyRecipePhotos(recipe, source, dto.getRetainedPhotoUrls(), mainPhoto, additionalPhotos);
+        applyRecipeVideo(recipe, source, dto.getVideoUrl(), dto.getRetainedVideoUrl(), video);
     }
 
     // BAD_REQUEST for invalid retained photos or too many photographs
     private void applyRecipePhotos(
             Recipe recipe,
+            Recipe source,
             List<String> retainedPhotoUrls,
             MultipartFile mainPhoto,
             List<MultipartFile> additionalPhotos) {
         List<String> availablePhotoUrls = new ArrayList<>();
 
-        if (recipe.getMainPhotoUrl() != null) {
-            availablePhotoUrls.add(recipe.getMainPhotoUrl());
+        if (source.getMainPhotoUrl() != null) {
+            availablePhotoUrls.add(source.getMainPhotoUrl());
         }
 
-        availablePhotoUrls.addAll(recipe.getAdditionalPhotoUrls());
+        availablePhotoUrls.addAll(source.getAdditionalPhotoUrls());
 
         List<String> photoUrls = retainPhotos(retainedPhotoUrls, availablePhotoUrls, "Invalid existing recipe photograph.");
         List<MultipartFile> newPhotos = new ArrayList<>();
@@ -192,6 +196,13 @@ public class RecipeMediaServiceImpl implements IRecipeMediaService {
 
         if (photoUrls.size() + newPhotos.size() > MAX_PHOTOS) {
             throw new IllegalArgumentException("A recipe can contain up to 11 photographs.");
+        }
+
+        if (!recipe.getId().equals(source.getId())) {
+            for (int i = 0; i < photoUrls.size(); i++) {
+                String copiedUrl = copyRetainedMedia(recipe.getId(), source.getId(), photoUrls.get(i));
+                photoUrls.set(i, copiedUrl);
+            }
         }
 
         appendUploadedPhotos(recipe.getId(), photoUrls, newPhotos);
@@ -212,11 +223,16 @@ public class RecipeMediaServiceImpl implements IRecipeMediaService {
     }
 
     // BAD_REQUEST if the retained video or external link is invalid, or multiple sources are supplied
-    private void applyRecipeVideo(Recipe recipe, String videoUrl, String retainedVideoUrl, MultipartFile video) {
+    private void applyRecipeVideo(Recipe recipe, Recipe source, String videoUrl, String retainedVideoUrl, MultipartFile video) {
         String link = validateVideoUrl(videoUrl);
-        validateVideoSelection(recipe, link, retainedVideoUrl, video);
+        validateVideoSelection(source, link, retainedVideoUrl, video);
 
         recipe.setVideoUrl(link);
+
+        if (retainedVideoUrl != null && !recipe.getId().equals(source.getId())) {
+            retainedVideoUrl = copyRetainedMedia(recipe.getId(), source.getId(), retainedVideoUrl);
+        }
+
         recipe.setUploadedVideoUrl(retainedVideoUrl);
 
         if (video != null) {
@@ -274,10 +290,19 @@ public class RecipeMediaServiceImpl implements IRecipeMediaService {
     @Override
     public List<String> prepareStepPhotos(
             Long recipeId,
+            Long originalRecipeId,
             List<String> retainedPhotoUrls,
             List<String> availablePhotoUrls,
             List<MultipartFile> newPhotos) {
         List<String> photoUrls = retainPhotos(retainedPhotoUrls, availablePhotoUrls, "Invalid existing step photograph.");
+
+        if (originalRecipeId != null) {
+            for (int i = 0; i < photoUrls.size(); i++) {
+                String copiedUrl = copyRetainedMedia(recipeId, originalRecipeId, photoUrls.get(i));
+                photoUrls.set(i, copiedUrl);
+            }
+        }
+
         appendUploadedPhotos(recipeId, photoUrls, newPhotos);
 
         return photoUrls;
@@ -306,6 +331,24 @@ public class RecipeMediaServiceImpl implements IRecipeMediaService {
             String mediaId = mediaService.storeImage(photo);
             photoUrls.add(buildMediaUrl(recipeId, mediaId));
         }
+    }
+
+    private String copyRetainedMedia(Long recipeId, Long originalRecipeId, String url) {
+        // Temporarily preserves legacy seed photographs
+        if (url.startsWith("/recipe_photos/")) {
+            return url;
+        }
+
+        String prefix = buildMediaUrl(originalRecipeId, "");
+
+        if (!url.startsWith(prefix)) {
+            throw new IllegalArgumentException("Invalid original recipe media.");
+        }
+
+        String mediaId = url.substring(prefix.length());
+        String copiedMediaId = mediaService.copyMedia(mediaId);
+
+        return buildMediaUrl(recipeId, copiedMediaId);
     }
 
     private String buildMediaUrl(Long recipeId, String mediaId) {

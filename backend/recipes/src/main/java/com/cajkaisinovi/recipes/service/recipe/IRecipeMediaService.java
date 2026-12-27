@@ -15,6 +15,7 @@ public interface IRecipeMediaService {
 
     void applyMedia(
             Recipe recipe,
+            Recipe originalRecipe,
             SaveRecipeDto dto,
             MultipartFile mainPhoto,
             List<MultipartFile> additionalPhotos,
@@ -22,6 +23,7 @@ public interface IRecipeMediaService {
 
     List<String> prepareStepPhotos(
             Long recipeId,
+            Long originalRecipeId,
             List<String> retainedPhotoUrls,
             List<String> availablePhotoUrls,
             List<MultipartFile> newPhotos);

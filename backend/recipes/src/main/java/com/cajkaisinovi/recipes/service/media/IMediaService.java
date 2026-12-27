@@ -12,5 +12,7 @@ public interface IMediaService {
 
     String storeVideo(MultipartFile file);
 
+    String copyMedia(String id);
+
     Optional<MediaFile> findById(String id);
 }

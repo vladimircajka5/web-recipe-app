@@ -96,6 +96,12 @@ public class Recipe {
     @Column(precision = 9, scale = 6)
     private BigDecimal authorRegionLongitude;
 
+    @Column(length = 2000)
+    private String modificationDescription;
+
+    @Column(name = "original_recipe_id", insertable = false, updatable = false)
+    private Long originalRecipeId;
+
     // ===== Relationships =====
 
     @ManyToOne
@@ -113,6 +119,10 @@ public class Recipe {
     @ManyToOne
     @JoinColumn(name = "dietary_type_id", nullable = false)
     private DietaryType dietaryType;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "original_recipe_id", updatable = false)
+    private Recipe originalRecipe;
 
 
     // ===== Constructors =====
@@ -246,6 +256,12 @@ public class Recipe {
 
     public String getOriginCountry() { return originCountry; }
 
+    public String getModificationDescription() { return modificationDescription; }
+
+    public Recipe getOriginalRecipe() { return originalRecipe; }
+
+    public Long getOriginalRecipeId() { return originalRecipeId; }
+
     // ===== Setters =====
 
     public void setId(Long id) {
@@ -329,4 +345,11 @@ public class Recipe {
     public void setAuthorRegionLatitude(BigDecimal authorRegionLatitude) { this.authorRegionLatitude = authorRegionLatitude; }
 
     public void setAuthorRegionLongitude(BigDecimal authorRegionLongitude) { this.authorRegionLongitude = authorRegionLongitude; }
+
+    public void setModificationDescription(String modificationDescription) { this.modificationDescription = modificationDescription;}
+
+    public void setOriginalRecipe(Recipe originalRecipe) {
+        this.originalRecipe = originalRecipe;
+        this.originalRecipeId = originalRecipe == null ? null : originalRecipe.getId();
+    }
 }

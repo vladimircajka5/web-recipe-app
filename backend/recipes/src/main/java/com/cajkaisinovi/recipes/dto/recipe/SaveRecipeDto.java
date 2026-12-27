@@ -97,6 +97,12 @@ public class SaveRecipeDto {
 
     private boolean originLongitudeProvided;
 
+    @Positive
+    private Long originalRecipeId;
+
+    @Size(max = 2000)
+    private String modificationDescription;
+
 
     // ===== Getters =====
 
@@ -166,6 +172,9 @@ public class SaveRecipeDto {
         return retainedVideoUrl;
     }
 
+    public Long getOriginalRecipeId() { return originalRecipeId; }
+
+    public String getModificationDescription() { return modificationDescription; }
 
     // ===== Setters =====
 
@@ -250,6 +259,10 @@ public class SaveRecipeDto {
     public void setRetainedVideoUrl(String retainedVideoUrl) {
         this.retainedVideoUrl = retainedVideoUrl;
     }
+
+    public void setOriginalRecipeId(Long originalRecipeId) { this.originalRecipeId = originalRecipeId; }
+
+    public void setModificationDescription(String modificationDescription) { this.modificationDescription = modificationDescription;}
 
 
     public boolean hasOrigin() {

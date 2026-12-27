@@ -229,8 +229,13 @@ public class RecipeServiceImpl implements IRecipeService {
         recipe.setAuthorRegionLatitude(author.getRegionLatitude());
         recipe.setAuthorRegionLongitude(author.getRegionLongitude());
 
+        Recipe originalRecipe = findOriginalRecipe(dto.getOriginalRecipeId());
+
+        recipe.setOriginalRecipe(originalRecipe);
+        applyModificationDescription(recipe, dto);
+
         // CREATED
-        return saveRecipe(recipe, dto, mainPhoto, additionalPhotos, video, stepPhotos);
+        return saveRecipe(recipe, originalRecipe, dto, mainPhoto, additionalPhotos, video, stepPhotos);
     }
 
     @Override
@@ -245,8 +250,11 @@ public class RecipeServiceImpl implements IRecipeService {
             List<MultipartFile> stepPhotos) {
         Recipe recipe = findOwnedRecipe(recipeId, authorId);
 
+        validateOriginalRecipe(recipe, dto);
+        applyModificationDescription(recipe, dto);
+
         // OK
-        return saveRecipe(recipe, dto, mainPhoto, additionalPhotos, video, stepPhotos);
+        return saveRecipe(recipe, null, dto, mainPhoto, additionalPhotos, video, stepPhotos);
     }
 
     @Override
@@ -273,9 +281,50 @@ public class RecipeServiceImpl implements IRecipeService {
         return recipe;
     }
 
+    // NOT_FOUND if the original recipe does not exist
+    private Recipe findOriginalRecipe(Long originalRecipeId) {
+        if (originalRecipeId == null) {
+            return null;
+        }
+
+        Recipe originalRecipe = recipeRepository.findOneById(originalRecipeId).orElse(null);
+
+        if (originalRecipe == null) {
+            throw new NoSuchElementException("Original recipe not found.");
+        }
+
+        return originalRecipe;
+    }
+
+    // BAD_REQUEST if the original recipe reference is changed
+    private void validateOriginalRecipe(Recipe recipe, SaveRecipeDto dto) {
+        Long originalRecipeId = dto.getOriginalRecipeId();
+
+        if (originalRecipeId != null && !originalRecipeId.equals(recipe.getOriginalRecipeId())) {
+            throw new IllegalArgumentException("The original recipe cannot be changed.");
+        }
+    }
+
+    // BAD_REQUEST if a modification description is supplied for a regular recipe
+    private void applyModificationDescription(Recipe recipe, SaveRecipeDto dto) {
+        String description = dto.getModificationDescription();
+
+        if (description == null || description.isBlank()) {
+            recipe.setModificationDescription(null);
+            return;
+        }
+
+        if (recipe.getOriginalRecipeId() == null) {
+            throw new IllegalArgumentException("A modification description requires an original recipe.");
+        }
+
+        recipe.setModificationDescription(description.trim());
+    }
+
     // NOT_FOUND for missing referenced entities; BAD_REQUEST for invalid recipe data
     private RecipeDetailDto saveRecipe(
             Recipe recipe,
+            Recipe originalRecipe,
             SaveRecipeDto dto,
             MultipartFile mainPhoto,
             List<MultipartFile> additionalPhotos,
@@ -288,9 +337,9 @@ public class RecipeServiceImpl implements IRecipeService {
 
         saveIngredients(saved, dto.getIngredients());
 
-        saveSteps(saved, dto.getSteps(), stepPhotos);
+        saveSteps(saved, originalRecipe, dto.getSteps(), stepPhotos);
 
-        recipeMediaService.applyMedia(saved, dto, mainPhoto, additionalPhotos, video);
+        recipeMediaService.applyMedia(saved, originalRecipe, dto, mainPhoto, additionalPhotos, video);
 
         recipeRepository.saveAndFlush(saved);
 
@@ -508,16 +557,28 @@ public class RecipeServiceImpl implements IRecipeService {
     // ===== Preparation steps =====
 
     // BAD_REQUEST if step data or its photographs are invalid
-    private void saveSteps(Recipe recipe, List<SaveRecipeStepDto> entries, List<MultipartFile> photos) {
+    private void saveSteps(
+            Recipe recipe,
+            Recipe originalRecipe,
+            List<SaveRecipeStepDto> entries,
+            List<MultipartFile> photos) {
         if (photos == null) {
             photos = List.of();
         }
 
         List<RecipeStep> oldSteps = recipeStepRepository.findByRecipeIdOrderByPositionAsc(recipe.getId());
 
+        List<RecipeStep> sourceSteps = oldSteps;
+        Long originalRecipeId = null;
+
+        if (originalRecipe != null) {
+            originalRecipeId = originalRecipe.getId();
+            sourceSteps = recipeStepRepository.findByRecipeIdOrderByPositionAsc(originalRecipeId);
+        }
+
         List<String> oldPhotoUrls = new ArrayList<>();
 
-        for (RecipeStep step : oldSteps) {
+        for (RecipeStep step : sourceSteps) {
             oldPhotoUrls.addAll(step.getPhotoUrls());
         }
 
@@ -543,7 +604,7 @@ public class RecipeServiceImpl implements IRecipeService {
 
             List<MultipartFile> stepPhotos = photos.subList(photoIndex, photoIndex + photoCount);
             List<String> photoUrls = recipeMediaService.prepareStepPhotos(
-                    recipe.getId(), entry.getRetainedPhotoUrls(), oldPhotoUrls, stepPhotos);
+                    recipe.getId(), originalRecipeId, entry.getRetainedPhotoUrls(), oldPhotoUrls, stepPhotos);
 
             step.getPhotoUrls().addAll(photoUrls);
             photoIndex += photoCount;

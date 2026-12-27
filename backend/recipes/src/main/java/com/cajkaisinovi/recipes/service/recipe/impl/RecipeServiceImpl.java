@@ -128,6 +128,25 @@ public class RecipeServiceImpl implements IRecipeService {
     }
 
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<RecipeCardDto> findModifications(Long recipeId) {
+        // NOT_FOUND
+        if (!recipeRepository.existsById(recipeId)) {
+            return null;
+        }
+
+        List<RecipeCardDto> modifications = new ArrayList<>();
+
+        for (Recipe recipe : recipeRepository.findByOriginalRecipeIdOrderByCreationDateDescIdDesc(recipeId)) {
+            modifications.add(toCardDto(recipe));
+        }
+
+        // OK
+        return modifications;
+    }
+
+
     // ===== Recipe discovery =====
 
     @Override
@@ -710,7 +729,13 @@ public class RecipeServiceImpl implements IRecipeService {
             stepDtos.add(new RecipeStepDto(step));
         }
 
-        return new RecipeDetailDto(recipe, summary, allergens, ingredientDtos, stepDtos);
+        String originalRecipeName = null;
+
+        if (recipe.getOriginalRecipeId() != null) {
+            originalRecipeName = recipeRepository.findNameById(recipe.getOriginalRecipeId()).orElse(null);
+        }
+
+        return new RecipeDetailDto(recipe, summary, allergens, ingredientDtos, stepDtos, originalRecipeName);
     }
 
 

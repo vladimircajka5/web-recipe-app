@@ -11,6 +11,9 @@ public final class RecipeDetailDto extends RecipeCardDto {
 
     // ===== Attributes =====
 
+    private final Long originalRecipeId;
+    private final String originalRecipeName;
+    private final String modificationDescription;
     private final String description;
     private final String origin;
     private final String originCountry;
@@ -27,8 +30,6 @@ public final class RecipeDetailDto extends RecipeCardDto {
     private final List<String> additionalPhotoUrls;
     private final String videoUrl;
     private final String uploadedVideoUrl;
-    private final Long originalRecipeId;
-    private final String modificationDescription;
 
 
     // ===== Constructors =====
@@ -38,10 +39,14 @@ public final class RecipeDetailDto extends RecipeCardDto {
             RatingSummaryDto ratingSummary,
             List<String> allergens,
             List<RecipeIngredientDto> ingredients,
-            List<RecipeStepDto> steps) {
+            List<RecipeStepDto> steps,
+            String originalRecipeName) {
 
         super(recipe, ratingSummary.averageRating(), allergens);
 
+        this.originalRecipeId = recipe.getOriginalRecipeId();
+        this.originalRecipeName = originalRecipeName;
+        this.modificationDescription = recipe.getModificationDescription();
         this.description = recipe.getDescription();
         this.origin = recipe.getOrigin();
         this.originCountry = recipe.getOriginCountry();
@@ -58,12 +63,22 @@ public final class RecipeDetailDto extends RecipeCardDto {
         this.additionalPhotoUrls = List.copyOf(recipe.getAdditionalPhotoUrls());
         this.videoUrl = recipe.getVideoUrl();
         this.uploadedVideoUrl = recipe.getUploadedVideoUrl();
-        this.originalRecipeId = recipe.getOriginalRecipeId();
-        this.modificationDescription = recipe.getModificationDescription();
     }
 
 
     // ===== Getters =====
+
+    public Long getOriginalRecipeId() {
+        return originalRecipeId;
+    }
+
+    public String getOriginalRecipeName() {
+        return originalRecipeName;
+    }
+
+    public String getModificationDescription() {
+        return modificationDescription;
+    }
 
     public String getDescription() {
         return description;
@@ -110,7 +125,4 @@ public final class RecipeDetailDto extends RecipeCardDto {
     public String getUploadedVideoUrl() {
         return uploadedVideoUrl;
     }
-    public Long getOriginalRecipeId() { return originalRecipeId; }
-
-    public String getModificationDescription() { return modificationDescription; }
 }

@@ -63,6 +63,20 @@ public class RecipeController {
     }
 
 
+    @GetMapping(value = "/{id}/modifications", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<List<RecipeCardDto>> getModifications(@PathVariable("id") Long id) {
+        List<RecipeCardDto> modifications = recipeService.findModifications(id);
+
+        // NOT_FOUND
+        if (modifications == null) {
+            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+        }
+
+        // OK
+        return new ResponseEntity<>(modifications, HttpStatus.OK);
+    }
+
+
     // ===== Recipe discovery =====
 
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)

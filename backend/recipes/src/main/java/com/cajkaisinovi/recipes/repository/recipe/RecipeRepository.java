@@ -23,6 +23,14 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
     Optional<Recipe> findOneById(Long id);
 
 
+    // ===== Recipe modifications =====
+
+    List<Recipe> findByOriginalRecipeIdOrderByCreationDateDescIdDesc(Long originalRecipeId);
+
+    @Query("SELECT recipe.name FROM Recipe recipe WHERE recipe.id = :id")
+    Optional<String> findNameById(@Param("id") Long id);
+
+
     // ===== Author recipes =====
 
     List<Recipe> findByAuthorId(Long userId);
@@ -122,7 +130,7 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
         WHERE r.id IN (:ids)
         """, nativeQuery = true)
     List<ReportedRecipeDetails> findReportDetailsByIds(@Param("ids") List<Long> ids);
-    
+
 
     // Recipe map filtering
     @EntityGraph(attributePaths = {"author", "dishType"})

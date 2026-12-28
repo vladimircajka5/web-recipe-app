@@ -63,8 +63,7 @@ export class RecipeService {
 
   loadSearch(query: Signal<RecipeSearchQuery>) {
     return httpResource<PageResponse<RecipeCardDto>>(() => {
-      const { name, page, ...filters } = query();
-
+      const { name, page, excludedAllergenIds, ...filters } = query();
       const params: Record<string, string | number> = {};
 
       if (name.trim()) {
@@ -77,17 +76,17 @@ export class RecipeService {
         }
       }
 
+      if (excludedAllergenIds?.length) {
+        params['excludedAllergenIds'] = excludedAllergenIds.join(',');
+      }
+
       if (Object.keys(params).length === 0) {
         return undefined;
       }
 
       return {
         url: this.apiUrl,
-        params: {
-          ...params,
-          page,
-          size: 6,
-        },
+        params: { ...params, page, size: 6 },
       };
     });
   }

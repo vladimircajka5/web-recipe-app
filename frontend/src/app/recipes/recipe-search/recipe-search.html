@@ -57,6 +57,69 @@
       </div>
     </div>
 
+    <fieldset class="filter-group">
+      <legend>Preparation time</legend>
+
+      <div class="filter-options">
+        @for (bound of timeBounds; track bound.key) {
+          <div class="filter-field">
+            <label [for]="bound.key">{{ bound.label }}</label>
+
+            <div class="time-input">
+              <input
+                #amount
+                [id]="bound.key"
+                type="text"
+                inputmode="numeric"
+                [value]="timeRange()[bound.key].value"
+                [attr.aria-describedby]="timeError() ? 'time-range-error' : null"
+                (change)="updateTimeBound(bound.key, amount.value, unit.value)"
+              />
+              <select
+                #unit
+                [attr.aria-label]="bound.label + ' unit'"
+                [value]="timeRange()[bound.key].unit"
+                (change)="updateTimeBound(bound.key, amount.value, unit.value)"
+              >
+                <option value="minutes">Minutes</option>
+                <option value="hours">Hours</option>
+              </select>
+            </div>
+          </div>
+        }
+      </div>
+
+      @if (timeError(); as message) {
+        <p id="time-range-error" role="alert">{{ message }} Showing the last valid range.</p>
+      }
+    </fieldset>
+
+    <fieldset class="filter-group">
+      <legend>Exclude allergens</legend>
+
+      @if (allergens.isLoading()) {
+        <p role="status">Loading allergens…</p>
+      } @else if (allergens.error()) {
+        <p role="alert">Couldn’t load allergens.</p>
+        <button class="app-button" type="button" (click)="allergens.reload()">Try again</button>
+      } @else if (allergens.hasValue()) {
+        <div class="checkbox-options">
+          @for (allergen of allergens.value(); track allergen.id) {
+            <label class="checkbox-option">
+              <input
+                type="checkbox"
+                [checked]="query().excludedAllergenIds?.includes(allergen.id) ?? false"
+                (change)="toggleAllergen(allergen.id)"
+              />
+              {{ allergen.name }}
+            </label>
+          } @empty {
+            <p>No allergens available.</p>
+          }
+        </div>
+      }
+    </fieldset>
+
     <button class="app-button clear-filters" type="button" [disabled]="!hasFilters()"
             (click)="clearFilters()">
       Clear filters

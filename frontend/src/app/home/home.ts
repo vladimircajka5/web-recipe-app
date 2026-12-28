@@ -20,13 +20,15 @@ export class Home {
     feed: 'popular',
     page: 0,
     size: 6,
-    ingredientIds: []
+    ingredientIds: [],
+    maxMissingIngredients: 0,
   });
 
   protected readonly pageSizes = [6, 12, 21];
   protected readonly feed = computed(() => this.query().feed);
   protected readonly pageSize = computed(() => this.query().size);
   protected readonly selectedIngredientIds = computed(() => this.query().ingredientIds);
+  protected readonly maxMissingIngredients = computed(() => this.query().maxMissingIngredients);
   protected readonly ingredientsRequest = this.ingredientService.loadIngredients(
     computed(() => this.feed() === 'can-prepare'),
   );
@@ -78,6 +80,17 @@ export class Home {
     const size = Number(value);
     if (this.pageSizes.includes(size) && size !== this.pageSize()) {
       this.query.update((query) => ({ ...query, size, page: 0 }));
+    }
+  }
+
+  protected updateMaxMissingIngredients(input: HTMLInputElement): void {
+    if (!input.reportValidity()) {
+      return;
+    }
+
+    const maxMissingIngredients = input.value === '' ? 0 : input.valueAsNumber;
+    if (maxMissingIngredients !== this.maxMissingIngredients()) {
+      this.query.update((query) => ({ ...query, maxMissingIngredients, page: 0 }));
     }
   }
 

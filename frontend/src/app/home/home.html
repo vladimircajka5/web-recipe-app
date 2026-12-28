@@ -39,11 +39,28 @@
         Try again
       </button>
     } @else if (ingredientsRequest.hasValue()) {
-      <app-search-field
-        inputId="ingredient-search-input"
-        label="Search ingredients"
-        [(value)]="ingredientSearch"
-      />
+      <div class="ingredient-picker-controls">
+        <app-search-field
+          inputId="ingredient-search-input"
+          label="Search ingredients"
+          [(value)]="ingredientSearch"
+        />
+
+        <label class="missing-ingredient-limit">
+          Maximum missing ingredients
+          <input
+            #missingLimit
+            type="number"
+            min="0"
+            max="2147483647"
+            step="1"
+            placeholder="0"
+            [value]="maxMissingIngredients()"
+            (change)="updateMaxMissingIngredients(missingLimit)"
+            (keydown.enter)="updateMaxMissingIngredients(missingLimit)"
+          />
+        </label>
+      </div>
 
       <div class="checkbox-options">
         @for (ingredient of filteredIngredients(); track ingredient.id) {

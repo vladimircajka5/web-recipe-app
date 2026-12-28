@@ -1,5 +1,6 @@
 package com.cajkaisinovi.recipes.repository.recipe;
 
+import com.cajkaisinovi.recipes.domain.recipe.PreparationType;
 import com.cajkaisinovi.recipes.domain.recipe.Recipe;
 import com.cajkaisinovi.recipes.dto.report.ReportedRecipeDetails;
 import jakarta.persistence.LockModeType;
@@ -77,6 +78,44 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
             ORDER BY recipe.creationDate DESC, recipe.id DESC
             """)
     Page<Recipe> findRecipesICanPrepare(@Param("ingredientIds") List<Long> ingredientIds, Pageable pageable);
+
+    // Finds filtered recipes by name and passed filter criteria
+    @Query("""
+    SELECT recipe
+    FROM Recipe recipe
+    WHERE (
+        :name = ''
+        OR LOCATE(LOWER(:name), LOWER(recipe.name)) > 0
+    )
+    AND (
+        :dishTypeId IS NULL
+        OR recipe.dishType.id = :dishTypeId
+    )
+    AND (
+        :dietaryTypeId IS NULL
+        OR recipe.dietaryType.id = :dietaryTypeId
+    )
+    AND (
+        :mealTypeId IS NULL
+        OR recipe.mealType.id = :mealTypeId
+    )
+    AND (
+        :preparationType IS NULL
+        OR EXISTS (
+            SELECT step.id
+            FROM RecipeStep step
+            WHERE step.recipe = recipe
+            AND step.preparationType = :preparationType
+        )
+    )
+    """)
+    Page<Recipe> findFilteredRecipes(
+            @Param("name") String name,
+            @Param("dishTypeId") Long dishTypeId,
+            @Param("dietaryTypeId") Long dietaryTypeId,
+            @Param("mealTypeId") Long mealTypeId,
+            @Param("preparationType") PreparationType preparationType,
+            Pageable pageable);
 
 
     // ===== Classification usage checks =====

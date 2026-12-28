@@ -151,28 +151,75 @@ public class RecipeServiceImpl implements IRecipeService {
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponseDto<RecipeCardDto> getRecipes(String sort, int page, int size, List<Long> ingredientIds, String name) {
+    public PageResponseDto<RecipeCardDto> getRecipes(
+            String sort,
+            int page,
+            int size,
+            List<Long> ingredientIds,
+            String name,
+            Long dishTypeId,
+            Long dietaryTypeId,
+            Long mealTypeId,
+            PreparationType preparationType) {
+
         validatePage(page, size);
 
         Pageable pageable = PageRequest.of(page, size);
 
-        if (name == null || name.isBlank()) {
+        String searchName = name == null ? "" : name.strip();
+
+        boolean hasCategoryFilters = dishTypeId != null
+                || dietaryTypeId != null
+                || mealTypeId != null
+                || preparationType != null;
+
+        if (searchName.isEmpty() && !hasCategoryFilters) {
             return toRecipePageDto(findRecipePage(sort, pageable, ingredientIds));
         }
 
         if (sort != null && !sort.equals("newest")) {
-            throw new IllegalArgumentException("Name search supports only the default or newest sort.");
+            throw new IllegalArgumentException("Recipe search supports only the default or newest sort.");
         }
+
         if (ingredientIds != null && !ingredientIds.isEmpty()) {
-            throw new IllegalArgumentException("Name search cannot be combined with ingredient filtering.");
+            throw new IllegalArgumentException("Recipe search cannot be combined with ingredient filtering.");
         }
+
+        validateCategoryFilters(dishTypeId, dietaryTypeId, mealTypeId);
 
         Sort searchOrder = "newest".equals(sort)
                 ? Sort.by(Sort.Direction.DESC, "creationDate", "id")
                 : Sort.by("id");
 
         Pageable searchPage = PageRequest.of(page, size, searchOrder);
-        return toRecipePageDto(recipeRepository.findByNameContainingIgnoreCase(name.strip(), searchPage));
+
+        if (!hasCategoryFilters) {
+            return toRecipePageDto(recipeRepository.findByNameContainingIgnoreCase(searchName, searchPage));
+        }
+
+        return toRecipePageDto(
+                recipeRepository.findFilteredRecipes(
+                        searchName,
+                        dishTypeId,
+                        dietaryTypeId,
+                        mealTypeId,
+                        preparationType,
+                        searchPage));
+    }
+
+    // BAD_REQUEST if the requested classification identifiers are invalid
+    private void validateCategoryFilters(Long dishTypeId, Long dietaryTypeId, Long mealTypeId) {
+        if (dishTypeId != null && !dishTypeRepository.existsById(dishTypeId)) {
+            throw new IllegalArgumentException("Dish type not found.");
+        }
+
+        if (dietaryTypeId != null && !dietaryTypeRepository.existsById(dietaryTypeId)) {
+            throw new IllegalArgumentException("Dietary type not found.");
+        }
+
+        if (mealTypeId != null && !mealTypeRepository.existsById(mealTypeId)) {
+            throw new IllegalArgumentException("Meal type not found.");
+        }
     }
 
     // BAD_REQUEST if the page number or size is invalid

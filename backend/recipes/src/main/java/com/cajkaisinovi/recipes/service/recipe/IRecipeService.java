@@ -1,5 +1,6 @@
 package com.cajkaisinovi.recipes.service.recipe;
 
+import com.cajkaisinovi.recipes.domain.recipe.PreparationType;
 import com.cajkaisinovi.recipes.dto.map.RecipeMapLocationDto;
 import com.cajkaisinovi.recipes.dto.map.RecipeMapMode;
 import com.cajkaisinovi.recipes.dto.rating.MyRecipeRatingDto;
@@ -29,7 +30,16 @@ public interface IRecipeService {
 
     // ===== Recipe discovery =====
 
-    PageResponseDto<RecipeCardDto> getRecipes(String sort, int page, int size, List<Long> ingredientIds, String name);
+    PageResponseDto<RecipeCardDto> getRecipes(
+            String sort,
+            int page,
+            int size,
+            List<Long> ingredientIds,
+            String name,
+            Long dishTypeId,
+            Long dietaryTypeId,
+            Long mealTypeId,
+            PreparationType preparationType);
 
 
     // ===== Recipe creation and modification =====

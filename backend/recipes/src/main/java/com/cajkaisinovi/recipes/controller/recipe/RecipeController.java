@@ -1,6 +1,7 @@
 package com.cajkaisinovi.recipes.controller.recipe;
 
 import com.cajkaisinovi.recipes.domain.media.MediaFile;
+import com.cajkaisinovi.recipes.domain.recipe.PreparationType;
 import com.cajkaisinovi.recipes.domain.user.User;
 import com.cajkaisinovi.recipes.dto.map.RecipeMapLocationDto;
 import com.cajkaisinovi.recipes.dto.map.RecipeMapMode;
@@ -85,10 +86,23 @@ public class RecipeController {
             @RequestParam(value = "page", defaultValue = "0") int page,
             @RequestParam(value = "size", defaultValue = "6") int size,
             @RequestParam(value = "ingredientIds", required = false) List<Long> ingredientIds,
-            @RequestParam(value = "name", required = false) String name) {
+            @RequestParam(value = "name", required = false) String name,
+            @RequestParam(value = "dishTypeId", required = false) Long dishTypeId,
+            @RequestParam(value = "dietaryTypeId", required = false) Long dietaryTypeId,
+            @RequestParam(value = "mealTypeId", required = false) Long mealTypeId,
+            @RequestParam(value = "preparationType", required = false) PreparationType preparationType) {
 
         try {
-            PageResponseDto<RecipeCardDto> recipes = recipeService.getRecipes(sort, page, size, ingredientIds, name);
+            PageResponseDto<RecipeCardDto> recipes = recipeService.getRecipes(
+                    sort,
+                    page,
+                    size,
+                    ingredientIds,
+                    name,
+                    dishTypeId,
+                    dietaryTypeId,
+                    mealTypeId,
+                    preparationType);
 
             // OK
             return new ResponseEntity<>(recipes, HttpStatus.OK);

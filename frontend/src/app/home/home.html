@@ -31,7 +31,98 @@
   <fieldset class="ingredient-picker">
     <legend>Ingredients you have</legend>
 
-    @if (ingredientsRequest.isLoading()) {
+    @if (signedIn()) {
+      <div class="ingredient-source-bar">
+        <div class="ingredient-source" role="group" aria-label="Ingredient source">
+          <button
+            class="app-button"
+            type="button"
+            [attr.aria-pressed]="!showPantry()"
+            (click)="selectIngredientSource(false)"
+          >
+            Select manually
+          </button>
+          <button
+            class="app-button"
+            type="button"
+            [attr.aria-pressed]="showPantry()"
+            (click)="selectIngredientSource(true)"
+          >
+            Use My Pantry
+          </button>
+        </div>
+
+        @if (showPantry()) {
+          <a class="app-button pantry-edit-link" routerLink="/pantry" [queryParams]="{ from: 'recipe-search' }">
+            Edit My Pantry
+          </a>
+        }
+      </div>
+    }
+
+    @if (showPantry()) {
+      @if (pantryRequest.isLoading()) {
+        <p role="status">Loading pantry…</p>
+      } @else if (pantryRequest.error()) {
+        <p role="alert">Couldn’t load your pantry.</p>
+        <button class="app-button" type="button" (click)="pantryRequest.reload()">Try again</button>
+      } @else if (pantryRequest.hasValue()) {
+        @if (pantryItems().length > 0) {
+          <ul class="pantry-preview">
+            @for (item of pantryItems(); track item.id) {
+              <li class="pantry-preview-item">
+                <strong>{{ item.ingredientName }}</strong>
+                @if (item.brand || item.quantity !== null || item.unitAbbreviation) {
+                  <div class="pantry-preview-details">
+                    @if (item.brand) {
+                      <span>{{ item.brand }}</span>
+                    }
+                    @if (item.quantity !== null || item.unitAbbreviation) {
+                      <span>{{ item.quantity ?? '' }} {{ item.unitAbbreviation ?? '' }}</span>
+                    }
+                  </div>
+                }
+                @if (item.expirationDate) {
+                  <span class="pantry-expiration">
+                    @if (item.expired) {
+                      <strong>Expired</strong>
+                    } @else {
+                      Expires
+                    }
+                    <time [attr.datetime]="item.expirationDate">{{ item.expirationDate | date: 'd MMM y' }}</time>
+                  </span>
+                }
+              </li>
+            }
+          </ul>
+
+          @if (!hasPantryIngredients()) {
+            <p role="status">All ingredients in your pantry have expired.</p>
+          }
+
+          <form class="ingredient-picker-controls pantry-search-actions" (submit)="searchPantry($event, pantryLimit)">
+            <label class="missing-ingredient-limit">
+              Maximum missing ingredients
+              <input
+                #pantryLimit
+                type="number"
+                min="0"
+                max="2147483647"
+                step="1"
+                placeholder="0"
+                [value]="pantryMissingLimit()"
+              />
+            </label>
+
+            <button class="app-button app-button--primary" type="submit" [disabled]="!hasPantryIngredients()">
+              Find recipes
+            </button>
+          </form>
+        } @else {
+          <p role="status">Your pantry is empty.</p>
+        }
+      }
+    } @else if (ingredientsRequest.isLoading()) {
       <p role="status">Loading ingredients…</p>
     } @else if (ingredientsRequest.error()) {
       <p role="alert">Couldn’t load ingredients.</p>
@@ -112,7 +203,9 @@
   } @else if (feed() === 'popular') {
     <p role="status">No recipes rated in the past month.</p>
   } @else if (feed() === 'can-prepare') {
-    <p role="status">No recipes match the ingredients you selected.</p>
+    <p role="status">
+      {{ showPantry() ? 'No recipes match your pantry ingredients.' : 'No recipes match the ingredients you selected.' }}
+    </p>
   } @else {
     <p role="status">No recipes have been published yet.</p>
   }

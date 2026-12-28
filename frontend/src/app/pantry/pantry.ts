@@ -1,7 +1,7 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormField, form, maxLength, required, validate } from '@angular/forms/signals';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize, map } from 'rxjs';
 
 import { IngredientService } from '../ingredients/ingredient.service';
@@ -20,7 +20,7 @@ const emptyDraft = {
 
 @Component({
   selector: 'app-pantry',
-  imports: [FormField, SearchField],
+  imports: [FormField, SearchField, RouterLink],
   templateUrl: './pantry.html',
   styleUrls: ['../shared/disclosure.css', './pantry.css'],
 })
@@ -28,9 +28,14 @@ export class Pantry {
   private readonly pantryService = inject(PantryService);
   private readonly ingredientService = inject(IngredientService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
   private readonly draft = signal({ ...emptyDraft });
 
   protected readonly inventory = this.pantryService.loadInventory();
+  protected readonly fromRecipeSearch = toSignal(
+    this.route.queryParamMap.pipe(map((params) => params.get('from') === 'recipe-search')),
+    { initialValue: false },
+  );
   protected readonly ingredients = this.ingredientService.loadIngredients(signal(true));
   protected readonly units = this.ingredientService.loadMeasurementUnits();
   protected readonly ingredientSearch = signal('');
@@ -57,7 +62,7 @@ export class Pantry {
   });
 
   protected readonly reminderItemId = toSignal(
-    inject(ActivatedRoute).queryParamMap.pipe(
+    this.route.queryParamMap.pipe(
       map((params) => params.get('itemId')),
     ),
     { initialValue: null },

@@ -1,5 +1,5 @@
 import { HttpClient, httpResource } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, type Signal } from '@angular/core';
 import type { Observable } from 'rxjs';
 
 import { environment } from '../../env/environment';
@@ -10,8 +10,10 @@ export class PantryService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = `${environment.apiHost}/api/pantry`;
 
-  loadInventory() {
-    return httpResource<PantryItemDto[]>(() => this.apiUrl);
+  loadInventory(enabled?: Signal<boolean>) {
+    return httpResource<PantryItemDto[]>(() =>
+      enabled?.() === false ? undefined : this.apiUrl,
+    );
   }
 
   addItem(data: SavePantryItemData): Observable<PantryItemDto> {

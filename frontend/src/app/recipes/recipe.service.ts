@@ -37,7 +37,7 @@ export class RecipeService {
 
     return httpResource<PageResponse<RecipeCardDto>>(() => {
 
-      const { feed, page, size, ingredientIds } = query();
+      const { feed, page, size, ingredientIds, maxMissingIngredients } = query();
 
       const params: Record<string, string | number> = {
         sort: feed,
@@ -52,6 +52,7 @@ export class RecipeService {
         }
 
         params['ingredientIds'] = ingredientIds.join(',');
+        params['maxMissingIngredients'] = maxMissingIngredients;
       }
 
       return {
@@ -124,6 +125,7 @@ export class RecipeService {
       averageRating: dto.averageRating,
       creationDate: dto.creationDate,
       allergens: dto.allergens,
+      missingIngredientCount: dto.missingIngredientCount,
     };
   }
 

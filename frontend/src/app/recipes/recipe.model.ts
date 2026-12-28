@@ -35,6 +35,7 @@ export interface RecipeFeedQuery {
   page: number;
   size: number;
   ingredientIds: readonly number[];
+  maxMissingIngredients: number;
 }
 
 export interface RecipeSearchFilters {
@@ -70,6 +71,7 @@ export interface RecipeCardDto {
   creationDate: string;
   averageRating: number | null;
   allergens: readonly string[];
+  missingIngredientCount?: number;
 }
 
 export interface RecipeIngredientDto {
@@ -126,6 +128,7 @@ export interface RecipeCardData {
   mainPhotoUrl: string | null;
   averageRating: number | null;
   creationDate: string;
+  missingIngredientCount?: number;
 }
 
 export interface RecipeDetailData extends RecipeCardData {

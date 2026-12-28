@@ -42,6 +42,9 @@ export interface RecipeSearchFilters {
   dietaryTypeId?: number;
   mealTypeId?: number;
   preparationType?: PreparationType;
+  minPreparationTime?: number;
+  maxPreparationTime?: number;
+  excludedAllergenIds?: readonly number[];
 }
 
 export interface RecipeSearchQuery extends RecipeSearchFilters {

@@ -9,19 +9,25 @@ import java.util.List;
 
 // Database access for ingredients belonging to a recipe
 public interface RecipeIngredientRepository extends JpaRepository<RecipeIngredient, Long> {
-    interface MissingIngredientCount {
+    interface MissingIngredient {
         Long getRecipeId();
-        Long getMissingIngredientCount();
+        String getIngredientName();
     }
 
-    // Counts distinct missing ingredients for the requested recipes
+    // Lists distinct missing ingredients for the requested recipes
     @Query("""
-        SELECT entry.recipe.id AS recipeId, COUNT(DISTINCT entry.ingredient.id) AS missingIngredientCount
-        FROM RecipeIngredient entry
-        WHERE entry.recipe.id IN :recipeIds
-          AND entry.ingredient.id NOT IN :ingredientIds
-        GROUP BY entry.recipe.id
-        """)
-    List<MissingIngredientCount> findMissingIngredientCounts(@Param("recipeIds") List<Long> recipeIds, @Param("ingredientIds") List<Long> ingredientIds);
+            SELECT DISTINCT entry.recipe.id AS recipeId,
+                            ingredient.id AS ingredientId,
+                            ingredient.name AS ingredientName
+            FROM RecipeIngredient entry
+            JOIN entry.ingredient ingredient
+            WHERE entry.recipe.id IN :recipeIds
+              AND ingredient.id NOT IN :ingredientIds
+            ORDER BY entry.recipe.id, ingredient.name, ingredient.id
+            """)
+    List<MissingIngredient> findMissingIngredients(
+            @Param("recipeIds") List<Long> recipeIds,
+            @Param("ingredientIds") List<Long> ingredientIds);
+
     List<RecipeIngredient> findByRecipeIdOrderByPositionAsc(Long recipeId);
 }

@@ -789,32 +789,34 @@ public class RecipeServiceImpl implements IRecipeService {
         return new PageResponseDto<>(result);
     }
 
-    // Adds missing ingredient counts to the current page and uses zero for recipes ready to prepare
+    // Adds missing ingredients to the current page and uses an empty list for recipes ready to prepare
     private PageResponseDto<RecipeCardDto> toIngredientMatchPageDto(Page<Recipe> recipes, List<Long> ingredientIds) {
         if (recipes.isEmpty()) {
             return toRecipePageDto(recipes);
         }
 
         List<Long> recipeIds = recipes.getContent().stream().map(Recipe::getId).toList();
-        Map<Long, Long> missingCounts = new HashMap<>();
+        Map<Long, List<String>> missingIngredientsByRecipe = new HashMap<>();
 
-        for (var count : recipeIngredientRepository.findMissingIngredientCounts(recipeIds, ingredientIds)) {
-            missingCounts.put(count.getRecipeId(), count.getMissingIngredientCount());
+        for (var ingredient : recipeIngredientRepository.findMissingIngredients(recipeIds, ingredientIds)) {
+            missingIngredientsByRecipe.computeIfAbsent(ingredient.getRecipeId(), id -> new ArrayList<>())
+                    .add(ingredient.getIngredientName());
         }
 
-        return new PageResponseDto<>(recipes.map(recipe -> toCardDto(recipe, missingCounts.getOrDefault(recipe.getId(), 0L))));
+        return new PageResponseDto<>(recipes.map(recipe ->
+                toCardDto(recipe, missingIngredientsByRecipe.getOrDefault(recipe.getId(), List.of()))));
     }
 
     private RecipeCardDto toCardDto(Recipe recipe) {
         return toCardDto(recipe, null);
     }
 
-    private RecipeCardDto toCardDto(Recipe recipe, Long missingIngredientCount){
+    private RecipeCardDto toCardDto(Recipe recipe, List<String> missingIngredientNames) {
         RatingSummaryDto summary = ratingRepository.findSummaryByRecipeId(recipe.getId());
 
         List<String> allergens = recipeRepository.findAllergenNamesByRecipeId(recipe.getId());
 
-        return new RecipeCardDto(recipe, summary.averageRating(), allergens, missingIngredientCount);
+        return new RecipeCardDto(recipe, summary.averageRating(), allergens, missingIngredientNames);
     }
 
     private RecipeDetailDto toDetailDto(Recipe recipe) {

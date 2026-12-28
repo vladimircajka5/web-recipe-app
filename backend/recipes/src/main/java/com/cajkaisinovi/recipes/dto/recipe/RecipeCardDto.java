@@ -33,12 +33,13 @@ public class RecipeCardDto {
     private final LocalDateTime creationDate;
     private final Double averageRating;
     private final List<String> allergens;
-    private final Long missingIngredientCount;
+    private final List<String> missingIngredientNames;
 
 
     // ===== Constructors =====
 
-    public RecipeCardDto(Recipe recipe, Double averageRating, List<String> allergens, Long missingIngredientCount) {
+    public RecipeCardDto(Recipe recipe, Double averageRating, List<String> allergens,
+                         List<String> missingIngredientNames) {
         this.id = recipe.getId();
         this.name = recipe.getName();
 
@@ -61,7 +62,7 @@ public class RecipeCardDto {
         this.creationDate = recipe.getCreationDate();
         this.averageRating = averageRating;
         this.allergens = List.copyOf(allergens);
-        this.missingIngredientCount = missingIngredientCount;
+        this.missingIngredientNames = missingIngredientNames == null ? null : List.copyOf(missingIngredientNames);
     }
 
     public RecipeCardDto(Recipe recipe, Double averageRating, List<String> allergens) {
@@ -141,6 +142,11 @@ public class RecipeCardDto {
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public Long getMissingIngredientCount() {
-        return missingIngredientCount;
+        return missingIngredientNames == null ? null : (long) missingIngredientNames.size();
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public List<String> getMissingIngredientNames() {
+        return missingIngredientNames;
     }
 }

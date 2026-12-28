@@ -11,6 +11,7 @@ import { RecipeOriginMap } from '../recipe-origin-map/recipe-origin-map';
 import { RecipeService } from '../recipe.service';
 import { IngredientService } from '../../ingredients/ingredient.service';
 import type { IngredientOption } from '../../ingredients/ingredient.model';
+import { PREPARATION_TYPES } from '../recipe.model';
 
 import type {
   CreateRecipeData,
@@ -118,17 +119,7 @@ export class CreateRecipe implements OnInit {
 
   protected readonly measurementUnits = this.ingredientService.loadMeasurementUnits();
 
-  protected readonly preparationTypes: PreparationType[] = [
-    'BOILING',
-    'BAKING',
-    'FRYING',
-    'STEWING',
-    'GRILLING',
-    'BREADING',
-    'STEAMING',
-    'NO_HEAT',
-    'OTHER',
-  ];
+  protected readonly preparationTypes = PREPARATION_TYPES;
 
 
   // ===== Form state and media editors =====

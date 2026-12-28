@@ -2,9 +2,19 @@ import type { IngredientKind } from '../ingredients/ingredient.model';
 
 export type RecipeFeed = 'popular' | 'newest' | 'can-prepare';
 
-export type PreparationType =
-  'BOILING' | 'BAKING' | 'FRYING' | 'STEWING' |
-  'GRILLING' | 'BREADING' | 'STEAMING' | 'NO_HEAT' | 'OTHER';
+export const PREPARATION_TYPES = [
+  'BOILING',
+  'BAKING',
+  'FRYING',
+  'STEWING',
+  'GRILLING',
+  'BREADING',
+  'STEAMING',
+  'NO_HEAT',
+  'OTHER',
+] as const;
+
+export type PreparationType = typeof PREPARATION_TYPES[number];
 
 export type RecipeMapMode = 'AUTHOR_REGION' | 'RECIPE_ORIGIN';
 
@@ -25,6 +35,18 @@ export interface RecipeFeedQuery {
   page: number;
   size: number;
   ingredientIds: readonly number[];
+}
+
+export interface RecipeSearchFilters {
+  dishTypeId?: number;
+  dietaryTypeId?: number;
+  mealTypeId?: number;
+  preparationType?: PreparationType;
+}
+
+export interface RecipeSearchQuery extends RecipeSearchFilters {
+  name: string;
+  page: number;
 }
 
 export interface RecipeCardDto {

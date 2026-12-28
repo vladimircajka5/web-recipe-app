@@ -35,6 +35,7 @@ public interface IRecipeService {
             int page,
             int size,
             List<Long> ingredientIds,
+            int maxMissingIngredients,
             String name,
             Long dishTypeId,
             Long dietaryTypeId,

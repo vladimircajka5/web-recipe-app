@@ -36,14 +36,9 @@ import com.cajkaisinovi.recipes.dto.map.RecipeMapFilterDto;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.Locale;
-
+import java.util.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.NoSuchElementException;
-import java.util.Optional;
 
 // Handles recipe retrieval, saving and ratings
 @Service
@@ -159,6 +154,7 @@ public class RecipeServiceImpl implements IRecipeService {
             int page,
             int size,
             List<Long> ingredientIds,
+            int maxMissingIngredients,
             String name,
             Long dishTypeId,
             Long dietaryTypeId,
@@ -184,7 +180,10 @@ public class RecipeServiceImpl implements IRecipeService {
 
         if (searchName.isEmpty() && !hasSearchFilters) {
             Pageable pageable = PageRequest.of(page, size);
-            return toRecipePageDto(findRecipePage(sort, pageable, ingredientIds));
+            Page<Recipe> recipes = findRecipePage(sort, pageable, ingredientIds, maxMissingIngredients);
+            return "can-prepare".equals(sort)
+                    ? toIngredientMatchPageDto(recipes, ingredientIds)
+                    : toRecipePageDto(recipes);
         }
 
         validateSearchOptions(sort, ingredientIds);
@@ -268,8 +267,8 @@ public class RecipeServiceImpl implements IRecipeService {
         }
     }
 
-    // BAD_REQUEST if the requested sort or ingredient identifiers are invalid
-    private Page<Recipe> findRecipePage(String sort, Pageable pageable, List<Long> ingredientIds) {
+    // BAD_REQUEST if the requested sort, ingredient identifiers, or missing ingredient limit is invalid
+    private Page<Recipe> findRecipePage(String sort, Pageable pageable, List<Long> ingredientIds, int maxMissingIngredients) {
         if (sort == null) {
             Pageable sorted = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by("id"));
             return recipeRepository.findAll(sorted);
@@ -287,12 +286,16 @@ public class RecipeServiceImpl implements IRecipeService {
         }
 
         if (sort.equals("can-prepare")) {
+            if (maxMissingIngredients < 0) {
+                throw new IllegalArgumentException("Maximum missing ingredients cannot be negative.");
+            }
+
             if (ingredientIds == null || ingredientIds.isEmpty()) {
                 return Page.empty(pageable);
             }
 
             validateIngredientIds(ingredientIds);
-            return recipeRepository.findRecipesICanPrepare(ingredientIds, pageable);
+            return recipeRepository.findRecipesICanPrepare(ingredientIds, maxMissingIngredients, pageable);
         }
 
         throw new IllegalArgumentException("Invalid recipe sort.");
@@ -786,12 +789,32 @@ public class RecipeServiceImpl implements IRecipeService {
         return new PageResponseDto<>(result);
     }
 
+    // Adds missing ingredient counts to the current page and uses zero for recipes ready to prepare
+    private PageResponseDto<RecipeCardDto> toIngredientMatchPageDto(Page<Recipe> recipes, List<Long> ingredientIds) {
+        if (recipes.isEmpty()) {
+            return toRecipePageDto(recipes);
+        }
+
+        List<Long> recipeIds = recipes.getContent().stream().map(Recipe::getId).toList();
+        Map<Long, Long> missingCounts = new HashMap<>();
+
+        for (var count : recipeIngredientRepository.findMissingIngredientCounts(recipeIds, ingredientIds)) {
+            missingCounts.put(count.getRecipeId(), count.getMissingIngredientCount());
+        }
+
+        return new PageResponseDto<>(recipes.map(recipe -> toCardDto(recipe, missingCounts.getOrDefault(recipe.getId(), 0L))));
+    }
+
     private RecipeCardDto toCardDto(Recipe recipe) {
+        return toCardDto(recipe, null);
+    }
+
+    private RecipeCardDto toCardDto(Recipe recipe, Long missingIngredientCount){
         RatingSummaryDto summary = ratingRepository.findSummaryByRecipeId(recipe.getId());
 
         List<String> allergens = recipeRepository.findAllergenNamesByRecipeId(recipe.getId());
 
-        return new RecipeCardDto(recipe, summary.averageRating(), allergens);
+        return new RecipeCardDto(recipe, summary.averageRating(), allergens, missingIngredientCount);
     }
 
     private RecipeDetailDto toDetailDto(Recipe recipe) {

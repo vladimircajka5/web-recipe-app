@@ -9,7 +9,7 @@ import { SearchField } from '../shared/search-field/search-field';
 @Component({
   selector: 'app-home',
   imports: [RecipeCard, Paginator, SearchField],
-  styleUrl: './home.css',
+  styleUrls: ['../shared/checkbox-options.css', './home.css'],
   templateUrl: './home.html',
 })
 export class Home {

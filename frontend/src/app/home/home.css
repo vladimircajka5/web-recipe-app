@@ -120,60 +120,6 @@ h1 {
   font-weight: 600;
 }
 
-.ingredient-options {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
-  gap: 0.5rem;
-  margin-top: 0.75rem;
-}
-
-.ingredient-option {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: 0.5rem;
-  background: var(--color-surface);
-  color: var(--color-text);
-  cursor: pointer;
-}
-
-.ingredient-option input {
-  margin: 0;
-  accent-color: var(--color-accent);
-}
-
-.ingredient-option:has(input:checked) {
-  background: #f5e5e7;
-  color: #7d3440;
-}
-
-@media (hover: hover) {
-  .ingredient-option:hover {
-    background-color: #f5e5e7;
-    color: #7d3440;
-  }
-}
-
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .ingredient-option {
-    transition:
-      background-color 160ms ease,
-      color 160ms ease,
-      transform 160ms ease;
-  }
-
-  .ingredient-option:hover {
-    transform: translateY(-2px);
-  }
-}
-
-.ingredient-option input:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 3px;
-}
-
 @media (max-width: 30rem) {
   .feed-selector button {
     padding-inline: 0.5rem;

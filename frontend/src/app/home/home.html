@@ -45,9 +45,9 @@
         [(value)]="ingredientSearch"
       />
 
-      <div class="ingredient-options">
+      <div class="checkbox-options">
         @for (ingredient of filteredIngredients(); track ingredient.id) {
-          <label class="ingredient-option">
+          <label class="checkbox-option">
             <input
               type="checkbox"
               [checked]="selectedIngredientIds().includes(ingredient.id)"

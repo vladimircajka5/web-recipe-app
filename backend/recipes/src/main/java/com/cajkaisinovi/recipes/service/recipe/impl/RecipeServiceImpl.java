@@ -57,6 +57,9 @@ public class RecipeServiceImpl implements IRecipeService {
     // ===== Dependencies =====
 
     @Autowired
+    private AllergenRepository allergenRepository;
+
+    @Autowired
     private RecipeRepository recipeRepository;
 
     @Autowired
@@ -160,31 +163,31 @@ public class RecipeServiceImpl implements IRecipeService {
             Long dishTypeId,
             Long dietaryTypeId,
             Long mealTypeId,
-            PreparationType preparationType) {
+            PreparationType preparationType,
+            Integer minPreparationTime,
+            Integer maxPreparationTime,
+            List<Long> excludedAllergenIds) {
 
         validatePage(page, size);
-
-        Pageable pageable = PageRequest.of(page, size);
+        validatePreparationTimeRange(minPreparationTime, maxPreparationTime);
+        List<Long> allergenIds = validateExcludedAllergenIds(excludedAllergenIds);
 
         String searchName = name == null ? "" : name.strip();
 
-        boolean hasCategoryFilters = dishTypeId != null
+        boolean hasSearchFilters = dishTypeId != null
                 || dietaryTypeId != null
                 || mealTypeId != null
-                || preparationType != null;
+                || preparationType != null
+                || minPreparationTime != null
+                || maxPreparationTime != null
+                || !allergenIds.isEmpty();
 
-        if (searchName.isEmpty() && !hasCategoryFilters) {
+        if (searchName.isEmpty() && !hasSearchFilters) {
+            Pageable pageable = PageRequest.of(page, size);
             return toRecipePageDto(findRecipePage(sort, pageable, ingredientIds));
         }
 
-        if (sort != null && !sort.equals("newest")) {
-            throw new IllegalArgumentException("Recipe search supports only the default or newest sort.");
-        }
-
-        if (ingredientIds != null && !ingredientIds.isEmpty()) {
-            throw new IllegalArgumentException("Recipe search cannot be combined with ingredient filtering.");
-        }
-
+        validateSearchOptions(sort, ingredientIds);
         validateCategoryFilters(dishTypeId, dietaryTypeId, mealTypeId);
 
         Sort searchOrder = "newest".equals(sort)
@@ -193,7 +196,7 @@ public class RecipeServiceImpl implements IRecipeService {
 
         Pageable searchPage = PageRequest.of(page, size, searchOrder);
 
-        if (!hasCategoryFilters) {
+        if (!hasSearchFilters) {
             return toRecipePageDto(recipeRepository.findByNameContainingIgnoreCase(searchName, searchPage));
         }
 
@@ -204,7 +207,43 @@ public class RecipeServiceImpl implements IRecipeService {
                         dietaryTypeId,
                         mealTypeId,
                         preparationType,
+                        minPreparationTime,
+                        maxPreparationTime,
+                        allergenIds,
                         searchPage));
+    }
+
+    // BAD_REQUEST if a preparation time bound is negative or the minimum exceeds the maximum
+    private void validatePreparationTimeRange(Integer min, Integer max) {
+        if ((min != null && min < 0) || (max != null && max < 0) || (min != null && max != null && min > max)) {
+            throw new IllegalArgumentException("Invalid preparation time range.");
+        }
+    }
+
+    // Returns distinct allergen identifiers and signals BAD_REQUEST if any are invalid
+    private List<Long> validateExcludedAllergenIds(List<Long> excludedAllergenIds) {
+        if (excludedAllergenIds == null || excludedAllergenIds.isEmpty()) {
+            return List.of();
+        }
+
+        List<Long> ids = excludedAllergenIds.stream().distinct().toList();
+        if (ids.stream().anyMatch(id -> id == null || id <= 0)
+                || allergenRepository.findAllById(ids).size() != ids.size()) {
+            throw new IllegalArgumentException("Invalid allergen identifier.");
+        }
+
+        return ids;
+    }
+
+    // BAD_REQUEST if recipe search uses an unsupported sort or includes ingredient filtering
+    private void validateSearchOptions(String sort, List<Long> ingredientIds) {
+        if (sort != null && !sort.equals("newest")) {
+            throw new IllegalArgumentException("Recipe search supports only the default or newest sort.");
+        }
+
+        if (ingredientIds != null && !ingredientIds.isEmpty()) {
+            throw new IllegalArgumentException("Recipe search cannot be combined with ingredient filtering.");
+        }
     }
 
     // BAD_REQUEST if the requested classification identifiers are invalid

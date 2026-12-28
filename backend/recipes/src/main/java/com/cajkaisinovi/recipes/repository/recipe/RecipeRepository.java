@@ -60,24 +60,27 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
             @Param("asOf") LocalDateTime asOf,
             Pageable pageable);
 
-    // Returns recipes that have ingredients and require no unavailable ingredients
+    // Returns recipes with at least one ingredient and a missing count within the selected limit
     @Query("""
-            SELECT recipe
-            FROM Recipe recipe
-            WHERE EXISTS (
-                SELECT entry.id
-                FROM RecipeIngredient entry
-                WHERE entry.recipe = recipe
-            )
-            AND NOT EXISTS (
-                SELECT entry.id
-                FROM RecipeIngredient entry
-                WHERE entry.recipe = recipe
-                  AND entry.ingredient.id NOT IN :ingredientIds
-            )
-            ORDER BY recipe.creationDate DESC, recipe.id DESC
-            """)
-    Page<Recipe> findRecipesICanPrepare(@Param("ingredientIds") List<Long> ingredientIds, Pageable pageable);
+        SELECT recipe
+        FROM Recipe recipe
+        WHERE EXISTS (
+            SELECT entry.id
+            FROM RecipeIngredient entry
+            WHERE entry.recipe = recipe
+        )
+        AND (
+            SELECT COUNT(DISTINCT entry.ingredient.id)
+            FROM RecipeIngredient entry
+            WHERE entry.recipe = recipe
+              AND entry.ingredient.id NOT IN :ingredientIds
+        ) <= :maxMissingIngredients
+        ORDER BY recipe.creationDate DESC, recipe.id DESC
+        """)
+    Page<Recipe> findRecipesICanPrepare(
+            @Param("ingredientIds") List<Long> ingredientIds,
+            @Param("maxMissingIngredients") long maxMissingIngredients,
+            Pageable pageable);
 
     // Finds filtered recipes by name and passed filter criteria
     @Query("""

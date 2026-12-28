@@ -1,6 +1,7 @@
 package com.cajkaisinovi.recipes.dto.recipe;
 
 import com.cajkaisinovi.recipes.domain.recipe.Recipe;
+import com.fasterxml.jackson.annotation.JsonInclude;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -32,11 +33,12 @@ public class RecipeCardDto {
     private final LocalDateTime creationDate;
     private final Double averageRating;
     private final List<String> allergens;
+    private final Long missingIngredientCount;
 
 
     // ===== Constructors =====
 
-    public RecipeCardDto(Recipe recipe, Double averageRating, List<String> allergens) {
+    public RecipeCardDto(Recipe recipe, Double averageRating, List<String> allergens, Long missingIngredientCount) {
         this.id = recipe.getId();
         this.name = recipe.getName();
 
@@ -59,6 +61,11 @@ public class RecipeCardDto {
         this.creationDate = recipe.getCreationDate();
         this.averageRating = averageRating;
         this.allergens = List.copyOf(allergens);
+        this.missingIngredientCount = missingIngredientCount;
+    }
+
+    public RecipeCardDto(Recipe recipe, Double averageRating, List<String> allergens) {
+        this(recipe, averageRating, allergens, null);
     }
 
 
@@ -130,5 +137,10 @@ public class RecipeCardDto {
 
     public List<String> getAllergens() {
         return allergens;
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public Long getMissingIngredientCount() {
+        return missingIngredientCount;
     }
 }

@@ -90,7 +90,10 @@ public class RecipeController {
             @RequestParam(value = "dishTypeId", required = false) Long dishTypeId,
             @RequestParam(value = "dietaryTypeId", required = false) Long dietaryTypeId,
             @RequestParam(value = "mealTypeId", required = false) Long mealTypeId,
-            @RequestParam(value = "preparationType", required = false) PreparationType preparationType) {
+            @RequestParam(value = "preparationType", required = false) PreparationType preparationType,
+            @RequestParam(value = "minPreparationTime", required = false) Integer minPreparationTime,
+            @RequestParam(value = "maxPreparationTime", required = false) Integer maxPreparationTime,
+            @RequestParam(value = "excludedAllergenIds", required = false) List<Long> excludedAllergenIds) {
 
         try {
             PageResponseDto<RecipeCardDto> recipes = recipeService.getRecipes(
@@ -102,7 +105,10 @@ public class RecipeController {
                     dishTypeId,
                     dietaryTypeId,
                     mealTypeId,
-                    preparationType);
+                    preparationType,
+                    minPreparationTime,
+                    maxPreparationTime,
+                    excludedAllergenIds);
 
             // OK
             return new ResponseEntity<>(recipes, HttpStatus.OK);

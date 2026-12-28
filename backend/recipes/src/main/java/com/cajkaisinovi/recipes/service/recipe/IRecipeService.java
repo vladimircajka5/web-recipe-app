@@ -39,7 +39,10 @@ public interface IRecipeService {
             Long dishTypeId,
             Long dietaryTypeId,
             Long mealTypeId,
-            PreparationType preparationType);
+            PreparationType preparationType,
+            Integer minPreparationTime,
+            Integer maxPreparationTime,
+            List<Long> excludedAllergenIds);
 
 
     // ===== Recipe creation and modification =====

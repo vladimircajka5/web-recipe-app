@@ -83,22 +83,10 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
     @Query("""
     SELECT recipe
     FROM Recipe recipe
-    WHERE (
-        :name = ''
-        OR LOCATE(LOWER(:name), LOWER(recipe.name)) > 0
-    )
-    AND (
-        :dishTypeId IS NULL
-        OR recipe.dishType.id = :dishTypeId
-    )
-    AND (
-        :dietaryTypeId IS NULL
-        OR recipe.dietaryType.id = :dietaryTypeId
-    )
-    AND (
-        :mealTypeId IS NULL
-        OR recipe.mealType.id = :mealTypeId
-    )
+    WHERE (:name = '' OR LOCATE(LOWER(:name), LOWER(recipe.name)) > 0)
+    AND (:dishTypeId IS NULL OR recipe.dishType.id = :dishTypeId)
+    AND (:dietaryTypeId IS NULL OR recipe.dietaryType.id = :dietaryTypeId)
+    AND (:mealTypeId IS NULL OR recipe.mealType.id = :mealTypeId)
     AND (
         :preparationType IS NULL
         OR EXISTS (
@@ -108,6 +96,15 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
             AND step.preparationType = :preparationType
         )
     )
+    AND (:minPreparationTime IS NULL OR recipe.preparationTime >= :minPreparationTime)
+    AND (:maxPreparationTime IS NULL OR recipe.preparationTime <= :maxPreparationTime)
+    AND NOT EXISTS (
+            SELECT entry.id
+            FROM RecipeIngredient entry
+            JOIN entry.ingredient ingredient
+            JOIN ingredient.allergens allergen
+            WHERE entry.recipe = recipe AND allergen.id IN :excludedAllergenIds
+    )
     """)
     Page<Recipe> findFilteredRecipes(
             @Param("name") String name,
@@ -115,6 +112,9 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
             @Param("dietaryTypeId") Long dietaryTypeId,
             @Param("mealTypeId") Long mealTypeId,
             @Param("preparationType") PreparationType preparationType,
+            @Param("minPreparationTime") Integer minPreparationTime,
+            @Param("maxPreparationTime") Integer maxPreparationTime,
+            @Param("excludedAllergenIds") List<Long> excludedAllergenIds,
             Pageable pageable);
 
 

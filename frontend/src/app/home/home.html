@@ -80,6 +80,15 @@
       @if (selectedIngredientIds().length === 0) {
         <p role="status">Select ingredients to see recipes you can prepare.</p>
       }
+
+      <button
+        class="app-button clear-ingredients"
+        type="button"
+        [disabled]="selectedIngredientIds().length === 0"
+        (click)="clearIngredients()"
+      >
+        Clear ingredients
+      </button>
     }
   </fieldset>
 }

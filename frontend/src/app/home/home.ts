@@ -76,6 +76,10 @@ export class Home {
     });
   }
 
+  protected clearIngredients(): void {
+    this.query.update((query) => ({ ...query, ingredientIds: [], page: 0 }));
+  }
+
   protected selectPageSize(value: string) {
     const size = Number(value);
     if (this.pageSizes.includes(size) && size !== this.pageSize()) {

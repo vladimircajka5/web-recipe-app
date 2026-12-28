@@ -35,7 +35,10 @@
             @if (missing === 0) {
                 <p><strong>Ready to prepare</strong></p>
             } @else if (missing !== undefined) {
-                <p>Missing {{ missing }} {{ missing === 1 ? 'ingredient' : 'ingredients' }}</p>
+                <p><strong>Missing {{ missing }} {{ missing === 1 ? 'ingredient' : 'ingredients' }}:</strong></p>
+                @if (item.missingIngredientNames; as names) {
+                    <p><strong>{{ names.join(', ') }}</strong></p>
+                }
             }
 
             <p>

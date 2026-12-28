@@ -45,7 +45,10 @@
 }
 
 .clear-filters {
-  margin-top: 0.75rem;
+  display: block;
+  inline-size: fit-content;
+  margin-block-start: 0.75rem;
+  margin-inline-start: auto;
 }
 
 .recipe-grid {

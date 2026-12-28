@@ -1,15 +1,67 @@
 <section class="search-page">
   <h1>Search recipes</h1>
 
-  <form (submit)="search($event)">
-    <app-search-field
-      inputId="recipe-name"
-      label="Recipe name"
-      [value]="searchName()"
-      (valueChange)="updateSearchName($event)"
-    />
-    <button class="app-button" type="submit">Search</button>
-  </form>
+  <app-search-field
+    inputId="recipe-name"
+    label="Recipe name"
+    (valueChange)="updateSearchName($event)"
+  />
+
+  <fieldset class="search-filters">
+    <legend>Filters</legend>
+
+    <div class="filter-options">
+      @for (filter of categoryFilters; track filter.key) {
+        <div class="filter-field">
+          <label [for]="filter.key">{{ filter.label }}</label>
+          <select
+            #categorySelect
+            [id]="filter.key"
+            [value]="query()[filter.key] ?? ''"
+            [disabled]="!filter.options.hasValue()"
+            (change)="selectCategory(filter.key, categorySelect.value)"
+          >
+            <option value="">Any</option>
+            @if (filter.options.hasValue()) {
+              @for (option of filter.options.value(); track option.id) {
+                <option [value]="option.id">{{ option.name }}</option>
+              }
+            }
+          </select>
+          @if (filter.options.isLoading()) {
+            <span role="status">Loading options…</span>
+          } @else if (filter.options.error()) {
+            <span role="alert">Couldn’t load {{ filter.label.toLowerCase() }} options.</span>
+            <button class="app-button" type="button" (click)="filter.options.reload()">
+              Try again
+            </button>
+          }
+        </div>
+      }
+
+      <div class="filter-field">
+        <label for="preparation-type">Preparation type</label>
+        <select
+          #preparationSelect
+          id="preparation-type"
+          [value]="query().preparationType ?? ''"
+          (change)="selectPreparationType(preparationSelect.value)"
+        >
+          <option value="">Any</option>
+          @for (type of preparationTypes; track type) {
+            <option [value]="type">
+              {{ type.charAt(0) + type.slice(1).toLowerCase().replace('_', ' ') }}
+            </option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <button class="app-button clear-filters" type="button" [disabled]="!hasFilters()"
+            (click)="clearFilters()">
+      Clear filters
+    </button>
+  </fieldset>
 
   @if (results.isLoading()) {
     <p role="status">Searching recipes…</p>
@@ -31,7 +83,7 @@
         (pageChange)="goToPage($event)"
       />
     } @else {
-      <p role="status">No recipes match that name.</p>
+      <p role="status">No recipes match your search criteria.</p>
     }
   }
 </section>

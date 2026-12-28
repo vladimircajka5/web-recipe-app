@@ -17,6 +17,7 @@ import type {
   RecipeMapFilters,
   MapLocation,
   PhotonResponse,
+  RecipeSearchQuery,
 } from './recipe.model';
 
 import type { PageResponse } from '../shared/page-response';
@@ -60,13 +61,34 @@ export class RecipeService {
     });
   }
 
-  loadSearch(query: Signal<{ name: string; page: number }>) {
+  loadSearch(query: Signal<RecipeSearchQuery>) {
     return httpResource<PageResponse<RecipeCardDto>>(() => {
-      const { name, page } = query();
+      const { name, page, ...filters } = query();
 
-      return name
-        ? { url: this.apiUrl, params: { name, page, size: 6 } }
-        : undefined;
+      const params: Record<string, string | number> = {};
+
+      if (name.trim()) {
+        params['name'] = name.trim();
+      }
+
+      for (const [key, value] of Object.entries(filters)) {
+        if (value !== undefined) {
+          params[key] = value;
+        }
+      }
+
+      if (Object.keys(params).length === 0) {
+        return undefined;
+      }
+
+      return {
+        url: this.apiUrl,
+        params: {
+          ...params,
+          page,
+          size: 6,
+        },
+      };
     });
   }
 

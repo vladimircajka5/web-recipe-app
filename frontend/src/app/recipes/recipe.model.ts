@@ -72,6 +72,7 @@ export interface RecipeCardDto {
   averageRating: number | null;
   allergens: readonly string[];
   missingIngredientCount?: number;
+  missingIngredientNames?: readonly string[];
 }
 
 export interface RecipeIngredientDto {
@@ -129,6 +130,7 @@ export interface RecipeCardData {
   averageRating: number | null;
   creationDate: string;
   missingIngredientCount?: number;
+  missingIngredientNames?: readonly string[];
 }
 
 export interface RecipeDetailData extends RecipeCardData {

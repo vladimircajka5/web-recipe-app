@@ -127,6 +127,13 @@ h1 {
   font-weight: 600;
 }
 
+.clear-ingredients {
+  display: block;
+  inline-size: fit-content;
+  margin-block-start: 0.75rem;
+  margin-inline-start: auto;
+}
+
 .ingredient-picker-controls {
   display: flex;
   flex-wrap: wrap;

@@ -126,6 +126,7 @@ export class RecipeService {
       creationDate: dto.creationDate,
       allergens: dto.allergens,
       missingIngredientCount: dto.missingIngredientCount,
+      missingIngredientNames: dto.missingIngredientNames,
     };
   }
 

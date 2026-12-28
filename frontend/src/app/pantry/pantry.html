@@ -1,4 +1,8 @@
 <section class="pantry-page">
+  @if (fromRecipeSearch()) {
+    <a class="back-link" routerLink="/" [queryParams]="{ ingredientSource: 'pantry' }">← Back to recipe search</a>
+  }
+
   <h1>My Pantry</h1>
 
   <form class="pantry-form" (submit)="saveItem($event)" novalidate>

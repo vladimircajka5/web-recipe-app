@@ -8,7 +8,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -22,6 +21,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 
 import com.cajkaisinovi.recipes.domain.Allergen;
 import com.cajkaisinovi.recipes.domain.DietaryType;
@@ -53,8 +53,6 @@ public class ClassificationController {
     public ResponseEntity<List<MealType>> getMealTypes() {
 
         List<MealType> all = this.classificationService.getMealTypes();
-
-        // OK
         return new ResponseEntity<>(all, HttpStatus.OK);
     }
 
@@ -62,8 +60,6 @@ public class ClassificationController {
     public ResponseEntity<List<DishType>> getDishTypes() {
 
         List<DishType> all = this.classificationService.getDishTypes();
-
-        // OK
         return new ResponseEntity<>(all, HttpStatus.OK);
     }
 
@@ -71,8 +67,6 @@ public class ClassificationController {
     public ResponseEntity<List<DietaryType>> getDietaryTypes() {
 
         List<DietaryType> all = this.classificationService.getDietaryTypes();
-
-        // OK
         return new ResponseEntity<>(all, HttpStatus.OK);
     }
 
@@ -80,8 +74,6 @@ public class ClassificationController {
     public ResponseEntity<List<IngredientCategory>> getIngredientCategories() {
 
         List<IngredientCategory> all = this.classificationService.getIngredientCategories();
-
-        // OK
         return new ResponseEntity<>(all, HttpStatus.OK);
     }
 
@@ -89,8 +81,6 @@ public class ClassificationController {
     public ResponseEntity<List<Allergen>> getAllergens() {
 
         List<Allergen> all = this.classificationService.getAllergens();
-
-        // OK
         return new ResponseEntity<>(all, HttpStatus.OK);
     }
     
@@ -103,7 +93,6 @@ public class ClassificationController {
     	        @RequestParam(name = "sortDirection", defaultValue = "asc")
     	        String sortDirection) {
 
-    	    // BAD_REQUEST
     	    if (page < 0 || size < 1 || size > 100) {
     	        return new ResponseEntity<>(
     	                Map.of("message","Page must be non-negative and size must be between 1 and 100."),
@@ -125,7 +114,6 @@ public class ClassificationController {
 
     	    Page<MealType> result = this.classificationService.searchMealTypes(search, page, size, sortBy, sortDirection);
 
-    	    // OK
     	    return new ResponseEntity<>(new PageResponseDto<>(result),HttpStatus.OK);
     	}
     
@@ -139,7 +127,6 @@ public class ClassificationController {
 	        @RequestParam(name = "sortDirection", defaultValue = "asc")
 	        String sortDirection) {
 
-	    // BAD_REQUEST
 	    if (page < 0 || size < 1 || size > 100) {
 	        return new ResponseEntity<>(
 	                Map.of("message","Page must be non-negative and size must be between 1 and 100."),
@@ -161,7 +148,6 @@ public class ClassificationController {
 
 	    Page<DishType> result = this.classificationService.searchDishTypes(search, page, size, sortBy, sortDirection);
 
-	    // OK
 	    return new ResponseEntity<>(new PageResponseDto<>(result),HttpStatus.OK);
 	}
     
@@ -174,7 +160,6 @@ public class ClassificationController {
 	        @RequestParam(name = "sortDirection", defaultValue = "asc")
 	        String sortDirection) {
 
-	    // BAD_REQUEST
 	    if (page < 0 || size < 1 || size > 100) {
 	        return new ResponseEntity<>(
 	                Map.of("message","Page must be non-negative and size must be between 1 and 100."),
@@ -196,7 +181,6 @@ public class ClassificationController {
 
 	    Page<DietaryType> result = this.classificationService.searchDietaryTypes(search, page, size, sortBy, sortDirection);
 
-	    // OK
 	    return new ResponseEntity<>(new PageResponseDto<>(result),HttpStatus.OK);
 	}
     
@@ -209,7 +193,6 @@ public class ClassificationController {
 	        @RequestParam(name = "sortDirection", defaultValue = "asc")
 	        String sortDirection) {
 
-	    // BAD_REQUEST
 	    if (page < 0 || size < 1 || size > 100) {
 	        return new ResponseEntity<>(
 	                Map.of("message","Page must be non-negative and size must be between 1 and 100."),
@@ -231,7 +214,6 @@ public class ClassificationController {
 
 	    Page<IngredientCategory> result = this.classificationService.searchIngredientCategories(search, page, size, sortBy, sortDirection);
 
-	    // OK
 	    return new ResponseEntity<>(new PageResponseDto<>(result),HttpStatus.OK);
 	}
     
@@ -273,22 +255,14 @@ public class ClassificationController {
     		consumes = MediaType.APPLICATION_JSON_VALUE,
     		produces = MediaType.APPLICATION_JSON_VALUE
     )
-    public ResponseEntity<?> createMealType(@Valid @RequestBody CreateClassificationDto dto, BindingResult bindingResult){
-    	// BAD REQUEST
-    	if (bindingResult.hasErrors()) {
-    		String message = bindingResult.getAllErrors().get(0).getDefaultMessage();
-    	
-    		return new ResponseEntity<>(Map.of("message", message), HttpStatus.BAD_REQUEST);
-    	}
+    public ResponseEntity<?> createMealType(@Valid @RequestBody CreateClassificationDto dto){
     	
     	MealType created = this.classificationService.createMealType(dto);
-    	
-    	//CONFLICT
+
     	if (created == null) {
     		return new ResponseEntity<>(Map.of("message", "MealType already exists"), HttpStatus.CONFLICT);
     	}
-    	
-    	// CREATED
+
     	return new ResponseEntity<>(created, HttpStatus.CREATED);
     }
     
@@ -297,22 +271,13 @@ public class ClassificationController {
     	    consumes = MediaType.APPLICATION_JSON_VALUE,
     	    produces = MediaType.APPLICATION_JSON_VALUE
     	)
-    	public ResponseEntity<?> createDishType(@Valid @RequestBody CreateClassificationDto dto,BindingResult bindingResult) {
-    	    // BAD_REQUEST
-    	    if (bindingResult.hasErrors()) {
-    	        String message = bindingResult.getAllErrors().get(0).getDefaultMessage();
-
-    	        return new ResponseEntity<>(Map.of("message", message), HttpStatus.BAD_REQUEST);
-    	    }
+    	public ResponseEntity<?> createDishType(@Valid @RequestBody CreateClassificationDto dto) {
 
     	    DishType created = this.classificationService.createDishType(dto);
 
-    	    // CONFLICT
     	    if (created == null) {
     	        return new ResponseEntity<>(Map.of("message", "Dish type with this name already exists."),HttpStatus.CONFLICT);
     	    }
-
-    	    // CREATED
     	    return new ResponseEntity<>(created, HttpStatus.CREATED);
     	}
     
@@ -321,24 +286,15 @@ public class ClassificationController {
     	    consumes = MediaType.APPLICATION_JSON_VALUE,
     	    produces = MediaType.APPLICATION_JSON_VALUE
     	)
-    	public ResponseEntity<?> createDietaryType(@Valid @RequestBody CreateClassificationDto dto,BindingResult bindingResult) {
-    	    // BAD_REQUEST
-    	    if (bindingResult.hasErrors()) {
-    	        String message = bindingResult.getAllErrors().get(0).getDefaultMessage();
-
-    	        return new ResponseEntity<>(Map.of("message", message),HttpStatus.BAD_REQUEST);
-    	    }
+    	public ResponseEntity<?> createDietaryType(@Valid @RequestBody CreateClassificationDto dto) {
 
     	    DietaryType created = this.classificationService.createDietaryType(dto);
 
-    	    // CONFLICT
     	    if (created == null) {
     	        return new ResponseEntity<>(
     	                Map.of("message", "Dietary type with this name already exists."),
     	                HttpStatus.CONFLICT);
     	    }
-
-    	    // CREATED
     	    return new ResponseEntity<>(created, HttpStatus.CREATED);
     	}
     
@@ -347,24 +303,15 @@ public class ClassificationController {
     	    consumes = MediaType.APPLICATION_JSON_VALUE,
     	    produces = MediaType.APPLICATION_JSON_VALUE
     	)
-    	public ResponseEntity<?> createIngredientCategory(@Valid @RequestBody CreateClassificationDto dto,BindingResult bindingResult) {
-    	    // BAD_REQUEST
-    	    if (bindingResult.hasErrors()) {
-    	        String message = bindingResult.getAllErrors().get(0).getDefaultMessage();
-
-    	        return new ResponseEntity<>(Map.of("message", message),HttpStatus.BAD_REQUEST);
-    	    }
+    	public ResponseEntity<?> createIngredientCategory(@Valid @RequestBody CreateClassificationDto dto) {
 
     	    IngredientCategory created = this.classificationService.createIngredientCategory(dto);
 
-    	    // CONFLICT
     	    if (created == null) {
     	        return new ResponseEntity<>(
     	                Map.of("message", "Ingredient category with this name already exists."),
     	                HttpStatus.CONFLICT);
     	    }
-
-    	    // CREATED
     	    return new ResponseEntity<>(created, HttpStatus.CREATED);
     	}
 
@@ -378,27 +325,14 @@ public class ClassificationController {
 		consumes = MediaType.APPLICATION_JSON_VALUE,
 		produces = MediaType.APPLICATION_JSON_VALUE
 	)
-	public ResponseEntity<?> updateMealType(
-			@PathVariable("id") Long id,
-			@Valid @RequestBody CreateClassificationDto dto,
-			BindingResult bindingResult) {
-
-		// BAD_REQUEST
-		if (bindingResult.hasErrors()) {
-			String message = bindingResult.getAllErrors().get(0).getDefaultMessage();
-
-			return new ResponseEntity<>(  Map.of("message", message),HttpStatus.BAD_REQUEST);
-		}
+	public ResponseEntity<?> updateMealType(@PathVariable("id") Long id, @Valid @RequestBody CreateClassificationDto dto) {
 
 		try {
 			MealType updated = this.classificationService.updateMealType(id, dto);
 
-			// NOT_FOUND
 			if (updated == null) {
 				return new ResponseEntity<>(Map.of("message", "Meal type not found."),HttpStatus.NOT_FOUND);
 			}
-
-			// OK
 			return new ResponseEntity<>(updated, HttpStatus.OK);
 
 		} catch (DataIntegrityViolationException exception) {
@@ -414,12 +348,10 @@ public class ClassificationController {
 	    try {
 	        boolean deleted = this.classificationService.deleteMealType(id);
 
-	        // NOT_FOUND
 	        if (!deleted) {
 	            return new ResponseEntity<>(Map.of("message", "Meal type not found."),HttpStatus.NOT_FOUND);
 	        }
 
-	        // NO_CONTENT
 	        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
 
 		} catch (DataIntegrityViolationException exception) {
@@ -438,33 +370,17 @@ public class ClassificationController {
 		    consumes = MediaType.APPLICATION_JSON_VALUE,
 		    produces = MediaType.APPLICATION_JSON_VALUE
 		)
-	public ResponseEntity<?> updateDishType(
-	        @PathVariable("id") Long id,
-	        @Valid @RequestBody CreateClassificationDto dto,
-	        BindingResult bindingResult) {
-
-	    // BAD_REQUEST
-	    if (bindingResult.hasErrors()) {
-	        String message = bindingResult.getAllErrors()
-	                .get(0)
-	                .getDefaultMessage();
-
-	        return new ResponseEntity<>(
-	                Map.of("message", message),
-	                HttpStatus.BAD_REQUEST);
-	    }
+	public ResponseEntity<?> updateDishType(@PathVariable("id") Long id, @Valid @RequestBody CreateClassificationDto dto) {
 
 	    try {
 	        DishType updated = this.classificationService.updateDishType(id, dto);
 
-	        // NOT_FOUND
 	        if (updated == null) {
 	            return new ResponseEntity<>(
 	                    Map.of("message", "Dish type not found."),
 	                    HttpStatus.NOT_FOUND);
 	        }
 
-	        // OK
 	        return new ResponseEntity<>(updated, HttpStatus.OK);
 
 		} catch (DataIntegrityViolationException exception) {
@@ -480,14 +396,12 @@ public class ClassificationController {
 	    try {
 	        boolean deleted = this.classificationService.deleteDishType(id);
 
-	        // NOT_FOUND
 	        if (!deleted) {
 	            return new ResponseEntity<>(
 	                    Map.of("message", "Dish type not found."),
 	                    HttpStatus.NOT_FOUND);
 	        }
 
-	        // NO_CONTENT
 	        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
 
 		} catch (DataIntegrityViolationException exception) {
@@ -506,34 +420,17 @@ public class ClassificationController {
 		    consumes = MediaType.APPLICATION_JSON_VALUE,
 		    produces = MediaType.APPLICATION_JSON_VALUE
 		)
-		public ResponseEntity<?> updateDietaryType(
-		        @PathVariable("id") Long id,
-		        @Valid @RequestBody CreateClassificationDto dto,
-		        BindingResult bindingResult) {
-	
-		    // BAD_REQUEST
-		    if (bindingResult.hasErrors()) {
-		        String message = bindingResult.getAllErrors()
-		                .get(0)
-		                .getDefaultMessage();
-	
-		        return new ResponseEntity<>(
-		                Map.of("message", message),
-		                HttpStatus.BAD_REQUEST);
-		    }
+		public ResponseEntity<?> updateDietaryType(@PathVariable("id") Long id, @Valid @RequestBody CreateClassificationDto dto) {
 	
 		    try {
-		        DietaryType updated =
-		                this.classificationService.updateDietaryType(id, dto);
-	
-		        // NOT_FOUND
+		        DietaryType updated = this.classificationService.updateDietaryType(id, dto);
+
 		        if (updated == null) {
 		            return new ResponseEntity<>(
 		                    Map.of("message", "Dietary type not found."),
 		                    HttpStatus.NOT_FOUND);
 		        }
-	
-		        // OK
+
 		        return new ResponseEntity<>(updated, HttpStatus.OK);
 
 			} catch (DataIntegrityViolationException exception) {
@@ -548,15 +445,13 @@ public class ClassificationController {
 	
 		    try {
 		        boolean deleted = this.classificationService.deleteDietaryType(id);
-	
-		        // NOT_FOUND
+
 		        if (!deleted) {
 		            return new ResponseEntity<>(
 		                    Map.of("message", "Dietary type not found."),
 		                    HttpStatus.NOT_FOUND);
 		        }
-	
-		        // NO_CONTENT
+
 		        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
 
 			} catch (DataIntegrityViolationException exception) {
@@ -575,34 +470,18 @@ public class ClassificationController {
 		    consumes = MediaType.APPLICATION_JSON_VALUE,
 		    produces = MediaType.APPLICATION_JSON_VALUE
 		)
-		public ResponseEntity<?> updateIngredientCategory(
-		        @PathVariable("id") Long id,
-		        @Valid @RequestBody CreateClassificationDto dto,
-		        BindingResult bindingResult) {
-
-		    // BAD_REQUEST
-		    if (bindingResult.hasErrors()) {
-		        String message = bindingResult.getAllErrors()
-		                .get(0)
-		                .getDefaultMessage();
-
-		        return new ResponseEntity<>(
-		                Map.of("message", message),
-		                HttpStatus.BAD_REQUEST);
-		    }
+		public ResponseEntity<?> updateIngredientCategory(@PathVariable("id") Long id, @Valid @RequestBody CreateClassificationDto dto) {
 
 		    try {
 		        IngredientCategory updated =
 		                this.classificationService.updateIngredientCategory(id, dto);
 
-		        // NOT_FOUND
 		        if (updated == null) {
 		            return new ResponseEntity<>(
 		                    Map.of("message", "Ingredient category not found."),
 		                    HttpStatus.NOT_FOUND);
 		        }
 
-		        // OK
 		        return new ResponseEntity<>(updated, HttpStatus.OK);
 
 			} catch (DataIntegrityViolationException exception) {
@@ -620,14 +499,12 @@ public class ClassificationController {
 		        boolean deleted =
 		                this.classificationService.deleteIngredientCategory(id);
 
-		        // NOT_FOUND
 		        if (!deleted) {
 		            return new ResponseEntity<>(
 		                    Map.of("message", "Ingredient category not found."),
 		                    HttpStatus.NOT_FOUND);
 		        }
 
-		        // NO_CONTENT
 		        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
 
 			} catch (DataIntegrityViolationException exception) {
@@ -642,14 +519,7 @@ public class ClassificationController {
 	//____________________________________________________________________________________________
 
 	@PostMapping(value = "/allergens")
-	public ResponseEntity<?> createAllergen(
-			@Valid @RequestBody CreateClassificationDto dto,
-			BindingResult bindingResult ){
-
-		if (bindingResult.hasErrors()){
-			String message = bindingResult.getAllErrors().get(0).getDefaultMessage();
-			return new ResponseEntity<>(Map.of("message", message), HttpStatus.BAD_REQUEST);
-		}
+	public ResponseEntity<?> createAllergen(@Valid @RequestBody CreateClassificationDto dto){
 
 		try {
 			Allergen created = this.classificationService.createAllergen(dto);
@@ -670,16 +540,7 @@ public class ClassificationController {
 	}
 	
 	@PutMapping(value = "/allergens/{id}")
-	public ResponseEntity<?> updateAllergen(
-	        @PathVariable("id") Long id,
-	        @Valid @RequestBody CreateClassificationDto dto,
-	        BindingResult bindingResult) {
-
-	    if (bindingResult.hasErrors()) {
-	        String message = bindingResult.getAllErrors().get(0).getDefaultMessage();
-
-	        return new ResponseEntity<>(Map.of("message", message),HttpStatus.BAD_REQUEST);
-	    }
+	public ResponseEntity<?> updateAllergen(@PathVariable("id") Long id, @Valid @RequestBody CreateClassificationDto dto) {
 
 	    try {
 	        Allergen updated = this.classificationService.updateAllergen(id, dto);
@@ -720,6 +581,17 @@ public class ClassificationController {
 		return new ResponseEntity<>(
 				Map.of("message", exception.getMessage()),
 				HttpStatus.CONFLICT
+		);
+	}
+
+	@ExceptionHandler(MethodArgumentNotValidException.class)
+	public ResponseEntity<Map<String, String>> handleValidationError(MethodArgumentNotValidException exception) {
+
+		String message = exception.getBindingResult().getAllErrors().getFirst().getDefaultMessage();
+
+		return new ResponseEntity<>(
+				Map.of("message", message != null ? message : "Invalid request data."),
+				HttpStatus.BAD_REQUEST
 		);
 	}
 }

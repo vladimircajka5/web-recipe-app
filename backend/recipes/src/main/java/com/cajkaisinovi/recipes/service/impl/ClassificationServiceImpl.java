@@ -398,28 +398,54 @@ public class ClassificationServiceImpl implements IClassificationService {
     	
     	return true;
     }
-    
-    
-    // SEARCH
-    //____________________________________________________________________________________________
-    
+
+
+    // ===== Classification search =====
+
     @Override
-    public Page<MealType> searchMealTypes(String search,int page,int size,String sortBy,String sortDirection) {
+    public Page<MealType> searchMealTypes(
+            String search, int page, int size, String sortBy, String sortDirection) {
 
-        Sort sort = Sort.by(Sort.Direction.fromString(sortDirection),sortBy);
-
-        if (!"id".equals(sortBy)) {
-            sort = sort.and(Sort.by("id"));
-        }
-
-        Pageable pageable = PageRequest.of(page, size, sort);
-
-        // OK
-        return this.mealTypeRepository.findByNameContainingIgnoreCase(search.trim(),pageable);
+        Pageable pageable = createPageable(page, size, sortBy, sortDirection);
+        return mealTypeRepository.findByNameContainingIgnoreCase(search.trim(), pageable);
     }
-    
+
     @Override
-    public Page<DishType> searchDishTypes(String search, int page, int size, String sortBy, String sortDirection) {
+    public Page<DishType> searchDishTypes(
+            String search, int page, int size, String sortBy, String sortDirection) {
+
+        Pageable pageable = createPageable(page, size, sortBy, sortDirection);
+        return dishTypeRepository.findByNameContainingIgnoreCase(search.trim(), pageable);
+    }
+
+    @Override
+    public Page<DietaryType> searchDietaryTypes(
+            String search, int page, int size, String sortBy, String sortDirection) {
+
+        Pageable pageable = createPageable(page, size, sortBy, sortDirection);
+        return dietaryTypeRepository.findByNameContainingIgnoreCase(search.trim(), pageable);
+    }
+
+    @Override
+    public Page<IngredientCategory> searchIngredientCategories(
+            String search, int page, int size, String sortBy, String sortDirection) {
+
+        Pageable pageable = createPageable(page, size, sortBy, sortDirection);
+        return ingredientCategoryRepository.findByNameContainingIgnoreCase(search.trim(), pageable);
+    }
+
+    @Override
+    public Page<Allergen> searchAllergens(
+            String search, int page, int size, String sortBy, String sortDirection) {
+
+        Pageable pageable = createPageable(page, size, sortBy, sortDirection);
+        return allergenRepository.findByNameContainingIgnoreCase(search.trim(), pageable);
+    }
+
+
+    // ===== Classification helpers =====
+
+    private Pageable createPageable(int page, int size, String sortBy, String sortDirection) {
 
         Sort sort = Sort.by(Sort.Direction.fromString(sortDirection), sortBy);
 
@@ -427,54 +453,6 @@ public class ClassificationServiceImpl implements IClassificationService {
             sort = sort.and(Sort.by("id"));
         }
 
-        Pageable pageable = PageRequest.of(page, size, sort);
-
-        // OK
-        return this.dishTypeRepository.findByNameContainingIgnoreCase(search.trim(), pageable);
+        return PageRequest.of(page, size, sort);
     }
-    
-    @Override
-    public Page<DietaryType> searchDietaryTypes(String search, int page, int size, String sortBy, String sortDirection) {
-
-        Sort sort = Sort.by(Sort.Direction.fromString(sortDirection), sortBy);
-
-        if (!"id".equals(sortBy)) {
-            sort = sort.and(Sort.by("id"));
-        }
-
-        Pageable pageable = PageRequest.of(page, size, sort);
-
-        // OK
-        return this.dietaryTypeRepository.findByNameContainingIgnoreCase(search.trim(), pageable);
-    }
-    
-    @Override
-    public Page<IngredientCategory> searchIngredientCategories(String search, int page, int size,String sortBy, String sortDirection) {
-
-        Sort sort = Sort.by(Sort.Direction.fromString(sortDirection), sortBy);
-
-        if (!"id".equals(sortBy)) {
-            sort = sort.and(Sort.by("id"));
-        }
-
-        Pageable pageable = PageRequest.of(page, size, sort);
-
-        // OK
-        return this.ingredientCategoryRepository.findByNameContainingIgnoreCase(search.trim(), pageable);
-    }
-    
-    @Override
-    public Page<Allergen> searchAllergens(String search, int page, int size,String sortBy, String sortDirection) {
-
-        Sort sort = Sort.by(Sort.Direction.fromString(sortDirection), sortBy);
-
-        if (!"id".equals(sortBy)) {
-            sort = sort.and(Sort.by("id"));
-        }
-
-        Pageable pageable = PageRequest.of(page, size, sort);
-
-        return this.allergenRepository.findByNameContainingIgnoreCase(search.trim(), pageable);
-    }
-
 }

@@ -13,7 +13,7 @@ import com.cajkaisinovi.recipes.exception.ReportDecisionConflictException;
 import com.cajkaisinovi.recipes.repository.CommentRepository;
 import com.cajkaisinovi.recipes.repository.recipe.RecipeRepository;
 import com.cajkaisinovi.recipes.repository.ReportRepository;
-import com.cajkaisinovi.recipes.service.INotificationService;
+import com.cajkaisinovi.recipes.service.notification.INotificationService;
 import com.cajkaisinovi.recipes.service.IReportService;
 import com.cajkaisinovi.recipes.service.recipe.IRecipeMediaService;
 

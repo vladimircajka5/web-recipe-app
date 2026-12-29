@@ -1,13 +1,13 @@
-package com.cajkaisinovi.recipes.service.impl;
+package com.cajkaisinovi.recipes.service.notification.impl;
 
 import com.cajkaisinovi.recipes.domain.Notification;
 import com.cajkaisinovi.recipes.domain.NotificationType;
 import com.cajkaisinovi.recipes.domain.user.User;
-import com.cajkaisinovi.recipes.dto.NotificationDto;
+import com.cajkaisinovi.recipes.dto.notification.NotificationDto;
 import com.cajkaisinovi.recipes.event.NotificationCreatedEvent;
-import com.cajkaisinovi.recipes.repository.NotificationRepository;
+import com.cajkaisinovi.recipes.repository.notification.NotificationRepository;
 import com.cajkaisinovi.recipes.repository.user.UserRepository;
-import com.cajkaisinovi.recipes.service.INotificationService;
+import com.cajkaisinovi.recipes.service.notification.INotificationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;

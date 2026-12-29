@@ -1,4 +1,4 @@
-package com.cajkaisinovi.recipes.service;
+package com.cajkaisinovi.recipes.service.notification;
 
 import com.cajkaisinovi.recipes.dto.classification.IngredientCategoryRequestDto;
 

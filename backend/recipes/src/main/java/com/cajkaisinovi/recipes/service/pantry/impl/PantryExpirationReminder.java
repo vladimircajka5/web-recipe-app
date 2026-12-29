@@ -3,7 +3,7 @@ package com.cajkaisinovi.recipes.service.pantry.impl;
 import com.cajkaisinovi.recipes.domain.NotificationType;
 import com.cajkaisinovi.recipes.domain.PantryItem;
 import com.cajkaisinovi.recipes.repository.pantry.PantryItemRepository;
-import com.cajkaisinovi.recipes.service.INotificationService;
+import com.cajkaisinovi.recipes.service.notification.INotificationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;

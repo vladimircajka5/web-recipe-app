@@ -5,7 +5,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
-import com.cajkaisinovi.recipes.service.ICategoryRequestNotificationService;
+import com.cajkaisinovi.recipes.service.notification.ICategoryRequestNotificationService;
 
 @Component
 public class CategoryRequestNotificationListener {

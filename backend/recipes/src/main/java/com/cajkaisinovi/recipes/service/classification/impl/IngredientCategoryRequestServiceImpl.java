@@ -1,4 +1,4 @@
-package com.cajkaisinovi.recipes.service.impl;
+package com.cajkaisinovi.recipes.service.classification.impl;
 
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -16,15 +16,15 @@ import com.cajkaisinovi.recipes.domain.IngredientCategoryRequest;
 import com.cajkaisinovi.recipes.domain.IngredientCategoryRequestStatus;
 import com.cajkaisinovi.recipes.domain.classification.IngredientCategory;
 import com.cajkaisinovi.recipes.domain.user.User;
-import com.cajkaisinovi.recipes.dto.CreateIngredientCategoryRequestDto;
-import com.cajkaisinovi.recipes.dto.IngredientCategoryRequestDto;
-import com.cajkaisinovi.recipes.dto.SuggestAlternativeCategoryDto;
+import com.cajkaisinovi.recipes.dto.classification.CreateIngredientCategoryRequestDto;
+import com.cajkaisinovi.recipes.dto.classification.IngredientCategoryRequestDto;
+import com.cajkaisinovi.recipes.dto.classification.SuggestAlternativeCategoryDto;
 import com.cajkaisinovi.recipes.event.CategoryRequestDecisionEvent;
 import com.cajkaisinovi.recipes.event.CategoryRequestSubmittedEvent;
 import com.cajkaisinovi.recipes.exception.CategoryRequestConflictException;
-import com.cajkaisinovi.recipes.repository.IngredientCategoryRequestRepository;
+import com.cajkaisinovi.recipes.repository.classification.IngredientCategoryRequestRepository;
 import com.cajkaisinovi.recipes.repository.classification.IngredientCategoryRepository;
-import com.cajkaisinovi.recipes.service.IIngredientCategoryRequestService;
+import com.cajkaisinovi.recipes.service.classification.IIngredientCategoryRequestService;
 
 @Service
 public class IngredientCategoryRequestServiceImpl implements IIngredientCategoryRequestService {

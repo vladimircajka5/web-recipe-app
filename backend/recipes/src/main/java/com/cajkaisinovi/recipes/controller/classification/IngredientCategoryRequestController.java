@@ -13,10 +13,10 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 
 import com.cajkaisinovi.recipes.domain.user.User;
-import com.cajkaisinovi.recipes.dto.CreateIngredientCategoryRequestDto;
-import com.cajkaisinovi.recipes.dto.IngredientCategoryRequestDto;
+import com.cajkaisinovi.recipes.dto.classification.CreateIngredientCategoryRequestDto;
+import com.cajkaisinovi.recipes.dto.classification.IngredientCategoryRequestDto;
 import com.cajkaisinovi.recipes.dto.PageResponseDto;
-import com.cajkaisinovi.recipes.service.IIngredientCategoryRequestService;
+import com.cajkaisinovi.recipes.service.classification.IIngredientCategoryRequestService;
 
 import jakarta.validation.Valid;
 

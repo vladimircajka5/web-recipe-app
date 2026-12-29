@@ -1,4 +1,4 @@
-package com.cajkaisinovi.recipes.repository;
+package com.cajkaisinovi.recipes.repository.classification;
 
 import java.util.Optional;
 

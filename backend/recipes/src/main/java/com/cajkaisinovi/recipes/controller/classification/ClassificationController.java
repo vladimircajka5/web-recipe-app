@@ -4,7 +4,7 @@ import com.cajkaisinovi.recipes.domain.*;
 import com.cajkaisinovi.recipes.dto.CreateClassificationDto;
 import com.cajkaisinovi.recipes.dto.PageResponseDto;
 import com.cajkaisinovi.recipes.exception.ClassificationConflictException;
-import com.cajkaisinovi.recipes.service.IClassificationService;
+import com.cajkaisinovi.recipes.service.classification.IClassificationService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;

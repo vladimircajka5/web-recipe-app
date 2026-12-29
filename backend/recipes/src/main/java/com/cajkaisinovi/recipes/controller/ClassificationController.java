@@ -1,56 +1,41 @@
 package com.cajkaisinovi.recipes.controller;
 
-import java.util.List;
-import java.util.Map;
-import java.util.function.LongPredicate;
-import java.util.function.Function;
-import java.util.function.BiFunction;
-
+import com.cajkaisinovi.recipes.domain.*;
+import com.cajkaisinovi.recipes.dto.CreateClassificationDto;
+import com.cajkaisinovi.recipes.dto.PageResponseDto;
+import com.cajkaisinovi.recipes.exception.ClassificationConflictException;
+import com.cajkaisinovi.recipes.service.IClassificationService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.*;
 
-import com.cajkaisinovi.recipes.domain.Allergen;
-import com.cajkaisinovi.recipes.domain.DietaryType;
-import com.cajkaisinovi.recipes.domain.DishType;
-import com.cajkaisinovi.recipes.domain.IngredientCategory;
-import com.cajkaisinovi.recipes.domain.MealType;
-import com.cajkaisinovi.recipes.dto.CreateClassificationDto;
-import com.cajkaisinovi.recipes.dto.PageResponseDto;
-import com.cajkaisinovi.recipes.service.IClassificationService;
-import com.cajkaisinovi.recipes.exception.ClassificationConflictException;
-
-import jakarta.validation.Valid;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BiFunction;
+import java.util.function.Function;
+import java.util.function.LongPredicate;
 
 @RestController
-@CrossOrigin(origins = "http://localhost:4200", 
-			 methods = {
-					RequestMethod.GET, 
-					RequestMethod.POST,
-					RequestMethod.PUT,
-					RequestMethod.DELETE
-				})
+@CrossOrigin(origins = "http://localhost:4200",
+        methods = {
+                RequestMethod.GET,
+                RequestMethod.POST,
+                RequestMethod.PUT,
+                RequestMethod.DELETE
+        })
 @RequestMapping("/api")
 public class ClassificationController {
 
     @Autowired
     private IClassificationService classificationService;
+
+    // ===== Meal types =====
 
     @GetMapping(value = "/meal-types", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<List<MealType>> getMealTypes() {
@@ -59,12 +44,97 @@ public class ClassificationController {
         return new ResponseEntity<>(all, HttpStatus.OK);
     }
 
+    @GetMapping(value = "/admin/meal-types", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> searchMealTypes(
+            @RequestParam(name = "search", defaultValue = "") String search,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "10") int size,
+            @RequestParam(name = "sortBy", defaultValue = "name") String sortBy,
+            @RequestParam(name = "sortDirection", defaultValue = "asc") String sortDirection) {
+
+        return searchClassifications(
+                search, page, size, sortBy, sortDirection,
+                classificationService::searchMealTypes
+        );
+    }
+
+    @PostMapping(
+            value = "/meal-types",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    public ResponseEntity<?> createMealType(@Valid @RequestBody CreateClassificationDto dto) {
+
+        return createClassification(dto, classificationService::createMealType, "Meal type already exists");
+    }
+
+    @PutMapping(
+            value = "/meal-types/{id}",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    public ResponseEntity<?> updateMealType(@PathVariable("id") Long id, @Valid @RequestBody CreateClassificationDto dto) {
+
+        return updateClassification(id, dto, classificationService::updateMealType, "Meal type");
+    }
+
+    @DeleteMapping("/meal-types/{id}")
+    public ResponseEntity<?> deleteMealType(@PathVariable("id") Long id) {
+
+        return deleteClassification(id, classificationService::deleteMealType, "Meal type");
+    }
+
+
+    // ===== Dish types =====
+
     @GetMapping(value = "/dish-types", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<List<DishType>> getDishTypes() {
 
         List<DishType> all = this.classificationService.getDishTypes();
         return new ResponseEntity<>(all, HttpStatus.OK);
     }
+
+    @GetMapping(value = "/admin/dish-types", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> searchDishTypes(
+            @RequestParam(name = "search", defaultValue = "") String search,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "10") int size,
+            @RequestParam(name = "sortBy", defaultValue = "name") String sortBy,
+            @RequestParam(name = "sortDirection", defaultValue = "asc") String sortDirection) {
+
+        return searchClassifications(
+                search, page, size, sortBy, sortDirection,
+                classificationService::searchDishTypes
+        );
+    }
+
+    @PostMapping(
+            value = "/dish-types",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    public ResponseEntity<?> createDishType(@Valid @RequestBody CreateClassificationDto dto) {
+
+        return createClassification(dto, classificationService::createDishType, "Dish type with this name already exists.");
+    }
+
+    @PutMapping(
+            value = "/dish-types/{id}",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    public ResponseEntity<?> updateDishType(@PathVariable("id") Long id, @Valid @RequestBody CreateClassificationDto dto) {
+
+        return updateClassification(id, dto, classificationService::updateDishType, "Dish type");
+    }
+
+    @DeleteMapping("/dish-types/{id}")
+    public ResponseEntity<?> deleteDishType(@PathVariable("id") Long id) {
+
+        return deleteClassification(id, classificationService::deleteDishType, "Dish type");
+    }
+
+    // ===== Dietary types =====
 
     @GetMapping(value = "/dietary-types", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<List<DietaryType>> getDietaryTypes() {
@@ -73,6 +143,48 @@ public class ClassificationController {
         return new ResponseEntity<>(all, HttpStatus.OK);
     }
 
+    @GetMapping(value = "/admin/dietary-types", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> searchDietaryTypes(
+            @RequestParam(name = "search", defaultValue = "") String search,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "10") int size,
+            @RequestParam(name = "sortBy", defaultValue = "name") String sortBy,
+            @RequestParam(name = "sortDirection", defaultValue = "asc") String sortDirection) {
+
+        return searchClassifications(
+                search, page, size, sortBy, sortDirection,
+                classificationService::searchDietaryTypes
+        );
+    }
+
+    @PostMapping(
+            value = "/dietary-types",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    public ResponseEntity<?> createDietaryType(@Valid @RequestBody CreateClassificationDto dto) {
+
+        return createClassification(dto, classificationService::createDietaryType, "Dietary type with this name already exists.");
+    }
+
+    @PutMapping(
+            value = "/dietary-types/{id}",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    public ResponseEntity<?> updateDietaryType(@PathVariable("id") Long id, @Valid @RequestBody CreateClassificationDto dto) {
+
+        return updateClassification(id, dto, classificationService::updateDietaryType, "Dietary type");
+    }
+
+    @DeleteMapping("/dietary-types/{id}")
+    public ResponseEntity<?> deleteDietaryType(@PathVariable("id") Long id) {
+
+        return deleteClassification(id, classificationService::deleteDietaryType, "Dietary type");
+    }
+
+    // ===== Ingredient categories =====
+
     @GetMapping(value = "/ingredient-categories", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<List<IngredientCategory>> getIngredientCategories() {
 
@@ -80,412 +192,225 @@ public class ClassificationController {
         return new ResponseEntity<>(all, HttpStatus.OK);
     }
 
+    @GetMapping(value = "/admin/ingredient-categories", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> searchIngredientCategories(
+            @RequestParam(name = "search", defaultValue = "") String search,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "10") int size,
+            @RequestParam(name = "sortBy", defaultValue = "name") String sortBy,
+            @RequestParam(name = "sortDirection", defaultValue = "asc") String sortDirection) {
+
+        return searchClassifications(
+                search, page, size, sortBy, sortDirection,
+                classificationService::searchIngredientCategories
+        );
+    }
+
+    @PostMapping(
+            value = "/ingredient-categories",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    public ResponseEntity<?> createIngredientCategory(@Valid @RequestBody CreateClassificationDto dto) {
+
+        return createClassification(dto, classificationService::createIngredientCategory, "Ingredient category with this name already exists.");
+    }
+
+    @PutMapping(
+            value = "/ingredient-categories/{id}",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    public ResponseEntity<?> updateIngredientCategory(@PathVariable("id") Long id, @Valid @RequestBody CreateClassificationDto dto) {
+
+        return updateClassification(id, dto, classificationService::updateIngredientCategory, "Ingredient category");
+    }
+
+    @DeleteMapping("/ingredient-categories/{id}")
+    public ResponseEntity<?> deleteIngredientCategory(@PathVariable("id") Long id) {
+
+        return deleteClassification(id, classificationService::deleteIngredientCategory, "Ingredient category");
+    }
+
+    // ===== Allergens =====
+
     @GetMapping(value = "/allergens", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<List<Allergen>> getAllergens() {
 
         List<Allergen> all = this.classificationService.getAllergens();
         return new ResponseEntity<>(all, HttpStatus.OK);
     }
-    
-    @GetMapping(value = "/admin/meal-types",produces = MediaType.APPLICATION_JSON_VALUE)
-    	public ResponseEntity<?> searchMealTypes(
-    	        @RequestParam(name = "search", defaultValue = "") String search,
-    	        @RequestParam(name = "page", defaultValue = "0") int page,
-    	        @RequestParam(name = "size", defaultValue = "10") int size,
-    	        @RequestParam(name = "sortBy", defaultValue = "name") String sortBy,
-    	        @RequestParam(name = "sortDirection", defaultValue = "asc")
-    	        String sortDirection) {
 
-    	    if (page < 0 || size < 1 || size > 100) {
-    	        return new ResponseEntity<>(
-    	                Map.of("message","Page must be non-negative and size must be between 1 and 100."),
-    	                HttpStatus.BAD_REQUEST);
-    	    }
-
-    	    if (!List.of("id", "name").contains(sortBy)) {
-    	        return new ResponseEntity<>(
-    	                Map.of("message", "Sort field must be id or name."),
-    	                HttpStatus.BAD_REQUEST);
-    	    }
-
-    	    if (!"asc".equalsIgnoreCase(sortDirection)
-    	            && !"desc".equalsIgnoreCase(sortDirection)) {
-    	        return new ResponseEntity<>(
-    	                Map.of("message", "Sort direction must be asc or desc."),
-    	                HttpStatus.BAD_REQUEST);
-    	    }
-
-    	    Page<MealType> result = this.classificationService.searchMealTypes(search, page, size, sortBy, sortDirection);
-
-    	    return new ResponseEntity<>(new PageResponseDto<>(result),HttpStatus.OK);
-    	}
-    
-    
-    @GetMapping(value = "/admin/dish-types",produces = MediaType.APPLICATION_JSON_VALUE)
-	public ResponseEntity<?> searchDishTypes(
-	        @RequestParam(name = "search", defaultValue = "") String search,
-	        @RequestParam(name = "page", defaultValue = "0") int page,
-	        @RequestParam(name = "size", defaultValue = "10") int size,
-	        @RequestParam(name = "sortBy", defaultValue = "name") String sortBy,
-	        @RequestParam(name = "sortDirection", defaultValue = "asc")
-	        String sortDirection) {
-
-	    if (page < 0 || size < 1 || size > 100) {
-	        return new ResponseEntity<>(
-	                Map.of("message","Page must be non-negative and size must be between 1 and 100."),
-	                HttpStatus.BAD_REQUEST);
-	    }
-
-	    if (!List.of("id", "name").contains(sortBy)) {
-	        return new ResponseEntity<>(
-	                Map.of("message", "Sort field must be id or name."),
-	                HttpStatus.BAD_REQUEST);
-	    }
-
-	    if (!"asc".equalsIgnoreCase(sortDirection)
-	            && !"desc".equalsIgnoreCase(sortDirection)) {
-	        return new ResponseEntity<>(
-	                Map.of("message", "Sort direction must be asc or desc."),
-	                HttpStatus.BAD_REQUEST);
-	    }
-
-	    Page<DishType> result = this.classificationService.searchDishTypes(search, page, size, sortBy, sortDirection);
-
-	    return new ResponseEntity<>(new PageResponseDto<>(result),HttpStatus.OK);
-	}
-    
-    @GetMapping(value = "/admin/dietary-types",produces = MediaType.APPLICATION_JSON_VALUE)
-	public ResponseEntity<?> searchDietaryTypes(
-	        @RequestParam(name = "search", defaultValue = "") String search,
-	        @RequestParam(name = "page", defaultValue = "0") int page,
-	        @RequestParam(name = "size", defaultValue = "10") int size,
-	        @RequestParam(name = "sortBy", defaultValue = "name") String sortBy,
-	        @RequestParam(name = "sortDirection", defaultValue = "asc")
-	        String sortDirection) {
-
-	    if (page < 0 || size < 1 || size > 100) {
-	        return new ResponseEntity<>(
-	                Map.of("message","Page must be non-negative and size must be between 1 and 100."),
-	                HttpStatus.BAD_REQUEST);
-	    }
-
-	    if (!List.of("id", "name").contains(sortBy)) {
-	        return new ResponseEntity<>(
-	                Map.of("message", "Sort field must be id or name."),
-	                HttpStatus.BAD_REQUEST);
-	    }
-
-	    if (!"asc".equalsIgnoreCase(sortDirection)
-	            && !"desc".equalsIgnoreCase(sortDirection)) {
-	        return new ResponseEntity<>(
-	                Map.of("message", "Sort direction must be asc or desc."),
-	                HttpStatus.BAD_REQUEST);
-	    }
-
-	    Page<DietaryType> result = this.classificationService.searchDietaryTypes(search, page, size, sortBy, sortDirection);
-
-	    return new ResponseEntity<>(new PageResponseDto<>(result),HttpStatus.OK);
-	}
-    
-    @GetMapping(value = "/admin/ingredient-categories",produces = MediaType.APPLICATION_JSON_VALUE)
-	public ResponseEntity<?> searchIngredientCategories(
-	        @RequestParam(name = "search", defaultValue = "") String search,
-	        @RequestParam(name = "page", defaultValue = "0") int page,
-	        @RequestParam(name = "size", defaultValue = "10") int size,
-	        @RequestParam(name = "sortBy", defaultValue = "name") String sortBy,
-	        @RequestParam(name = "sortDirection", defaultValue = "asc")
-	        String sortDirection) {
-
-	    if (page < 0 || size < 1 || size > 100) {
-	        return new ResponseEntity<>(
-	                Map.of("message","Page must be non-negative and size must be between 1 and 100."),
-	                HttpStatus.BAD_REQUEST);
-	    }
-
-	    if (!List.of("id", "name").contains(sortBy)) {
-	        return new ResponseEntity<>(
-	                Map.of("message", "Sort field must be id or name."),
-	                HttpStatus.BAD_REQUEST);
-	    }
-
-	    if (!"asc".equalsIgnoreCase(sortDirection)
-	            && !"desc".equalsIgnoreCase(sortDirection)) {
-	        return new ResponseEntity<>(
-	                Map.of("message", "Sort direction must be asc or desc."),
-	                HttpStatus.BAD_REQUEST);
-	    }
-
-	    Page<IngredientCategory> result = this.classificationService.searchIngredientCategories(search, page, size, sortBy, sortDirection);
-
-	    return new ResponseEntity<>(new PageResponseDto<>(result),HttpStatus.OK);
-	}
-    
     @GetMapping(value = "/admin/allergens")
     public ResponseEntity<?> searchAllergens(
             @RequestParam(name = "search", defaultValue = "") String search,
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "10") int size,
             @RequestParam(name = "sortBy", defaultValue = "name") String sortBy,
-            @RequestParam(name = "sortDirection", defaultValue = "asc")
-            String sortDirection) {
+            @RequestParam(name = "sortDirection", defaultValue = "asc") String sortDirection) {
+
+        return searchClassifications(
+                search, page, size, sortBy, sortDirection,
+                classificationService::searchAllergens
+        );
+    }
+
+    @PostMapping(value = "/allergens")
+    public ResponseEntity<?> createAllergen(@Valid @RequestBody CreateClassificationDto dto) {
+
+        return createClassification(dto, classificationService::createAllergen, "Allergen with this name already exists.");
+    }
+
+    @PutMapping(value = "/allergens/{id}")
+    public ResponseEntity<?> updateAllergen(@PathVariable("id") Long id, @Valid @RequestBody CreateClassificationDto dto) {
+
+        return updateClassification(id, dto, classificationService::updateAllergen, "Allergen");
+    }
+
+    @DeleteMapping("/allergens/{id}")
+    public ResponseEntity<?> deleteAllergen(@PathVariable("id") Long id) {
+        return deleteClassification(id, classificationService::deleteAllergen, "Allergen");
+    }
+
+
+    // ===== Classification helpers =====
+
+    @FunctionalInterface
+    private interface ClassificationSearch<T> {
+
+        Page<T> search(
+                String search,
+                int page,
+                int size,
+                String sortBy,
+                String sortDirection
+        );
+    }
+
+    private <T> ResponseEntity<?> searchClassifications(
+            String search,
+            int page,
+            int size,
+            String sortBy,
+            String sortDirection,
+            ClassificationSearch<T> searchOperation) {
 
         if (page < 0 || size < 1 || size > 100) {
             return new ResponseEntity<>(
-                    Map.of("message","Page must be non-negative and size must be between 1 and 100."),
-                    HttpStatus.BAD_REQUEST);
+                    Map.of("message", "Page must be non-negative and size must be between 1 and 100."),
+                    HttpStatus.BAD_REQUEST
+            );
         }
 
         if (!List.of("id", "name").contains(sortBy)) {
             return new ResponseEntity<>(
                     Map.of("message", "Sort field must be id or name."),
-                    HttpStatus.BAD_REQUEST);
+                    HttpStatus.BAD_REQUEST
+            );
         }
 
         if (!"asc".equalsIgnoreCase(sortDirection) && !"desc".equalsIgnoreCase(sortDirection)) {
             return new ResponseEntity<>(
                     Map.of("message", "Sort direction must be asc or desc."),
-                    HttpStatus.BAD_REQUEST);
+                    HttpStatus.BAD_REQUEST
+            );
         }
+        Page<T> result = searchOperation.search(
+                search, page, size, sortBy, sortDirection
+        );
 
-        Page<Allergen> result = this.classificationService.searchAllergens(search, page, size, sortBy, sortDirection);
-
-        return new ResponseEntity<>(new PageResponseDto<>(result),HttpStatus.OK);
+        return new ResponseEntity<>(new PageResponseDto<>(result), HttpStatus.OK);
     }
 
+    private <T> ResponseEntity<?> createClassification(
+            CreateClassificationDto dto,
+            Function<CreateClassificationDto, T> createOperation,
+            String duplicateMessage) {
 
-    //____________________________________________________________________________________________
-    // MEAL TYPES
-    //____________________________________________________________________________________________
+        try {
+            T created = createOperation.apply(dto);
 
-	@PostMapping(
-			value = "/meal-types",
-			consumes = MediaType.APPLICATION_JSON_VALUE,
-			produces = MediaType.APPLICATION_JSON_VALUE
-	)
-	public ResponseEntity<?> createMealType(@Valid @RequestBody CreateClassificationDto dto){
+            if (created == null) {
+                return new ResponseEntity<>(
+                        Map.of("message", duplicateMessage),
+                        HttpStatus.CONFLICT
+                );
+            }
 
-		return createClassification(dto, classificationService::createMealType, "Meal type already exists");
-	}
+            return new ResponseEntity<>(created, HttpStatus.CREATED);
 
-	@PutMapping(
-		value = "/meal-types/{id}",
-		consumes = MediaType.APPLICATION_JSON_VALUE,
-		produces = MediaType.APPLICATION_JSON_VALUE
-	)
-	public ResponseEntity<?> updateMealType(@PathVariable("id") Long id, @Valid @RequestBody CreateClassificationDto dto) {
+        } catch (DataIntegrityViolationException exception) {
+            return new ResponseEntity<>(
+                    Map.of("message", duplicateMessage),
+                    HttpStatus.CONFLICT
+            );
+        }
+    }
 
-		return updateClassification(id, dto, classificationService::updateMealType, "Meal type");
-	}
-	
-	@DeleteMapping("/meal-types/{id}")
-	public ResponseEntity<?> deleteMealType(@PathVariable("id") Long id) {
+    private <T> ResponseEntity<?> updateClassification(
+            Long id,
+            CreateClassificationDto dto,
+            BiFunction<Long, CreateClassificationDto, T> updateOperation,
+            String entityName) {
 
-	   return deleteClassification(id, classificationService::deleteMealType, "Meal type");
-	}
-	
+        try {
+            T updated = updateOperation.apply(id, dto);
 
-    //____________________________________________________________________________________________
-    // DISH TYPES
-    //____________________________________________________________________________________________
-	@PostMapping(
-			value = "/dish-types",
-			consumes = MediaType.APPLICATION_JSON_VALUE,
-			produces = MediaType.APPLICATION_JSON_VALUE
-	)
-	public ResponseEntity<?> createDishType(@Valid @RequestBody CreateClassificationDto dto) {
+            if (updated == null) {
+                return new ResponseEntity<>(
+                        Map.of("message", entityName + " not found."),
+                        HttpStatus.NOT_FOUND
+                );
+            }
 
-		return createClassification(dto, classificationService::createDishType, "Dish type with this name already exists.");
-	}
+            return new ResponseEntity<>(updated, HttpStatus.OK);
 
-	@PutMapping(
-		    value = "/dish-types/{id}",
-		    consumes = MediaType.APPLICATION_JSON_VALUE,
-		    produces = MediaType.APPLICATION_JSON_VALUE
-		)
-	public ResponseEntity<?> updateDishType(@PathVariable("id") Long id, @Valid @RequestBody CreateClassificationDto dto) {
+        } catch (DataIntegrityViolationException exception) {
+            return new ResponseEntity<>(
+                    Map.of("message", entityName + " with this name already exists."),
+                    HttpStatus.CONFLICT
+            );
+        }
+    }
 
-		return updateClassification(id, dto, classificationService::updateDishType, "Dish type");
-	}
+    private ResponseEntity<?> deleteClassification(Long id, LongPredicate deleteOperation, String entityName) {
 
-	@DeleteMapping("/dish-types/{id}")
-	public ResponseEntity<?> deleteDishType(@PathVariable("id") Long id) {
+        try {
+            boolean deleted = deleteOperation.test(id);
 
-		return deleteClassification(id, classificationService::deleteDishType, "Dish type");
-	}
+            if (!deleted) {
+                return new ResponseEntity<>(
+                        Map.of("message", entityName + " not found."),
+                        HttpStatus.NOT_FOUND
+                );
+            }
 
-	//____________________________________________________________________________________________
-    // DIETARY TYPES
-    //____________________________________________________________________________________________
-	@PostMapping(
-			value = "/dietary-types",
-			consumes = MediaType.APPLICATION_JSON_VALUE,
-			produces = MediaType.APPLICATION_JSON_VALUE
-	)
-	public ResponseEntity<?> createDietaryType(@Valid @RequestBody CreateClassificationDto dto) {
+            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
 
-		return createClassification(dto, classificationService::createDietaryType, "Dietary type with this name already exists.");
-	}
+        } catch (DataIntegrityViolationException exception) {
+            return new ResponseEntity<>(
+                    Map.of("message", entityName + " cannot be deleted because it is in use."),
+                    HttpStatus.CONFLICT
+            );
+        }
+    }
 
-	@PutMapping(
-		    value = "/dietary-types/{id}",
-		    consumes = MediaType.APPLICATION_JSON_VALUE,
-		    produces = MediaType.APPLICATION_JSON_VALUE
-	)
-	public ResponseEntity<?> updateDietaryType(@PathVariable("id") Long id, @Valid @RequestBody CreateClassificationDto dto) {
+    @ExceptionHandler(ClassificationConflictException.class)
+    public ResponseEntity<Map<String, String>> handleClassificationConflict(ClassificationConflictException exception) {
+        return new ResponseEntity<>(
+                Map.of("message", exception.getMessage()),
+                HttpStatus.CONFLICT
+        );
+    }
 
-		return updateClassification(id, dto, classificationService::updateDietaryType, "Dietary type");
-	}
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<Map<String, String>> handleValidationError(MethodArgumentNotValidException exception) {
 
-	@DeleteMapping("/dietary-types/{id}")
-	public ResponseEntity<?> deleteDietaryType(@PathVariable("id") Long id) {
+        String message = exception.getBindingResult().getAllErrors().getFirst().getDefaultMessage();
 
-		return deleteClassification(id, classificationService::deleteDietaryType, "Dietary type");
-	}
-
-	//____________________________________________________________________________________________
-    // INGREDIENT CATEGORIES
-    //____________________________________________________________________________________________
-	@PostMapping(
-			value = "/ingredient-categories",
-			consumes = MediaType.APPLICATION_JSON_VALUE,
-			produces = MediaType.APPLICATION_JSON_VALUE
-	)
-	public ResponseEntity<?> createIngredientCategory(@Valid @RequestBody CreateClassificationDto dto) {
-
-		return createClassification(dto, classificationService::createIngredientCategory, "Ingredient category with this name already exists.");
-	}
-
-	@PutMapping(
-		    value = "/ingredient-categories/{id}",
-		    consumes = MediaType.APPLICATION_JSON_VALUE,
-		    produces = MediaType.APPLICATION_JSON_VALUE
-	)
-	public ResponseEntity<?> updateIngredientCategory(@PathVariable("id") Long id, @Valid @RequestBody CreateClassificationDto dto) {
-
-		return updateClassification(id, dto, classificationService::updateIngredientCategory, "Ingredient category");
-	}
-
-	@DeleteMapping("/ingredient-categories/{id}")
-	public ResponseEntity<?> deleteIngredientCategory(@PathVariable("id") Long id) {
-
-		return deleteClassification(id, classificationService::deleteIngredientCategory, "Ingredient category");
-	}
-
-	//____________________________________________________________________________________________
-	// ALLERGENS
-	//____________________________________________________________________________________________
-
-	@PostMapping(value = "/allergens")
-	public ResponseEntity<?> createAllergen(@Valid @RequestBody CreateClassificationDto dto){
-
-		return createClassification(dto, classificationService::createAllergen, "Allergen with this name already exists.");
-	}
-	
-	@PutMapping(value = "/allergens/{id}")
-	public ResponseEntity<?> updateAllergen(@PathVariable("id") Long id, @Valid @RequestBody CreateClassificationDto dto) {
-
-		return updateClassification(id, dto, classificationService::updateAllergen, "Allergen");
-	}
-
-	@DeleteMapping("/allergens/{id}")
-	public ResponseEntity<?> deleteAllergen(@PathVariable("id") Long id) {
-		return deleteClassification(id, classificationService::deleteAllergen, "Allergen");
-	}
-
-	//____________________________________________________________________________________________
-	// ===== Classification helpers =====
-
-	//____________________________________________________________________________________________
-
-	private <T> ResponseEntity<?> createClassification(
-			CreateClassificationDto dto,
-			Function<CreateClassificationDto, T> createOperation,
-			String duplicateMessage) {
-
-		try {
-			T created = createOperation.apply(dto);
-
-			if (created == null) {
-				return new ResponseEntity<>(
-						Map.of("message", duplicateMessage),
-						HttpStatus.CONFLICT
-				);
-			}
-
-			return new ResponseEntity<>(created, HttpStatus.CREATED);
-
-		} catch (DataIntegrityViolationException exception) {
-			return new ResponseEntity<>(
-					Map.of("message", duplicateMessage),
-					HttpStatus.CONFLICT
-			);
-		}
-	}
-
-	private <T> ResponseEntity<?> updateClassification(
-			Long id,
-			CreateClassificationDto dto,
-			BiFunction<Long, CreateClassificationDto, T> updateOperation,
-			String entityName) {
-
-		try {
-			T updated = updateOperation.apply(id, dto);
-
-			if (updated == null) {
-				return new ResponseEntity<>(
-						Map.of("message", entityName + " not found."),
-						HttpStatus.NOT_FOUND
-				);
-			}
-
-			return new ResponseEntity<>(updated, HttpStatus.OK);
-
-		} catch (DataIntegrityViolationException exception) {
-			return new ResponseEntity<>(
-					Map.of("message", entityName + " with this name already exists."),
-					HttpStatus.CONFLICT
-			);
-		}
-	}
-
-	private ResponseEntity<?> deleteClassification(Long id, LongPredicate deleteOperation, String entityName) {
-
-		try {
-			boolean deleted = deleteOperation.test(id);
-
-			if (!deleted) {
-				return new ResponseEntity<>(
-						Map.of("message", entityName + " not found."),
-						HttpStatus.NOT_FOUND
-				);
-			}
-
-			return new ResponseEntity<>(HttpStatus.NO_CONTENT);
-
-		} catch (DataIntegrityViolationException exception) {
-			return new ResponseEntity<>(
-					Map.of("message", entityName + " cannot be deleted because it is in use."),
-					HttpStatus.CONFLICT
-			);
-		}
-	}
-
-	@ExceptionHandler(ClassificationConflictException.class)
-	public ResponseEntity<Map<String, String>> handleClassificationConflict(ClassificationConflictException exception) {
-		return new ResponseEntity<>(
-				Map.of("message", exception.getMessage()),
-				HttpStatus.CONFLICT
-		);
-	}
-
-	@ExceptionHandler(MethodArgumentNotValidException.class)
-	public ResponseEntity<Map<String, String>> handleValidationError(MethodArgumentNotValidException exception) {
-
-		String message = exception.getBindingResult().getAllErrors().getFirst().getDefaultMessage();
-
-		return new ResponseEntity<>(
-				Map.of("message", message != null ? message : "Invalid request data."),
-				HttpStatus.BAD_REQUEST
-		);
-	}
+        return new ResponseEntity<>(
+                Map.of("message", message != null ? message : "Invalid request data."),
+                HttpStatus.BAD_REQUEST
+        );
+    }
 }

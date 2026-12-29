@@ -6,7 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.BindingResult;
 
-import com.cajkaisinovi.recipes.dto.IngredientCategoryRequestDto;
+import com.cajkaisinovi.recipes.dto.classification.IngredientCategoryRequestDto;
 
 final class CategoryRequestResponses {
 

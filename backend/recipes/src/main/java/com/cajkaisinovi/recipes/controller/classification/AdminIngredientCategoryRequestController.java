@@ -20,11 +20,11 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 
 import com.cajkaisinovi.recipes.domain.IngredientCategoryRequestStatus;
 import com.cajkaisinovi.recipes.domain.user.User;
-import com.cajkaisinovi.recipes.dto.IngredientCategoryRequestDto;
+import com.cajkaisinovi.recipes.dto.classification.IngredientCategoryRequestDto;
 import com.cajkaisinovi.recipes.dto.PageResponseDto;
-import com.cajkaisinovi.recipes.dto.SuggestAlternativeCategoryDto;
+import com.cajkaisinovi.recipes.dto.classification.SuggestAlternativeCategoryDto;
 import com.cajkaisinovi.recipes.exception.CategoryRequestConflictException;
-import com.cajkaisinovi.recipes.service.IIngredientCategoryRequestService;
+import com.cajkaisinovi.recipes.service.classification.IIngredientCategoryRequestService;
 
 import jakarta.validation.Valid;
 

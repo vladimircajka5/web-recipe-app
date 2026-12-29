@@ -1,6 +1,6 @@
 package com.cajkaisinovi.recipes.event;
 
-import com.cajkaisinovi.recipes.dto.IngredientCategoryRequestDto;
+import com.cajkaisinovi.recipes.dto.classification.IngredientCategoryRequestDto;
 
 public record CategoryRequestDecisionEvent(IngredientCategoryRequestDto request) {
 

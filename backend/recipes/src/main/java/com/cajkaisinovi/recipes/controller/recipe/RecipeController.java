@@ -11,6 +11,7 @@ import com.cajkaisinovi.recipes.dto.rating.RateRecipeDto;
 import com.cajkaisinovi.recipes.dto.recipe.RecipeCardDto;
 import com.cajkaisinovi.recipes.dto.recipe.RecipeDetailDto;
 import com.cajkaisinovi.recipes.dto.recipe.SaveRecipeDto;
+import com.cajkaisinovi.recipes.service.map.IRecipeMapService;
 import com.cajkaisinovi.recipes.service.recipe.IRecipeMediaService;
 import com.cajkaisinovi.recipes.service.recipe.IRecipeService;
 import com.cajkaisinovi.recipes.dto.map.RecipeMapFilterDto;
@@ -43,6 +44,9 @@ public class RecipeController {
 
     @Autowired
     private IRecipeService recipeService;
+
+    @Autowired
+    private IRecipeMapService recipeMapService;
 
     @Autowired
     private IRecipeMediaService recipeMediaService;
@@ -271,7 +275,7 @@ public class RecipeController {
         }
 
         try {
-            List<RecipeMapLocationDto> locations = recipeService.getMapLocations(mode, filters);
+            List<RecipeMapLocationDto> locations = recipeMapService.getMapLocations(mode, filters);
             return ResponseEntity.ok(locations);
 
         } catch (IllegalArgumentException exception) {

@@ -1,4 +1,4 @@
-package com.cajkaisinovi.recipes.controller;
+package com.cajkaisinovi.recipes.controller.classification;
 
 import com.cajkaisinovi.recipes.domain.*;
 import com.cajkaisinovi.recipes.dto.CreateClassificationDto;

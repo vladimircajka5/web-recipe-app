@@ -39,6 +39,8 @@ import com.cajkaisinovi.recipes.exception.GeocodingProviderException;
 import com.cajkaisinovi.recipes.service.geocoding.GeocodingResult;
 import com.cajkaisinovi.recipes.service.geocoding.ILocationGeocodingService;
 import com.cajkaisinovi.recipes.dto.map.RecipeMapFilterDto;
+import static com.cajkaisinovi.recipes.service.geocoding.LocationUtils.cleanLocation;
+import static com.cajkaisinovi.recipes.service.geocoding.LocationUtils.normalizeLocation;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -909,21 +911,6 @@ public class RecipeServiceImpl implements IRecipeService {
         }
 
         return result;
-    }
-
-    // helpers
-    private String cleanLocation(String location) {
-        if (location == null || location.isBlank()) {
-            return null;
-        }
-
-        return location.strip().replaceAll("\\s+", " ");
-    }
-
-    private String normalizeLocation(String location) {
-        String cleaned = cleanLocation(location);
-
-        return cleaned == null ? "" : cleaned.toLowerCase(Locale.ROOT);
     }
 
     private String buildOriginQuery(String origin, String country, String region, String city) {

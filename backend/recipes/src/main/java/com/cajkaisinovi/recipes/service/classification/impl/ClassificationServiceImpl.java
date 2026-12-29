@@ -17,18 +17,18 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.cajkaisinovi.recipes.domain.Allergen;
-import com.cajkaisinovi.recipes.domain.DietaryType;
-import com.cajkaisinovi.recipes.domain.DishType;
-import com.cajkaisinovi.recipes.domain.IngredientCategory;
-import com.cajkaisinovi.recipes.domain.MealType;
-import com.cajkaisinovi.recipes.dto.CreateClassificationDto;
+import com.cajkaisinovi.recipes.domain.classification.Allergen;
+import com.cajkaisinovi.recipes.domain.classification.DietaryType;
+import com.cajkaisinovi.recipes.domain.classification.DishType;
+import com.cajkaisinovi.recipes.domain.classification.IngredientCategory;
+import com.cajkaisinovi.recipes.domain.classification.MealType;
+import com.cajkaisinovi.recipes.dto.classification.CreateClassificationDto;
 import com.cajkaisinovi.recipes.exception.ClassificationConflictException;
-import com.cajkaisinovi.recipes.repository.AllergenRepository;
-import com.cajkaisinovi.recipes.repository.DietaryTypeRepository;
-import com.cajkaisinovi.recipes.repository.DishTypeRepository;
-import com.cajkaisinovi.recipes.repository.IngredientCategoryRepository;
-import com.cajkaisinovi.recipes.repository.MealTypeRepository;
+import com.cajkaisinovi.recipes.repository.classification.AllergenRepository;
+import com.cajkaisinovi.recipes.repository.classification.DietaryTypeRepository;
+import com.cajkaisinovi.recipes.repository.classification.DishTypeRepository;
+import com.cajkaisinovi.recipes.repository.classification.IngredientCategoryRepository;
+import com.cajkaisinovi.recipes.repository.classification.MealTypeRepository;
 import com.cajkaisinovi.recipes.repository.recipe.RecipeRepository;
 
 @Service

@@ -2,10 +2,10 @@ package com.cajkaisinovi.recipes.service;
 
 import java.util.List;
 
-import com.cajkaisinovi.recipes.domain.Allergen;
+import com.cajkaisinovi.recipes.domain.classification.Allergen;
 import com.cajkaisinovi.recipes.dto.IngredientOptionDto;
 import com.cajkaisinovi.recipes.dto.MeasurementUnitDto;
-import com.cajkaisinovi.recipes.dto.UpdateIngredientAllergensDto;
+import com.cajkaisinovi.recipes.dto.classification.UpdateIngredientAllergensDto;
 
 public interface IIngredientService {
 

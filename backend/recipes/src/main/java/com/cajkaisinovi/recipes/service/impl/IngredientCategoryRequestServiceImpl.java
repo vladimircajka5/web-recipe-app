@@ -11,7 +11,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.cajkaisinovi.recipes.domain.IngredientCategory;
+import com.cajkaisinovi.recipes.domain.classification.IngredientCategory;
 import com.cajkaisinovi.recipes.domain.IngredientCategoryRequest;
 import com.cajkaisinovi.recipes.domain.IngredientCategoryRequestStatus;
 import com.cajkaisinovi.recipes.domain.user.User;
@@ -21,7 +21,7 @@ import com.cajkaisinovi.recipes.dto.SuggestAlternativeCategoryDto;
 import com.cajkaisinovi.recipes.event.CategoryRequestDecisionEvent;
 import com.cajkaisinovi.recipes.event.CategoryRequestSubmittedEvent;
 import com.cajkaisinovi.recipes.exception.CategoryRequestConflictException;
-import com.cajkaisinovi.recipes.repository.IngredientCategoryRepository;
+import com.cajkaisinovi.recipes.repository.classification.IngredientCategoryRepository;
 import com.cajkaisinovi.recipes.repository.IngredientCategoryRequestRepository;
 import com.cajkaisinovi.recipes.service.IIngredientCategoryRequestService;
 

@@ -1,8 +1,8 @@
 package com.cajkaisinovi.recipes.domain.recipe;
 
-import com.cajkaisinovi.recipes.domain.DietaryType;
-import com.cajkaisinovi.recipes.domain.DishType;
-import com.cajkaisinovi.recipes.domain.MealType;
+import com.cajkaisinovi.recipes.domain.classification.DietaryType;
+import com.cajkaisinovi.recipes.domain.classification.DishType;
+import com.cajkaisinovi.recipes.domain.classification.MealType;
 import com.cajkaisinovi.recipes.domain.user.User;
 import jakarta.persistence.*;
 import org.hibernate.annotations.SQLDelete;

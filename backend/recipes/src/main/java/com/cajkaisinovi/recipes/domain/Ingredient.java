@@ -3,6 +3,8 @@ package com.cajkaisinovi.recipes.domain;
 import java.util.HashSet;
 import java.util.Set;
 
+import com.cajkaisinovi.recipes.domain.classification.Allergen;
+import com.cajkaisinovi.recipes.domain.classification.IngredientCategory;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

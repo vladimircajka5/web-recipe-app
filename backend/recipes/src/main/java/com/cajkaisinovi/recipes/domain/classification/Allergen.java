@@ -1,10 +1,10 @@
-package com.cajkaisinovi.recipes.domain;
+package com.cajkaisinovi.recipes.domain.classification;
 
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "dietary_types")
-public class DietaryType {
+@Table(name = "allergens")
+public class Allergen {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -13,10 +13,10 @@ public class DietaryType {
     @Column(nullable = false, unique = true)
     private String name;
 
-    public DietaryType() {
+    public Allergen() {
     }
 
-    public DietaryType(String name) {
+    public Allergen(String name) {
         this.name = name;
     }
 

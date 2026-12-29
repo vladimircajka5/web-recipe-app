@@ -3,6 +3,8 @@ package com.cajkaisinovi.recipes.controller;
 import java.util.List;
 import java.util.Map;
 import java.util.function.LongPredicate;
+import java.util.function.Function;
+import java.util.function.BiFunction;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -249,78 +251,22 @@ public class ClassificationController {
 
         return new ResponseEntity<>(new PageResponseDto<>(result),HttpStatus.OK);
     }
-    
-    
-    @PostMapping(
-    		value = "/meal-types",
-    		consumes = MediaType.APPLICATION_JSON_VALUE,
-    		produces = MediaType.APPLICATION_JSON_VALUE
-    )
-    public ResponseEntity<?> createMealType(@Valid @RequestBody CreateClassificationDto dto){
-    	
-    	MealType created = this.classificationService.createMealType(dto);
-
-    	if (created == null) {
-    		return new ResponseEntity<>(Map.of("message", "MealType already exists"), HttpStatus.CONFLICT);
-    	}
-
-    	return new ResponseEntity<>(created, HttpStatus.CREATED);
-    }
-    
-    @PostMapping(
-    	    value = "/dish-types",
-    	    consumes = MediaType.APPLICATION_JSON_VALUE,
-    	    produces = MediaType.APPLICATION_JSON_VALUE
-    	)
-    	public ResponseEntity<?> createDishType(@Valid @RequestBody CreateClassificationDto dto) {
-
-    	    DishType created = this.classificationService.createDishType(dto);
-
-    	    if (created == null) {
-    	        return new ResponseEntity<>(Map.of("message", "Dish type with this name already exists."),HttpStatus.CONFLICT);
-    	    }
-    	    return new ResponseEntity<>(created, HttpStatus.CREATED);
-    	}
-    
-    @PostMapping(
-    	    value = "/dietary-types",
-    	    consumes = MediaType.APPLICATION_JSON_VALUE,
-    	    produces = MediaType.APPLICATION_JSON_VALUE
-    	)
-    	public ResponseEntity<?> createDietaryType(@Valid @RequestBody CreateClassificationDto dto) {
-
-    	    DietaryType created = this.classificationService.createDietaryType(dto);
-
-    	    if (created == null) {
-    	        return new ResponseEntity<>(
-    	                Map.of("message", "Dietary type with this name already exists."),
-    	                HttpStatus.CONFLICT);
-    	    }
-    	    return new ResponseEntity<>(created, HttpStatus.CREATED);
-    	}
-    
-    @PostMapping(
-    	    value = "/ingredient-categories",
-    	    consumes = MediaType.APPLICATION_JSON_VALUE,
-    	    produces = MediaType.APPLICATION_JSON_VALUE
-    	)
-    	public ResponseEntity<?> createIngredientCategory(@Valid @RequestBody CreateClassificationDto dto) {
-
-    	    IngredientCategory created = this.classificationService.createIngredientCategory(dto);
-
-    	    if (created == null) {
-    	        return new ResponseEntity<>(
-    	                Map.of("message", "Ingredient category with this name already exists."),
-    	                HttpStatus.CONFLICT);
-    	    }
-    	    return new ResponseEntity<>(created, HttpStatus.CREATED);
-    	}
 
 
     //____________________________________________________________________________________________
     // MEAL TYPES
     //____________________________________________________________________________________________
-    
+
+	@PostMapping(
+			value = "/meal-types",
+			consumes = MediaType.APPLICATION_JSON_VALUE,
+			produces = MediaType.APPLICATION_JSON_VALUE
+	)
+	public ResponseEntity<?> createMealType(@Valid @RequestBody CreateClassificationDto dto){
+
+		return createClassification(dto, classificationService::createMealType, "Meal type already exists");
+	}
+
 	@PutMapping(
 		value = "/meal-types/{id}",
 		consumes = MediaType.APPLICATION_JSON_VALUE,
@@ -328,34 +274,29 @@ public class ClassificationController {
 	)
 	public ResponseEntity<?> updateMealType(@PathVariable("id") Long id, @Valid @RequestBody CreateClassificationDto dto) {
 
-		try {
-			MealType updated = this.classificationService.updateMealType(id, dto);
-
-			if (updated == null) {
-				return new ResponseEntity<>(Map.of("message", "Meal type not found."),HttpStatus.NOT_FOUND);
-			}
-			return new ResponseEntity<>(updated, HttpStatus.OK);
-
-		} catch (DataIntegrityViolationException exception) {
-			return new ResponseEntity<>(
-					Map.of("message", "Meal type with this name already exists."),
-					HttpStatus.CONFLICT);
-		}
+		return updateClassification(id, dto, classificationService::updateMealType, "Meal type");
 	}
 	
 	@DeleteMapping("/meal-types/{id}")
 	public ResponseEntity<?> deleteMealType(@PathVariable("id") Long id) {
 
-	   return deleteClassification(
-			   id,
-			   classificationService::deleteMealType,
-			   "Meal type");
+	   return deleteClassification(id, classificationService::deleteMealType, "Meal type");
 	}
 	
 
     //____________________________________________________________________________________________
     // DISH TYPES
     //____________________________________________________________________________________________
+	@PostMapping(
+			value = "/dish-types",
+			consumes = MediaType.APPLICATION_JSON_VALUE,
+			produces = MediaType.APPLICATION_JSON_VALUE
+	)
+	public ResponseEntity<?> createDishType(@Valid @RequestBody CreateClassificationDto dto) {
+
+		return createClassification(dto, classificationService::createDishType, "Dish type with this name already exists.");
+	}
+
 	@PutMapping(
 		    value = "/dish-types/{id}",
 		    consumes = MediaType.APPLICATION_JSON_VALUE,
@@ -363,112 +304,72 @@ public class ClassificationController {
 		)
 	public ResponseEntity<?> updateDishType(@PathVariable("id") Long id, @Valid @RequestBody CreateClassificationDto dto) {
 
-	    try {
-	        DishType updated = this.classificationService.updateDishType(id, dto);
-
-	        if (updated == null) {
-	            return new ResponseEntity<>(
-	                    Map.of("message", "Dish type not found."),
-	                    HttpStatus.NOT_FOUND);
-	        }
-
-	        return new ResponseEntity<>(updated, HttpStatus.OK);
-
-		} catch (DataIntegrityViolationException exception) {
-			return new ResponseEntity<>(
-					Map.of("message", "Dish type with this name already exists."),
-					HttpStatus.CONFLICT);
-		}
+		return updateClassification(id, dto, classificationService::updateDishType, "Dish type");
 	}
 
 	@DeleteMapping("/dish-types/{id}")
 	public ResponseEntity<?> deleteDishType(@PathVariable("id") Long id) {
 
-		return deleteClassification(
-				id,
-				classificationService::deleteDishType,
-				"Dish type"
-		);
+		return deleteClassification(id, classificationService::deleteDishType, "Dish type");
 	}
 
 	//____________________________________________________________________________________________
     // DIETARY TYPES
     //____________________________________________________________________________________________
-	
+	@PostMapping(
+			value = "/dietary-types",
+			consumes = MediaType.APPLICATION_JSON_VALUE,
+			produces = MediaType.APPLICATION_JSON_VALUE
+	)
+	public ResponseEntity<?> createDietaryType(@Valid @RequestBody CreateClassificationDto dto) {
+
+		return createClassification(dto, classificationService::createDietaryType, "Dietary type with this name already exists.");
+	}
+
 	@PutMapping(
 		    value = "/dietary-types/{id}",
 		    consumes = MediaType.APPLICATION_JSON_VALUE,
 		    produces = MediaType.APPLICATION_JSON_VALUE
-		)
-		public ResponseEntity<?> updateDietaryType(@PathVariable("id") Long id, @Valid @RequestBody CreateClassificationDto dto) {
-	
-		    try {
-		        DietaryType updated = this.classificationService.updateDietaryType(id, dto);
+	)
+	public ResponseEntity<?> updateDietaryType(@PathVariable("id") Long id, @Valid @RequestBody CreateClassificationDto dto) {
 
-		        if (updated == null) {
-		            return new ResponseEntity<>(
-		                    Map.of("message", "Dietary type not found."),
-		                    HttpStatus.NOT_FOUND);
-		        }
+		return updateClassification(id, dto, classificationService::updateDietaryType, "Dietary type");
+	}
 
-		        return new ResponseEntity<>(updated, HttpStatus.OK);
+	@DeleteMapping("/dietary-types/{id}")
+	public ResponseEntity<?> deleteDietaryType(@PathVariable("id") Long id) {
 
-			} catch (DataIntegrityViolationException exception) {
-				return new ResponseEntity<>(
-						Map.of("message", "Dietary type with this name already exists."),
-						HttpStatus.CONFLICT);
-			}
-		}
-	
-		@DeleteMapping("/dietary-types/{id}")
-		public ResponseEntity<?> deleteDietaryType(@PathVariable("id") Long id) {
-
-			return deleteClassification(
-					id,
-					classificationService::deleteDietaryType,
-					"Dietary type"
-			);
-		}
+		return deleteClassification(id, classificationService::deleteDietaryType, "Dietary type");
+	}
 
 	//____________________________________________________________________________________________
     // INGREDIENT CATEGORIES
     //____________________________________________________________________________________________
-	
+	@PostMapping(
+			value = "/ingredient-categories",
+			consumes = MediaType.APPLICATION_JSON_VALUE,
+			produces = MediaType.APPLICATION_JSON_VALUE
+	)
+	public ResponseEntity<?> createIngredientCategory(@Valid @RequestBody CreateClassificationDto dto) {
+
+		return createClassification(dto, classificationService::createIngredientCategory, "Ingredient category with this name already exists.");
+	}
+
 	@PutMapping(
 		    value = "/ingredient-categories/{id}",
 		    consumes = MediaType.APPLICATION_JSON_VALUE,
 		    produces = MediaType.APPLICATION_JSON_VALUE
-		)
-		public ResponseEntity<?> updateIngredientCategory(@PathVariable("id") Long id, @Valid @RequestBody CreateClassificationDto dto) {
+	)
+	public ResponseEntity<?> updateIngredientCategory(@PathVariable("id") Long id, @Valid @RequestBody CreateClassificationDto dto) {
 
-		    try {
-		        IngredientCategory updated =
-		                this.classificationService.updateIngredientCategory(id, dto);
+		return updateClassification(id, dto, classificationService::updateIngredientCategory, "Ingredient category");
+	}
 
-		        if (updated == null) {
-		            return new ResponseEntity<>(
-		                    Map.of("message", "Ingredient category not found."),
-		                    HttpStatus.NOT_FOUND);
-		        }
+	@DeleteMapping("/ingredient-categories/{id}")
+	public ResponseEntity<?> deleteIngredientCategory(@PathVariable("id") Long id) {
 
-		        return new ResponseEntity<>(updated, HttpStatus.OK);
-
-			} catch (DataIntegrityViolationException exception) {
-				return new ResponseEntity<>(
-						Map.of("message", "Ingredient category with this name already exists."),
-						HttpStatus.CONFLICT);
-			}
-		}
-
-		@DeleteMapping("/ingredient-categories/{id}")
-		public ResponseEntity<?> deleteIngredientCategory(@PathVariable("id") Long id) {
-
-		    return deleteClassification(
-					id,
-					classificationService::deleteIngredientCategory,
-					"Ingredient category"
-			);
-		}
+		return deleteClassification(id, classificationService::deleteIngredientCategory, "Ingredient category");
+	}
 
 	//____________________________________________________________________________________________
 	// ALLERGENS
@@ -477,53 +378,75 @@ public class ClassificationController {
 	@PostMapping(value = "/allergens")
 	public ResponseEntity<?> createAllergen(@Valid @RequestBody CreateClassificationDto dto){
 
-		try {
-			Allergen created = this.classificationService.createAllergen(dto);
-
-			if (created == null) {
-				return new ResponseEntity<>(
-						Map.of("message", "Allergen with this name already exists."),
-						HttpStatus.CONFLICT);
-			}
-
-			return new ResponseEntity<>(created, HttpStatus.CREATED);
-
-		} catch (DataIntegrityViolationException e) {
-			return new ResponseEntity<>(
-					Map.of("message", "Allergen with this name already exists."),
-					HttpStatus.CONFLICT);
-		}
+		return createClassification(dto, classificationService::createAllergen, "Allergen with this name already exists.");
 	}
 	
 	@PutMapping(value = "/allergens/{id}")
 	public ResponseEntity<?> updateAllergen(@PathVariable("id") Long id, @Valid @RequestBody CreateClassificationDto dto) {
 
-	    try {
-	        Allergen updated = this.classificationService.updateAllergen(id, dto);
-
-	        if (updated == null) {
-	            return new ResponseEntity<>(Map.of("message", "Allergen not found."),HttpStatus.NOT_FOUND);
-	        }
-
-	        return new ResponseEntity<>(updated, HttpStatus.OK);
-
-		} catch (DataIntegrityViolationException exception) {
-			return new ResponseEntity<>(
-					Map.of("message", "Allergen with this name already exists."),
-					HttpStatus.CONFLICT);
-		}
+		return updateClassification(id, dto, classificationService::updateAllergen, "Allergen");
 	}
 
 	@DeleteMapping("/allergens/{id}")
 	public ResponseEntity<?> deleteAllergen(@PathVariable("id") Long id) {
-		return deleteClassification(
-				id,
-				classificationService::deleteAllergen,
-				"Allergen"
-		);
+		return deleteClassification(id, classificationService::deleteAllergen, "Allergen");
 	}
 
+	//____________________________________________________________________________________________
 	// ===== Classification helpers =====
+
+	//____________________________________________________________________________________________
+
+	private <T> ResponseEntity<?> createClassification(
+			CreateClassificationDto dto,
+			Function<CreateClassificationDto, T> createOperation,
+			String duplicateMessage) {
+
+		try {
+			T created = createOperation.apply(dto);
+
+			if (created == null) {
+				return new ResponseEntity<>(
+						Map.of("message", duplicateMessage),
+						HttpStatus.CONFLICT
+				);
+			}
+
+			return new ResponseEntity<>(created, HttpStatus.CREATED);
+
+		} catch (DataIntegrityViolationException exception) {
+			return new ResponseEntity<>(
+					Map.of("message", duplicateMessage),
+					HttpStatus.CONFLICT
+			);
+		}
+	}
+
+	private <T> ResponseEntity<?> updateClassification(
+			Long id,
+			CreateClassificationDto dto,
+			BiFunction<Long, CreateClassificationDto, T> updateOperation,
+			String entityName) {
+
+		try {
+			T updated = updateOperation.apply(id, dto);
+
+			if (updated == null) {
+				return new ResponseEntity<>(
+						Map.of("message", entityName + " not found."),
+						HttpStatus.NOT_FOUND
+				);
+			}
+
+			return new ResponseEntity<>(updated, HttpStatus.OK);
+
+		} catch (DataIntegrityViolationException exception) {
+			return new ResponseEntity<>(
+					Map.of("message", entityName + " with this name already exists."),
+					HttpStatus.CONFLICT
+			);
+		}
+	}
 
 	private ResponseEntity<?> deleteClassification(Long id, LongPredicate deleteOperation, String entityName) {
 

@@ -1,4 +1,4 @@
-package com.cajkaisinovi.recipes.service;
+package com.cajkaisinovi.recipes.service.classification;
 
 import java.util.List;
 

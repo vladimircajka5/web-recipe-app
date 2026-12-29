@@ -1,6 +1,7 @@
 package com.cajkaisinovi.recipes.dto.notification;
 
 import com.cajkaisinovi.recipes.domain.NotificationType;
+import com.cajkaisinovi.recipes.domain.Notification;
 
 import java.time.LocalDateTime;
 
@@ -14,15 +15,15 @@ public class NotificationDto {
     private final boolean read;
     private final LocalDateTime createdAt;
 
-    public NotificationDto(Long id, Long recipientId, NotificationType type, String title, String message, String targetUrl, boolean read, LocalDateTime createdAt) {
-        this.id = id;
-        this.recipientId = recipientId;
-        this.type = type;
-        this.title = title;
-        this.message = message;
-        this.targetUrl = targetUrl;
-        this.read = read;
-        this.createdAt = createdAt;
+    public NotificationDto(Notification notification) {
+        this.id = notification.getId();
+        this.recipientId = notification.getRecipient().getId();
+        this.type = notification.getType();
+        this.title = notification.getTitle();
+        this.message = notification.getMessage();
+        this.targetUrl = notification.getTargetUrl();
+        this.read = notification.isRead();
+        this.createdAt = notification.getCreatedAt();
     }
 
     public Long getId() {

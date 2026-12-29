@@ -87,14 +87,14 @@ public class NotificationServiceImpl implements INotificationService {
         Optional<Notification> existing = notificationRepository.findByRecipient_IdAndEventKey(recipientId, normalizedEventKey);
 
         if (existing.isPresent()) {
-            return toDto(existing.get());
+            return new NotificationDto(existing.get());
         }
 
         Notification notification = new Notification(recipient, type, normalizedTitle, normalizedMessage, normalizedTargetUrl, normalizedEventKey);
 
         Notification saved = notificationRepository.saveAndFlush(notification);
 
-        NotificationDto response = toDto(saved);
+        NotificationDto response = new NotificationDto(saved);
 
         eventPublisher.publishEvent(new NotificationCreatedEvent(recipient.getUsername(), response));
 
@@ -105,7 +105,8 @@ public class NotificationServiceImpl implements INotificationService {
     @Transactional(readOnly = true)
     public Page<NotificationDto> findMyNotifications(Long recipientId, Pageable pageable) {
 
-        return notificationRepository.findByRecipient_Id(recipientId, pageable).map(this::toDto);
+        return notificationRepository.findByRecipient_Id(recipientId, pageable)
+                .map(NotificationDto::new);
     }
 
 
@@ -120,21 +121,7 @@ public class NotificationServiceImpl implements INotificationService {
 
         return notificationRepository
                 .findByIdAndRecipient_Id(notificationId, recipientId)
-                .map(this::toDto);
-    }
-
-
-    private NotificationDto toDto(Notification notification) {
-        return new NotificationDto(
-                notification.getId(),
-                notification.getRecipient().getId(),
-                notification.getType(),
-                notification.getTitle(),
-                notification.getMessage(),
-                notification.getTargetUrl(),
-                notification.isRead(),
-                notification.getCreatedAt()
-        );
+                .map(NotificationDto::new);
     }
 
     private String requiredText(String value, int maxLength, String fieldName) {

@@ -4,12 +4,12 @@ import java.util.List;
 
 import org.springframework.data.domain.Page;
 
-import com.cajkaisinovi.recipes.domain.Allergen;
-import com.cajkaisinovi.recipes.domain.DietaryType;
-import com.cajkaisinovi.recipes.domain.DishType;
-import com.cajkaisinovi.recipes.domain.IngredientCategory;
-import com.cajkaisinovi.recipes.domain.MealType;
-import com.cajkaisinovi.recipes.dto.CreateClassificationDto;
+import com.cajkaisinovi.recipes.domain.classification.Allergen;
+import com.cajkaisinovi.recipes.domain.classification.DietaryType;
+import com.cajkaisinovi.recipes.domain.classification.DishType;
+import com.cajkaisinovi.recipes.domain.classification.IngredientCategory;
+import com.cajkaisinovi.recipes.domain.classification.MealType;
+import com.cajkaisinovi.recipes.dto.classification.CreateClassificationDto;
 
 public interface IClassificationService {
 

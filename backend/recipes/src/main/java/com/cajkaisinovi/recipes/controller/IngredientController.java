@@ -3,7 +3,6 @@ package com.cajkaisinovi.recipes.controller;
 import java.util.List;
 import java.util.Map;
 
-import com.cajkaisinovi.recipes.domain.MeasurementUnit;
 import com.cajkaisinovi.recipes.dto.MeasurementUnitDto;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -20,9 +19,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.cajkaisinovi.recipes.domain.Allergen;
+import com.cajkaisinovi.recipes.domain.classification.Allergen;
 import com.cajkaisinovi.recipes.dto.IngredientOptionDto;
-import com.cajkaisinovi.recipes.dto.UpdateIngredientAllergensDto;
+import com.cajkaisinovi.recipes.dto.classification.UpdateIngredientAllergensDto;
 import com.cajkaisinovi.recipes.service.IIngredientService;
 
 import jakarta.validation.Valid;

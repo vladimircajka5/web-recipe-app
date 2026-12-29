@@ -1,6 +1,9 @@
 package com.cajkaisinovi.recipes.service.recipe.impl;
 
 import com.cajkaisinovi.recipes.domain.*;
+import com.cajkaisinovi.recipes.domain.classification.DietaryType;
+import com.cajkaisinovi.recipes.domain.classification.DishType;
+import com.cajkaisinovi.recipes.domain.classification.MealType;
 import com.cajkaisinovi.recipes.domain.recipe.PreparationType;
 import com.cajkaisinovi.recipes.domain.recipe.Recipe;
 import com.cajkaisinovi.recipes.domain.recipe.RecipeIngredient;
@@ -13,6 +16,10 @@ import com.cajkaisinovi.recipes.dto.rating.MyRecipeRatingDto;
 import com.cajkaisinovi.recipes.dto.rating.RatingSummaryDto;
 import com.cajkaisinovi.recipes.dto.recipe.*;
 import com.cajkaisinovi.recipes.repository.*;
+import com.cajkaisinovi.recipes.repository.classification.AllergenRepository;
+import com.cajkaisinovi.recipes.repository.classification.DietaryTypeRepository;
+import com.cajkaisinovi.recipes.repository.classification.DishTypeRepository;
+import com.cajkaisinovi.recipes.repository.classification.MealTypeRepository;
 import com.cajkaisinovi.recipes.repository.recipe.RecipeIngredientRepository;
 import com.cajkaisinovi.recipes.repository.recipe.RecipeRepository;
 import com.cajkaisinovi.recipes.repository.recipe.RecipeStepRepository;

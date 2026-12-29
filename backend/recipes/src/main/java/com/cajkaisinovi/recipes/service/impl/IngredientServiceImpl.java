@@ -12,11 +12,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.cajkaisinovi.recipes.domain.Allergen;
+import com.cajkaisinovi.recipes.domain.classification.Allergen;
 import com.cajkaisinovi.recipes.domain.Ingredient;
 import com.cajkaisinovi.recipes.dto.IngredientOptionDto;
-import com.cajkaisinovi.recipes.dto.UpdateIngredientAllergensDto;
-import com.cajkaisinovi.recipes.repository.AllergenRepository;
+import com.cajkaisinovi.recipes.dto.classification.UpdateIngredientAllergensDto;
+import com.cajkaisinovi.recipes.repository.classification.AllergenRepository;
 import com.cajkaisinovi.recipes.repository.IngredientRepository;
 import com.cajkaisinovi.recipes.service.IIngredientService;
 

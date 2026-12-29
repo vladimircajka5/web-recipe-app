@@ -1,7 +1,7 @@
 package com.cajkaisinovi.recipes.controller.classification;
 
-import com.cajkaisinovi.recipes.domain.*;
-import com.cajkaisinovi.recipes.dto.CreateClassificationDto;
+import com.cajkaisinovi.recipes.domain.classification.*;
+import com.cajkaisinovi.recipes.dto.classification.CreateClassificationDto;
 import com.cajkaisinovi.recipes.dto.PageResponseDto;
 import com.cajkaisinovi.recipes.exception.ClassificationConflictException;
 import com.cajkaisinovi.recipes.service.classification.IClassificationService;

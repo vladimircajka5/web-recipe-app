@@ -1,10 +1,10 @@
-package com.cajkaisinovi.recipes.repository;
+package com.cajkaisinovi.recipes.repository.classification;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import com.cajkaisinovi.recipes.domain.DishType;
+import com.cajkaisinovi.recipes.domain.classification.DishType;
 
 public interface DishTypeRepository extends JpaRepository<DishType, Long> {
 	

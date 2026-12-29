@@ -1,4 +1,4 @@
-package com.cajkaisinovi.recipes.controller;
+package com.cajkaisinovi.recipes.controller.classification;
 
 import java.util.List;
 import java.util.Locale;

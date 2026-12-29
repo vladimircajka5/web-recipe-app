@@ -2,6 +2,7 @@ package com.cajkaisinovi.recipes.controller;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.LongPredicate;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -345,20 +346,10 @@ public class ClassificationController {
 	@DeleteMapping("/meal-types/{id}")
 	public ResponseEntity<?> deleteMealType(@PathVariable("id") Long id) {
 
-	    try {
-	        boolean deleted = this.classificationService.deleteMealType(id);
-
-	        if (!deleted) {
-	            return new ResponseEntity<>(Map.of("message", "Meal type not found."),HttpStatus.NOT_FOUND);
-	        }
-
-	        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
-
-		} catch (DataIntegrityViolationException exception) {
-			return new ResponseEntity<>(
-					Map.of("message", "Meal type with this name already exists."),
-					HttpStatus.CONFLICT);
-		}
+	   return deleteClassification(
+			   id,
+			   classificationService::deleteMealType,
+			   "Meal type");
 	}
 	
 
@@ -393,22 +384,11 @@ public class ClassificationController {
 	@DeleteMapping("/dish-types/{id}")
 	public ResponseEntity<?> deleteDishType(@PathVariable("id") Long id) {
 
-	    try {
-	        boolean deleted = this.classificationService.deleteDishType(id);
-
-	        if (!deleted) {
-	            return new ResponseEntity<>(
-	                    Map.of("message", "Dish type not found."),
-	                    HttpStatus.NOT_FOUND);
-	        }
-
-	        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
-
-		} catch (DataIntegrityViolationException exception) {
-			return new ResponseEntity<>(
-					Map.of("message", "Dish type with this name already exists."),
-					HttpStatus.CONFLICT);
-		}
+		return deleteClassification(
+				id,
+				classificationService::deleteDishType,
+				"Dish type"
+		);
 	}
 
 	//____________________________________________________________________________________________
@@ -442,23 +422,12 @@ public class ClassificationController {
 	
 		@DeleteMapping("/dietary-types/{id}")
 		public ResponseEntity<?> deleteDietaryType(@PathVariable("id") Long id) {
-	
-		    try {
-		        boolean deleted = this.classificationService.deleteDietaryType(id);
 
-		        if (!deleted) {
-		            return new ResponseEntity<>(
-		                    Map.of("message", "Dietary type not found."),
-		                    HttpStatus.NOT_FOUND);
-		        }
-
-		        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
-
-			} catch (DataIntegrityViolationException exception) {
-				return new ResponseEntity<>(
-						Map.of("message", "Dietary type with this name already exists."),
-						HttpStatus.CONFLICT);
-			}
+			return deleteClassification(
+					id,
+					classificationService::deleteDietaryType,
+					"Dietary type"
+			);
 		}
 
 	//____________________________________________________________________________________________
@@ -492,26 +461,13 @@ public class ClassificationController {
 		}
 
 		@DeleteMapping("/ingredient-categories/{id}")
-		public ResponseEntity<?> deleteIngredientCategory(
-		        @PathVariable("id") Long id) {
+		public ResponseEntity<?> deleteIngredientCategory(@PathVariable("id") Long id) {
 
-		    try {
-		        boolean deleted =
-		                this.classificationService.deleteIngredientCategory(id);
-
-		        if (!deleted) {
-		            return new ResponseEntity<>(
-		                    Map.of("message", "Ingredient category not found."),
-		                    HttpStatus.NOT_FOUND);
-		        }
-
-		        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
-
-			} catch (DataIntegrityViolationException exception) {
-				return new ResponseEntity<>(
-						Map.of("message", "Ingredient category with this name already exists."),
-						HttpStatus.CONFLICT);
-			}
+		    return deleteClassification(
+					id,
+					classificationService::deleteIngredientCategory,
+					"Ingredient category"
+			);
 		}
 
 	//____________________________________________________________________________________________
@@ -560,20 +516,35 @@ public class ClassificationController {
 
 	@DeleteMapping("/allergens/{id}")
 	public ResponseEntity<?> deleteAllergen(@PathVariable("id") Long id) {
-	    try {
-	        boolean deleted = this.classificationService.deleteAllergen(id);
+		return deleteClassification(
+				id,
+				classificationService::deleteAllergen,
+				"Allergen"
+		);
+	}
 
-	        if (!deleted) {
-	            return new ResponseEntity<>(Map.of("message", "Allergen not found."),HttpStatus.NOT_FOUND);
-	        }
+	// ===== Classification helpers =====
 
-	        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+	private ResponseEntity<?> deleteClassification(Long id, LongPredicate deleteOperation, String entityName) {
 
-	    } catch (DataIntegrityViolationException exception) {
-	        return new ResponseEntity<>(
-	                Map.of("message","Allergen cannot be deleted because it is in use."),
-	                HttpStatus.CONFLICT);
-	    }
+		try {
+			boolean deleted = deleteOperation.test(id);
+
+			if (!deleted) {
+				return new ResponseEntity<>(
+						Map.of("message", entityName + " not found."),
+						HttpStatus.NOT_FOUND
+				);
+			}
+
+			return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+
+		} catch (DataIntegrityViolationException exception) {
+			return new ResponseEntity<>(
+					Map.of("message", entityName + " cannot be deleted because it is in use."),
+					HttpStatus.CONFLICT
+			);
+		}
 	}
 
 	@ExceptionHandler(ClassificationConflictException.class)

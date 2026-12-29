@@ -21,6 +21,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 
 import com.cajkaisinovi.recipes.domain.Allergen;
 import com.cajkaisinovi.recipes.domain.DietaryType;
@@ -400,11 +401,10 @@ public class ClassificationController {
 			// OK
 			return new ResponseEntity<>(updated, HttpStatus.OK);
 
-		} catch (ClassificationConflictException exception) {
-			return new ResponseEntity<>(Map.of("message", exception.getMessage()),HttpStatus.CONFLICT);
-
 		} catch (DataIntegrityViolationException exception) {
-			return new ResponseEntity<>(Map.of("message", "Meal type with this name already exists."),HttpStatus.CONFLICT);
+			return new ResponseEntity<>(
+					Map.of("message", "Meal type with this name already exists."),
+					HttpStatus.CONFLICT);
 		}
 	}
 	
@@ -422,14 +422,11 @@ public class ClassificationController {
 	        // NO_CONTENT
 	        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
 
-	    } catch (ClassificationConflictException exception) {
-	        return new ResponseEntity<>(Map.of("message", exception.getMessage()),HttpStatus.CONFLICT);
-
-	    } catch (DataIntegrityViolationException exception) {
-	        return new ResponseEntity<>(
-	        		Map.of("message","Meal type cannot be deleted because it is in use."),
-	                HttpStatus.CONFLICT);
-	    }
+		} catch (DataIntegrityViolationException exception) {
+			return new ResponseEntity<>(
+					Map.of("message", "Meal type with this name already exists."),
+					HttpStatus.CONFLICT);
+		}
 	}
 	
 
@@ -470,16 +467,11 @@ public class ClassificationController {
 	        // OK
 	        return new ResponseEntity<>(updated, HttpStatus.OK);
 
-	    } catch (ClassificationConflictException exception) {
-	        return new ResponseEntity<>(
-	                Map.of("message", exception.getMessage()),
-	                HttpStatus.CONFLICT);
-
-	    } catch (DataIntegrityViolationException exception) {
-	        return new ResponseEntity<>(
-	                Map.of("message", "Dish type with this name already exists."),
-	                HttpStatus.CONFLICT);
-	    }
+		} catch (DataIntegrityViolationException exception) {
+			return new ResponseEntity<>(
+					Map.of("message", "Dish type with this name already exists."),
+					HttpStatus.CONFLICT);
+		}
 	}
 
 	@DeleteMapping("/dish-types/{id}")
@@ -498,17 +490,11 @@ public class ClassificationController {
 	        // NO_CONTENT
 	        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
 
-	    } catch (ClassificationConflictException exception) {
-	        return new ResponseEntity<>(
-	                Map.of("message", exception.getMessage()),
-	                HttpStatus.CONFLICT);
-
-	    } catch (DataIntegrityViolationException exception) {
-	        return new ResponseEntity<>(
-	                Map.of("message",
-	                        "Dish type cannot be deleted because it is in use."),
-	                HttpStatus.CONFLICT);
-	    }
+		} catch (DataIntegrityViolationException exception) {
+			return new ResponseEntity<>(
+					Map.of("message", "Dish type with this name already exists."),
+					HttpStatus.CONFLICT);
+		}
 	}
 
 	//____________________________________________________________________________________________
@@ -549,18 +535,12 @@ public class ClassificationController {
 	
 		        // OK
 		        return new ResponseEntity<>(updated, HttpStatus.OK);
-	
-		    } catch (ClassificationConflictException exception) {
-		        return new ResponseEntity<>(
-		                Map.of("message", exception.getMessage()),
-		                HttpStatus.CONFLICT);
-	
-		    } catch (DataIntegrityViolationException exception) {
-		        return new ResponseEntity<>(
-		                Map.of("message",
-		                        "Dietary type with this name already exists."),
-		                HttpStatus.CONFLICT);
-		    }
+
+			} catch (DataIntegrityViolationException exception) {
+				return new ResponseEntity<>(
+						Map.of("message", "Dietary type with this name already exists."),
+						HttpStatus.CONFLICT);
+			}
 		}
 	
 		@DeleteMapping("/dietary-types/{id}")
@@ -578,18 +558,12 @@ public class ClassificationController {
 	
 		        // NO_CONTENT
 		        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
-	
-		    } catch (ClassificationConflictException exception) {
-		        return new ResponseEntity<>(
-		                Map.of("message", exception.getMessage()),
-		                HttpStatus.CONFLICT);
-	
-		    } catch (DataIntegrityViolationException exception) {
-		        return new ResponseEntity<>(
-		                Map.of("message",
-		                        "Dietary type cannot be deleted because it is in use."),
-		                HttpStatus.CONFLICT);
-		    }
+
+			} catch (DataIntegrityViolationException exception) {
+				return new ResponseEntity<>(
+						Map.of("message", "Dietary type with this name already exists."),
+						HttpStatus.CONFLICT);
+			}
 		}
 
 	//____________________________________________________________________________________________
@@ -631,17 +605,11 @@ public class ClassificationController {
 		        // OK
 		        return new ResponseEntity<>(updated, HttpStatus.OK);
 
-		    } catch (ClassificationConflictException exception) {
-		        return new ResponseEntity<>(
-		                Map.of("message", exception.getMessage()),
-		                HttpStatus.CONFLICT);
-
-		    } catch (DataIntegrityViolationException exception) {
-		        return new ResponseEntity<>(
-		                Map.of("message",
-		                        "Ingredient category with this name already exists."),
-		                HttpStatus.CONFLICT);
-		    }
+			} catch (DataIntegrityViolationException exception) {
+				return new ResponseEntity<>(
+						Map.of("message", "Ingredient category with this name already exists."),
+						HttpStatus.CONFLICT);
+			}
 		}
 
 		@DeleteMapping("/ingredient-categories/{id}")
@@ -662,17 +630,11 @@ public class ClassificationController {
 		        // NO_CONTENT
 		        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
 
-		    } catch (ClassificationConflictException exception) {
-		        return new ResponseEntity<>(
-		                Map.of("message", exception.getMessage()),
-		                HttpStatus.CONFLICT);
-
-		    } catch (DataIntegrityViolationException exception) {
-		        return new ResponseEntity<>(
-		                Map.of("message",
-		                        "Ingredient category cannot be deleted because it is in use."),
-		                HttpStatus.CONFLICT);
-		    }
+			} catch (DataIntegrityViolationException exception) {
+				return new ResponseEntity<>(
+						Map.of("message", "Ingredient category with this name already exists."),
+						HttpStatus.CONFLICT);
+			}
 		}
 
 	//____________________________________________________________________________________________
@@ -728,16 +690,11 @@ public class ClassificationController {
 
 	        return new ResponseEntity<>(updated, HttpStatus.OK);
 
-	    } catch (ClassificationConflictException exception) {
-	        return new ResponseEntity<>(
-	                Map.of("message", exception.getMessage()),
-	                HttpStatus.CONFLICT);
-
-	    } catch (DataIntegrityViolationException exception) {
-	        return new ResponseEntity<>(
-	                Map.of("message", "Allergen with this name already exists."),
-	                HttpStatus.CONFLICT);
-	    }
+		} catch (DataIntegrityViolationException exception) {
+			return new ResponseEntity<>(
+					Map.of("message", "Allergen with this name already exists."),
+					HttpStatus.CONFLICT);
+		}
 	}
 
 	@DeleteMapping("/allergens/{id}")
@@ -756,5 +713,13 @@ public class ClassificationController {
 	                Map.of("message","Allergen cannot be deleted because it is in use."),
 	                HttpStatus.CONFLICT);
 	    }
+	}
+
+	@ExceptionHandler(ClassificationConflictException.class)
+	public ResponseEntity<Map<String, String>> handleClassificationConflict(ClassificationConflictException exception) {
+		return new ResponseEntity<>(
+				Map.of("message", exception.getMessage()),
+				HttpStatus.CONFLICT
+		);
 	}
 }

@@ -1,7 +1,7 @@
-package com.cajkaisinovi.recipes.service;
+package com.cajkaisinovi.recipes.service.notification;
 
 import com.cajkaisinovi.recipes.domain.NotificationType;
-import com.cajkaisinovi.recipes.dto.NotificationDto;
+import com.cajkaisinovi.recipes.dto.notification.NotificationDto;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 

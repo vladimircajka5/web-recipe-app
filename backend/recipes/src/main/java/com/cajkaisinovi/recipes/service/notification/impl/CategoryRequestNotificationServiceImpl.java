@@ -1,8 +1,8 @@
-package com.cajkaisinovi.recipes.service.impl;
+package com.cajkaisinovi.recipes.service.notification.impl;
 
 import com.cajkaisinovi.recipes.domain.NotificationType;
 import com.cajkaisinovi.recipes.repository.user.UserRepository;
-import com.cajkaisinovi.recipes.service.INotificationService;
+import com.cajkaisinovi.recipes.service.notification.INotificationService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,7 +10,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 
 import com.cajkaisinovi.recipes.dto.classification.IngredientCategoryRequestDto;
-import com.cajkaisinovi.recipes.service.ICategoryRequestNotificationService;
+import com.cajkaisinovi.recipes.service.notification.ICategoryRequestNotificationService;
 
 import java.util.List;
 

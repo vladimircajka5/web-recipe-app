@@ -1,10 +1,10 @@
 package com.cajkaisinovi.recipes.controller.notification;
 
 import com.cajkaisinovi.recipes.domain.user.User;
-import com.cajkaisinovi.recipes.dto.NotificationDto;
+import com.cajkaisinovi.recipes.dto.notification.NotificationDto;
 import com.cajkaisinovi.recipes.dto.PageResponseDto;
-import com.cajkaisinovi.recipes.dto.UpdateNotificationReadDto;
-import com.cajkaisinovi.recipes.service.INotificationService;
+import com.cajkaisinovi.recipes.dto.notification.UpdateNotificationReadDto;
+import com.cajkaisinovi.recipes.service.notification.INotificationService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;

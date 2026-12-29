@@ -1,4 +1,4 @@
-package com.cajkaisinovi.recipes.repository;
+package com.cajkaisinovi.recipes.repository.notification;
 
 import com.cajkaisinovi.recipes.domain.Notification;
 import org.springframework.data.domain.Page;

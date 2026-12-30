@@ -18,7 +18,7 @@ import {
   validate,
 } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { finalize, type Observable } from 'rxjs';
 
 import { Paginator } from '../../shared/paginator/paginator';
 import {
@@ -273,72 +273,81 @@ export class ClassificationManagement {
     this.confirmationDialog().nativeElement.showModal();
   }
 
+    // ===== Classification operations =====
+
   private saveItem(
     data: CreateClassificationData,
-    id: number | null
+    id: number | null,
   ): void {
-    this.clearMessages();
-    this.pending.set(true);
-
     const operation = id === null
       ? this.classificationService.create(this.group(), data)
       : this.classificationService.update(this.group(), id, data);
 
+    this.executeOperation(operation, 'save', (saved) => {
+      this.resetEditor();
+
+      return id === null
+        ? `"${saved.name}" was added successfully.`
+        : `"${saved.name}" was updated successfully.`;
+    });
+  }
+
+  private deleteItem(id: number, name: string): void {
+    const operation = this.classificationService.remove(this.group(), id);
+
+    this.executeOperation(operation, 'delete', () => {
+      if (this.editingItem()?.id === id) {
+        this.resetEditor();
+      }
+
+      return `"${name}" was deleted successfully.`;
+    });
+  }
+
+
+  // ===== Shared operation handling =====
+
+  private executeOperation<T>(
+    operation: Observable<T>,
+    action: 'save' | 'delete',
+    onSuccess: (result: T) => string,
+  ): void {
+    this.clearMessages();
+    this.pending.set(true);
+
     operation
       .pipe(
         takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.pending.set(false))
+        finalize(() => this.pending.set(false)),
       )
       .subscribe({
-        next: (saved) => {
-          this.resetEditor();
-          this.message.set(
-            id === null
-              ? `"${saved.name}" was added successfully.`
-              : `"${saved.name}" was updated successfully.`
-          );
+        next: (result) => {
+          this.message.set(onSuccess(result));
           this.refreshList();
         },
         error: (error: HttpErrorResponse) => {
-          this.saveError.set(
-            this.errorMessage(error, 'Could not save the item.')
-          );
-
-          if (error.status === 404) {
-            this.refreshList();
-          }
+          this.handleOperationError(error, action);
         },
       });
   }
 
-  private deleteItem(id: number, name: string): void {
-    this.clearMessages();
-    this.pending.set(true);
+  private handleOperationError(
+    error: HttpErrorResponse,
+    action: 'save' | 'delete',
+  ): void {
+    if (action === 'save') {
+      this.saveError.set(
+        this.errorMessage(error, 'Could not save the item.'),
+      );
+    } else {
+      this.actionError.set(
+        this.errorMessage(error, 'Could not delete the item.'),
+      );
+    }
 
-    this.classificationService.remove(this.group(), id)
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.pending.set(false))
-      )
-      .subscribe({
-        next: () => {
-          if (this.editingItem()?.id === id) {
-            this.resetEditor();
-          }
-
-          this.message.set(`"${name}" was deleted successfully.`);
-          this.refreshList();
-        },
-        error: (error: HttpErrorResponse) => {
-          this.actionError.set(
-            this.errorMessage(error, 'Could not delete the item.')
-          );
-
-          if (error.status === 404) {
-            this.refreshList();
-          }
-        },
-      });
+    if (error.status === 404) {
+      this.refreshList();
+    }
   }
 
   private refreshList(): void {

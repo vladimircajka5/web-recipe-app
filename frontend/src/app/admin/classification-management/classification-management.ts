@@ -63,6 +63,13 @@ export class ClassificationManagement {
 
   protected readonly groups = CLASSIFICATION_GROUPS;
   protected readonly pageSizes = [5, 10, 20, 50];
+  protected readonly columns: {
+    value: ClassificationQuery['sortBy'];
+    label: string;
+  }[] = [
+    { value: 'id', label: 'ID' },
+    { value: 'name', label: 'Name' },
+  ];
 
   protected readonly group = signal<ClassificationGroup>('meal-types');
   protected readonly searchText = signal('');
@@ -410,7 +417,7 @@ export class ClassificationManagement {
     }
   }
 
-  
+
   // ===== Editor and message helpers =====
 
   private resetEditor(): void {

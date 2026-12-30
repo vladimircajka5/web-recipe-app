@@ -94,11 +94,7 @@
         <button
           class="primary-button"
           type="submit"
-          [disabled]="
-            pending() ||
-            request.isLoading() ||
-            !editorForm().valid()
-          "
+          [disabled]="busy() || !editorForm().valid()"
         >
           {{
             pending()
@@ -162,37 +158,24 @@
       <table aria-label="Types, categories and allergens">
         <thead>
           <tr>
-            <th scope="col" [attr.aria-sort]="sortState('id')">
-              <button
-                class="sort-button"
-                type="button"
-                [disabled]="pending()"
-                (click)="sortBy('id')"
-              >
-                ID
-                @if (query().sortBy === 'id') {
-                  <span aria-hidden="true">
-                    {{ query().sortDirection === 'asc' ? '↑' : '↓' }}
-                  </span>
-                }
-              </button>
-            </th>
+            @for (column of columns; track column.value) {
+              <th scope="col" [attr.aria-sort]="sortState(column.value)">
+                <button
+                  class="sort-button"
+                  type="button"
+                  [disabled]="pending()"
+                  (click)="sortBy(column.value)"
+                >
+                  {{ column.label }}
 
-            <th scope="col" [attr.aria-sort]="sortState('name')">
-              <button
-                class="sort-button"
-                type="button"
-                [disabled]="pending()"
-                (click)="sortBy('name')"
-              >
-                Name
-                @if (query().sortBy === 'name') {
-                  <span aria-hidden="true">
-                    {{ query().sortDirection === 'asc' ? '↑' : '↓' }}
-                  </span>
-                }
-              </button>
-            </th>
+                  @if (query().sortBy === column.value) {
+                    <span aria-hidden="true">
+                      {{ query().sortDirection === 'asc' ? '↑' : '↓' }}
+                    </span>
+                  }
+                </button>
+              </th>
+            }
 
             <th scope="col">Actions</th>
           </tr>
@@ -226,7 +209,9 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="3">No matching items.</td>
+              <td [attr.colspan]="columns.length + 1">
+                No matching items.
+              </td>
             </tr>
           }
         </tbody>

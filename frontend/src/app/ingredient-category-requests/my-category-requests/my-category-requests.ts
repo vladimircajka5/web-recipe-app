@@ -1,4 +1,4 @@
-import { DatePipe, TitleCasePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -6,10 +6,11 @@ import { RouterLink } from '@angular/router';
 import { Paginator } from '../../shared/paginator/paginator';
 import { IngredientCategoryRequestService } from '../ingredient-category-request-service';
 import type { MyCategoryRequestsQuery } from '../ingredient-category-request-model';
+import { CategoryRequestStatusPipe } from '../category-request-status.pipe';
 
 @Component({
   selector: 'app-my-category-requests',
-  imports: [DatePipe, TitleCasePipe, RouterLink, Paginator],
+  imports: [DatePipe, CategoryRequestStatusPipe, RouterLink, Paginator],
   templateUrl: './my-category-requests.html',
   styleUrl: '../../reports/report-list.css',
 })

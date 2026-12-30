@@ -95,7 +95,7 @@
               <td>{{ item.suggestedCategoryName }}</td>
               <td>{{ item.requesterUsername }}</td>
               <td>{{ item.createdAt | date: 'medium' }}</td>
-              <td>{{ item.status.replaceAll('_', ' ') | titlecase }}</td>
+              <td>{{ item.status | categoryRequestStatus }}</td>
               <td>
                 <button
                   class="details-button"
@@ -190,7 +190,7 @@
 
       <div>
         <dt>Status</dt>
-        <dd>{{ details.status.replaceAll('_', ' ') | titlecase }}</dd>
+        <dd>{{ details.status | categoryRequestStatus }}</dd>
       </div>
 
       @if (details.createdCategoryId !== null) {

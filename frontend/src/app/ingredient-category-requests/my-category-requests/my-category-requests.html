@@ -37,7 +37,7 @@
             </div>
             <div>
               <dt>Status</dt>
-              <dd>{{ request.status.replaceAll('_', ' ') | titlecase }}</dd>
+              <dd>{{ request.status | categoryRequestStatus }}</dd>
             </div>
           </dl>
 

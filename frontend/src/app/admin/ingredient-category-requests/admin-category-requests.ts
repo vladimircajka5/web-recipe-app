@@ -1,23 +1,28 @@
-import { DatePipe, TitleCasePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component,ElementRef,computed,inject,signal,viewChild, DestroyRef, afterNextRender } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, type Observable } from 'rxjs';
 import { FormField, disabled, form, maxLength, required, } from '@angular/forms/signals';
-import {
-  CATEGORY_REQUEST_STATUSES,
-  type IngredientCategoryRequestDto,
+import { CATEGORY_REQUEST_STATUSES,type IngredientCategoryRequestDto,
 } from '../../ingredient-category-requests/ingredient-category-request-model';
 import type { AdminIngredientCategoryRequestQuery, } from './admin-ingredient-category-request-model';
 import { AdminIngredientCategoryRequestService } from './admin-ingredient-category-request-service';
 import { Paginator } from '../../shared/paginator/paginator';
+import { CategoryRequestStatusPipe } from '../../ingredient-category-requests/category-request-status.pipe';
 
 type DecisionAction = 'approve' | 'reject' | 'alternative';
 
 @Component({
   selector: 'app-admin-category-requests',
-  imports: [RouterLink, DatePipe, TitleCasePipe, FormField, Paginator],
+  imports: [
+    RouterLink, 
+    DatePipe,   
+    CategoryRequestStatusPipe,
+    FormField, 
+    Paginator,
+  ],
   templateUrl: './admin-category-requests.html',
   styleUrls: [
     '../admin-management.css',

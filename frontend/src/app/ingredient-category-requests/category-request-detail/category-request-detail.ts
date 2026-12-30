@@ -1,4 +1,4 @@
-import { DatePipe, TitleCasePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
@@ -13,10 +13,11 @@ import { RouterLink } from '@angular/router';
 
 import { IngredientCategoryRequestService } from '../ingredient-category-request-service';
 import { NotificationSocketService } from '../../notifications/notification-socket.service';
+import { CategoryRequestStatusPipe } from '../category-request-status.pipe';
 
 @Component({
   selector: 'app-category-request-detail',
-  imports: [DatePipe, TitleCasePipe, RouterLink],
+  imports: [DatePipe, CategoryRequestStatusPipe, RouterLink],
   templateUrl: './category-request-detail.html',
   styleUrl: './category-request-detail.css',
 })

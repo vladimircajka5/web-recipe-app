@@ -19,9 +19,6 @@ h1 {
   font-size: clamp(1.75rem, 4vw, 2.5rem);
 }
 
-.controls,
-.search-form,
-.pagination,
 .form-actions,
 .row-actions {
   display: flex;
@@ -30,19 +27,10 @@ h1 {
   gap: 1rem;
 }
 
-.controls,
-.search-form {
-  align-items: end;
-}
-
 .control-field {
   display: grid;
   gap: 0.5rem;
   font-weight: 600;
-}
-
-.search-field {
-  flex: 1 1 15rem;
 }
 
 input,
@@ -127,46 +115,8 @@ a:focus-visible {
   border: 1px solid var(--color-accent);
 }
 
-.table-container {
-  overflow-x: auto;
-  border: 1px solid var(--color-border);
-  border-radius: 0.75rem;
-  background: var(--color-surface);
-}
-
 table {
-  width: 100%;
   min-width: 28rem;
-  border-collapse: collapse;
-  text-align: left;
-}
-
-th,
-td {
-  padding: 1rem;
-  border-bottom: 1px solid var(--color-border);
-}
-
-td {
-  overflow-wrap: anywhere;
-}
-
-th {
-  background: #f5e5e7;
-}
-
-tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.sort-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0;
-  border: none;
-  border-radius: 0;
-  background: transparent;
 }
 
 .row-actions {
@@ -176,14 +126,6 @@ tbody tr:last-child td {
 .row-actions button {
   padding: 0.4rem 0.65rem;
   font-size: 0.9rem;
-}
-
-.pagination {
-  justify-content: space-between;
-}
-
-.pagination p {
-  margin: 0;
 }
 
 .confirmation-dialog p {
@@ -196,8 +138,4 @@ tbody tr:last-child td {
   align-items: center;
   gap: 1rem;
   margin-top: 1.5rem;
-}
-
-.pagination app-paginator {
-  --paginator-margin-top: 0;
 }

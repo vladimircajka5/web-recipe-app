@@ -1,0 +1,81 @@
+/* ===== Table controls ===== */
+
+.controls,
+.search-form,
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.controls,
+.search-form {
+  align-items: end;
+}
+
+.search-field {
+  flex: 1 1 15rem;
+}
+
+
+/* ===== Table layout ===== */
+
+.table-container {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+th,
+td {
+  padding: 1rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+td {
+  overflow-wrap: anywhere;
+}
+
+th {
+  background: #f5e5e7;
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+
+/* ===== Sorting ===== */
+
+.sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+
+
+/* ===== Pagination ===== */
+
+.pagination {
+  justify-content: space-between;
+}
+
+.pagination p {
+  margin: 0;
+}
+
+.pagination app-paginator {
+  --paginator-margin-top: 0;
+}

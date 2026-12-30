@@ -44,18 +44,31 @@ type ConfirmationAction = {
 })
 export class ClassificationManagement {
 
+  // ===== Dependencies =====
+
   private readonly classificationService = inject(ClassificationService);
   private readonly destroyRef = inject(DestroyRef);
 
-  private readonly confirmationDialog =viewChild.required<ElementRef<HTMLDialogElement>>('confirmationDialog');
 
-  private readonly nameInput = viewChild.required<ElementRef<HTMLInputElement>>('nameInput');
+  // ===== View references =====
+
+  private readonly confirmationDialog =
+    viewChild.required<ElementRef<HTMLDialogElement>>('confirmationDialog');
+
+  private readonly nameInput =
+    viewChild.required<ElementRef<HTMLInputElement>>('nameInput');
+
+
+  // ===== Classification settings =====
 
   protected readonly groups = CLASSIFICATION_GROUPS;
-
   protected readonly pageSizes = [5, 10, 20, 50];
+
   protected readonly group = signal<ClassificationGroup>('meal-types');
   protected readonly searchText = signal('');
+
+
+  // ===== Component state =====
 
   protected readonly pending = signal(false);
   protected readonly saveError = signal<string | null>(null);
@@ -64,6 +77,9 @@ export class ClassificationManagement {
 
   protected readonly editingItem = signal<ClassificationData | null>(null);
   protected readonly confirmation = signal<ConfirmationAction | null>(null);
+
+
+  // ===== Editor form =====
 
   private readonly editorModel = signal<CreateClassificationData>({
     name: '',
@@ -90,6 +106,8 @@ export class ClassificationManagement {
     disabled(path.name, () => this.pending());
   });
 
+   // ===== Classification query =====
+
   protected readonly query = signal<ClassificationQuery>({
     search: '',
     page: 0,
@@ -98,11 +116,21 @@ export class ClassificationManagement {
     sortDirection: 'asc',
   });
 
-  protected readonly request = this.classificationService.loadPage(this.group,this.query);
+  protected readonly request = this.classificationService.loadPage(
+    this.group,
+    this.query,
+  );
 
-  protected readonly result = computed(() => {
-    return this.request.hasValue() ? this.request.value() : null;
-  });
+  protected readonly result = computed(() =>
+    this.request.hasValue() ? this.request.value() : null,
+  );
+
+  protected readonly busy = computed(() =>
+    this.pending() || this.request.isLoading(),
+  );
+
+
+  // ===== Group selection and search =====
 
   protected changeGroup(value: string): void {
     if (this.pending()) {
@@ -117,7 +145,8 @@ export class ClassificationManagement {
 
     this.group.set(selected.value);
     this.searchText.set('');
-    this.query.update((query) => ({ ...query, search: '', page: 0 }));
+    this.updateQuery({ search: '' });
+
     this.resetEditor();
     this.clearMessages();
   }
@@ -129,41 +158,30 @@ export class ClassificationManagement {
       return;
     }
 
-    this.query.update((query) => ({
-      ...query,
-      search: this.searchText().trim(),
-      page: 0,
-    }));
+    this.updateQuery({ search: this.searchText().trim() });
   }
 
-  protected changeSize(value: string): void {
-    const size = Number(value);
 
-    if (this.pending() || !this.pageSizes.includes(size)) {
-      return;
-    }
-
-    this.query.update((query) => ({ ...query, size, page: 0 }));
-  }
+  // ===== Sorting =====
 
   protected sortBy(column: ClassificationQuery['sortBy']): void {
     if (this.pending()) {
       return;
     }
 
-    this.query.update((query) => ({
-      ...query,
+    const query = this.query();
+
+    this.updateQuery({
       sortBy: column,
       sortDirection:
         query.sortBy === column && query.sortDirection === 'asc'
           ? 'desc'
           : 'asc',
-      page: 0,
-    }));
+    });
   }
 
   protected sortState(
-    column: ClassificationQuery['sortBy']
+    column: ClassificationQuery['sortBy'],
   ): 'none' | 'ascending' | 'descending' {
     const query = this.query();
 
@@ -174,18 +192,39 @@ export class ClassificationManagement {
     return query.sortDirection === 'asc' ? 'ascending' : 'descending';
   }
 
-  protected changePage(page: number): void {
-    const result = this.result();
 
-    if (!result || this.pending() || this.request.isLoading() || page < 0 || page >= result.totalPages) {
+  // ===== Pagination =====
+
+  protected changeSize(value: string): void {
+    const size = Number(value);
+
+    if (this.pending() || !this.pageSizes.includes(size)) {
       return;
     }
 
-    this.query.update((query) => ({ ...query, page }));
+    this.updateQuery({ size });
   }
 
+  protected changePage(page: number): void {
+    const result = this.result();
+
+    if (
+      !result ||
+      this.busy() ||
+      page < 0 ||
+      page >= result.totalPages
+    ) {
+      return;
+    }
+
+    this.updateQuery({ page });
+  }
+
+
+  // ===== Editor operations =====
+
   protected startEdit(item: ClassificationData): void {
-    if (this.pending() || this.request.isLoading()) {
+    if (this.busy()) {
       return;
     }
 
@@ -207,7 +246,7 @@ export class ClassificationManagement {
   protected submitEditor(event: Event): void {
     event.preventDefault();
 
-    if (this.pending() || this.request.isLoading()) {
+    if (this.busy()) {
       return;
     }
 
@@ -236,7 +275,7 @@ export class ClassificationManagement {
   }
 
   protected requestDelete(item: ClassificationData): void {
-    if (this.pending() || this.request.isLoading()) {
+    if (this.busy()) {
       return;
     }
 
@@ -246,6 +285,9 @@ export class ClassificationManagement {
       name: item.name,
     });
   }
+
+
+  // ===== Confirmation dialog =====
 
   protected cancelConfirmation(): void {
     this.confirmationDialog().nativeElement.close();
@@ -350,13 +392,26 @@ export class ClassificationManagement {
     }
   }
 
+   // ===== Query helpers =====
+
+  private updateQuery(changes: Partial<ClassificationQuery>): void {
+    this.query.update((query) => ({
+      ...query,
+      page: 0,
+      ...changes,
+    }));
+  }
+
   private refreshList(): void {
     if (this.query().page === 0) {
       this.request.reload();
     } else {
-      this.query.update((query) => ({ ...query, page: 0 }));
+      this.updateQuery({ page: 0 });
     }
   }
+
+  
+  // ===== Editor and message helpers =====
 
   private resetEditor(): void {
     this.editingItem.set(null);

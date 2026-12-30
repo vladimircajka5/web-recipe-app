@@ -220,8 +220,7 @@ export class AdminCategoryRequests {
 
     this.confirmation.set(null);
     this.alternativeForm().reset({ categoryId: '', comment: '' });
-    this.decisionError.set(null);
-    this.decisionMessage.set(null);
+    this.clearDecisionMessages();
     this.selectedRequestId.set(id);
 
     const dialog = this.requestDialog().nativeElement;
@@ -240,8 +239,7 @@ export class AdminCategoryRequests {
     this.selectedRequestId.set(null);
     this.confirmation.set(null);
     this.alternativeForm().reset({ categoryId: '', comment: '' });
-    this.decisionError.set(null);
-    this.decisionMessage.set(null);
+    this.clearDecisionMessages();
 
     if (this.route.snapshot.queryParamMap.has('requestId')) {
       void this.router.navigate([], {
@@ -253,21 +251,14 @@ export class AdminCategoryRequests {
     }
   }
 
+    // ===== Request decisions =====
+
   protected requestDecision(action: DecisionAction): void {
-  if (
-    this.pending() ||
-    this.detailsRequest.isLoading() ||
-    !this.detailsRequest.hasValue()
-  ) {
-    return;
-  }
+    if (this.getPendingRequestId() === null) {
+      return;
+    }
 
-  if (this.detailsRequest.value().status !== 'PENDING') {
-    return;
-  }
-
-    this.decisionError.set(null);
-    this.decisionMessage.set(null);
+    this.clearDecisionMessages();
 
     if (action === 'alternative') {
       this.alternativeForm().reset({ categoryId: '', comment: '' });
@@ -289,27 +280,82 @@ export class AdminCategoryRequests {
     event.preventDefault();
 
     const action = this.confirmation();
+    const id = this.getPendingRequestId();
+
+    if (!action || id === null) {
+      return;
+    }
+
+    const operation = this.createDecisionOperation(id, action);
+
+    if (!operation) {
+      return;
+    }
+
+    this.pending.set(true);
+    this.clearDecisionMessages();
+
+    operation
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.pending.set(false)),
+      )
+      .subscribe({
+        next: (saved) => {
+          this.confirmation.set(null);
+          this.decisionMessage.set(this.getDecisionMessage(saved));
+          this.refreshRequests();
+        },
+        error: (error: HttpErrorResponse) => {
+          this.handleDecisionError(error, action);
+        },
+      });
+  }
+
+
+  // ===== Decision validation =====
+
+  private getPendingRequestId(): number | null {
     const id = this.selectedRequestId();
 
     if (
-      !action ||
       id === null ||
       this.pending() ||
       this.detailsRequest.isLoading() ||
       !this.detailsRequest.hasValue()
     ) {
-      return;
+      return null;
     }
 
     const details = this.detailsRequest.value();
 
-    if (details.id !== id || details.status !== 'PENDING') {
-      return;
+    return details.id === id && details.status === 'PENDING'
+      ? id
+      : null;
+  }
+
+
+  // ===== Decision operations =====
+
+  private createDecisionOperation(
+    id: number,
+    action: DecisionAction,
+  ): Observable<IngredientCategoryRequestDto> | null {
+    switch (action) {
+      case 'approve':
+        return this.requestService.approveRequest(id);
+
+      case 'reject':
+        return this.requestService.rejectRequest(id);
+
+      case 'alternative':
+        return this.createAlternativeOperation(id);
     }
+  }
 
-    let operation: Observable<IngredientCategoryRequestDto>;
-
-  if (action === 'alternative') {
+  private createAlternativeOperation(
+    id: number,
+  ): Observable<IngredientCategoryRequestDto> | null {
     this.alternativeForm.categoryId().markAsTouched();
     this.alternativeForm.comment().markAsTouched();
 
@@ -318,7 +364,7 @@ export class AdminCategoryRequests {
       !this.canSuggestAlternative() ||
       !this.categoriesRequest.hasValue()
     ) {
-      return;
+      return null;
     }
 
     const values = this.alternativeModel();
@@ -331,82 +377,83 @@ export class AdminCategoryRequests {
       this.decisionError.set(
         'The selected category is no longer available. Choose another category.',
       );
+
       this.categoriesRequest.reload();
-      return;
+      return null;
     }
 
-      operation = this.requestService.suggestAlternative(id, {
-        categoryId: category.id,
-        comment: values.comment.trim() || null,
-      });
+    return this.requestService.suggestAlternative(id, {
+      categoryId: category.id,
+      comment: values.comment.trim() || null,
+    });
+  }
+
+
+  // ===== Decision feedback =====
+
+  private getDecisionMessage(
+    saved: IngredientCategoryRequestDto,
+  ): string {
+    switch (saved.status) {
+      case 'APPROVED':
+        return `Request #${saved.id} was accepted. Category "${saved.createdCategoryName}" was created.`;
+
+      case 'REJECTED':
+        return `Request #${saved.id} was rejected.`;
+
+      case 'ALTERNATIVE_SUGGESTED':
+        return `Alternative category "${saved.alternativeCategoryName}" was suggested.`;
+
+      default:
+        return 'The request was updated.';
+    }
+  }
+
+  private handleDecisionError(
+    error: HttpErrorResponse,
+    action: DecisionAction,
+  ): void {
+    if (action !== 'alternative') {
+      this.confirmation.set(null);
+    }
+
+    if (error.status === 401) {
+      this.decisionError.set(
+        'Sign in again to process this request.',
+      );
+    } else if (error.status === 403) {
+      this.decisionError.set(
+        'You do not have permission to process this request.',
+      );
+    } else if (
+      [400, 404, 409].includes(error.status) &&
+      typeof error.error?.message === 'string'
+    ) {
+      this.decisionError.set(error.error.message);
     } else {
-      operation = action === 'approve'
-        ? this.requestService.approveRequest(id)
-        : this.requestService.rejectRequest(id);
+      this.decisionError.set(
+        'Could not save the decision. Reload the request before trying again.',
+      );
     }
 
-    this.pending.set(true);
+    if (action === 'alternative' && error.status === 409) {
+      this.categoriesRequest.reload();
+    }
+
+    this.refreshRequests();
+  }
+
+
+  // ===== Decision helpers =====
+
+  private clearDecisionMessages(): void {
     this.decisionError.set(null);
     this.decisionMessage.set(null);
+  }
 
-    operation
-    .pipe(
-      takeUntilDestroyed(this.destroyRef),
-      finalize(() => this.pending.set(false)),
-    )
-    .subscribe({
-      next: (saved) => {
-        this.confirmation.set(null);
-
-        if (saved.status === 'APPROVED') {
-          this.decisionMessage.set(
-            `Request #${saved.id} was accepted. Category "${saved.createdCategoryName}" was created.`,
-          );
-        } else if (saved.status === 'REJECTED') {
-          this.decisionMessage.set(
-            `Request #${saved.id} was rejected.`,
-          );
-        } else if (saved.status === 'ALTERNATIVE_SUGGESTED') {
-          this.decisionMessage.set(
-            `Alternative category "${saved.alternativeCategoryName}" was suggested.`,
-          );
-        } else {
-          this.decisionMessage.set('The request was updated.');
-        }
-
-        this.detailsRequest.reload();
-        this.refreshList();
-      },
-      error: (error: HttpErrorResponse) => {
-        if (action !== 'alternative') {
-          this.confirmation.set(null);
-        }
-
-        if (error.status === 401) {
-          this.decisionError.set('Sign in again to process this request.');
-        } else if (error.status === 403) {
-          this.decisionError.set(
-            'You do not have permission to process this request.',
-          );
-        } else if (
-          [400, 404, 409].includes(error.status) &&
-          typeof error.error?.message === 'string'
-        ) {
-          this.decisionError.set(error.error.message);
-        } else {
-          this.decisionError.set(
-            'Could not save the decision. Reload the request before trying again.',
-          );
-        }
-
-        if (action === 'alternative' && error.status === 409) {
-          this.categoriesRequest.reload();
-        }
-
-        this.detailsRequest.reload();
-        this.refreshList();
-      },
-    });
+  private refreshRequests(): void {
+    this.detailsRequest.reload();
+    this.refreshList();
   }
 
   private refreshList(): void {

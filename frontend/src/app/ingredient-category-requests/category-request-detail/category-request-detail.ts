@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { IngredientCategoryRequestService } from '../ingredient-category-request.service';
+import { IngredientCategoryRequestService } from '../ingredient-category-request-service';
 import { NotificationSocketService } from '../../notifications/notification-socket.service';
 
 @Component({

@@ -1,80 +1,7 @@
-:host {
-  display: block;
-}
-
-.management-page {
-  display: grid;
-  gap: 1.5rem;
-}
-
-.management-header a {
-  color: var(--color-accent);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-h1 {
-  margin: 0.75rem 0 0;
-  font-size: clamp(1.75rem, 4vw, 2.5rem);
-}
+/* ===== Request table ===== */
 
 .control-field {
-  display: grid;
-  gap: 0.5rem;
   min-width: 0;
-  font-weight: 600;
-}
-
-input,
-select,
-button {
-  box-sizing: border-box;
-  padding: 0.7rem 0.9rem;
-  border: 1px solid var(--color-border);
-  border-radius: 0.5rem;
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-}
-
-input {
-  width: 100%;
-  min-width: 0;
-}
-
-button {
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.primary-button {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: white;
-}
-
-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-input:focus-visible,
-select:focus-visible,
-button:focus-visible,
-a:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 3px;
-}
-
-.notice {
-  padding: 0.9rem;
-  border-radius: 0.5rem;
-  background: #f5e5e7;
-  color: #7d3440;
-}
-
-.notice-error {
-  border: 1px solid var(--color-accent);
 }
 
 table {
@@ -85,6 +12,9 @@ table {
   padding: 0.4rem 0.65rem;
   font-size: 0.9rem;
 }
+
+
+/* ===== Request details ===== */
 
 .request-dialog {
   width: min(38rem, calc(100vw - 2rem));
@@ -110,23 +40,14 @@ table {
   white-space: pre-wrap;
 }
 
-.dialog-actions {
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1rem;
-  margin-top: 1.5rem;
-}
+
+/* ===== Request decisions ===== */
 
 .decision-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 1rem;
-}
-
-.danger-button {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
 }
 
 .decision-confirmation {
@@ -147,6 +68,9 @@ table {
   overflow-wrap: anywhere;
 }
 
+
+/* ===== Alternative category form ===== */
+
 .alternative-form {
   display: grid;
   gap: 1rem;
@@ -163,22 +87,5 @@ table {
 }
 
 .alternative-form textarea {
-  box-sizing: border-box;
-  padding: 0.7rem 0.9rem;
-  border: 1px solid var(--color-border);
-  border-radius: 0.5rem;
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
   resize: vertical;
-}
-
-.alternative-form textarea:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 3px;
-}
-
-.form-error {
-  color: var(--color-accent);
-  font-size: 0.9rem;
 }

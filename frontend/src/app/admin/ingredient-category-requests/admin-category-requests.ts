@@ -19,6 +19,7 @@ type DecisionAction = 'approve' | 'reject' | 'alternative';
   imports: [RouterLink, DatePipe, TitleCasePipe, FormField, Paginator],
   templateUrl: './admin-category-requests.html',
   styleUrls: [
+    '../admin-management.css',
     '../admin-table.css',
     './admin-category-requests.css',
   ],

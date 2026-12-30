@@ -18,7 +18,10 @@ type DecisionAction = 'approve' | 'reject' | 'alternative';
   selector: 'app-admin-category-requests',
   imports: [RouterLink, DatePipe, TitleCasePipe, FormField, Paginator],
   templateUrl: './admin-category-requests.html',
-  styleUrl: './admin-category-requests.css',
+  styleUrls: [
+    '../admin-table.css',
+    './admin-category-requests.css',
+  ],
 })
 export class AdminCategoryRequests {
 

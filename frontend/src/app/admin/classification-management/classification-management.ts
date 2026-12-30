@@ -40,7 +40,10 @@ type ConfirmationAction = {
   selector: 'app-classification-management',
   imports: [RouterLink, FormField, Paginator],
   templateUrl: './classification-management.html',
-  styleUrl: './classification-management.css',
+  styleUrls: [
+    '../admin-table.css',
+    './classification-management.css',
+  ],
 })
 export class ClassificationManagement {
 

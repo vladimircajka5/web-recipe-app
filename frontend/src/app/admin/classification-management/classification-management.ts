@@ -1,13 +1,34 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import {Component,DestroyRef,ElementRef,computed,inject,signal,viewChild,} from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import {FormField,disabled,form,maxLength,required,validate,} from '@angular/forms/signals';
+import {
+  FormField,
+  disabled,
+  form,
+  maxLength,
+  required,
+  validate,
+} from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
-import type {ClassificationData,ClassificationGroup,ClassificationQuery,CreateClassificationData,} from '../classification.model';
-import { ClassificationService } from '../classification.service';
 import { Paginator } from '../../shared/paginator/paginator';
+import {
+  CLASSIFICATION_GROUPS,
+  type ClassificationData,
+  type ClassificationGroup,
+  type ClassificationQuery,
+  type CreateClassificationData,
+} from '../classification.model';
+import { ClassificationService } from '../classification.service';
 
 type ConfirmationAction = {
   kind: 'update' | 'delete';
@@ -30,16 +51,7 @@ export class ClassificationManagement {
 
   private readonly nameInput = viewChild.required<ElementRef<HTMLInputElement>>('nameInput');
 
-  protected readonly groups: {
-    value: ClassificationGroup;
-    label: string;
-  }[] = [
-    { value: 'meal-types', label: 'Meal types' },
-    { value: 'dish-types', label: 'Dish types' },
-    { value: 'dietary-types', label: 'Dietary types' },
-    { value: 'ingredient-categories', label: 'Ingredient categories' },
-    { value: 'allergens', label: 'Allergens'},
-  ];
+  protected readonly groups = CLASSIFICATION_GROUPS;
 
   protected readonly pageSizes = [5, 10, 20, 50];
   protected readonly group = signal<ClassificationGroup>('meal-types');

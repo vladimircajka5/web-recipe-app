@@ -3,76 +3,80 @@ import { Injectable, inject, type Signal } from '@angular/core';
 import type { Observable } from 'rxjs';
 
 import { environment } from '../../../env/environment';
-import type { IngredientCategoryRequestDto, SuggestAlternativeCategoryData,
+import type {
+  IngredientCategoryRequestDto,
+  SuggestAlternativeCategoryData,
 } from '../../ingredient-category-requests/ingredient-category-request-model';
 import type { PageResponse } from '../../shared/page-response';
-import type { AdminIngredientCategoryRequestQuery, } from './admin-ingredient-category-request-model';
 import type { ClassificationData } from '../classification.model';
+import type {
+  AdminIngredientCategoryRequestQuery,
+} from './admin-ingredient-category-request-model';
 
 @Injectable({ providedIn: 'root' })
 export class AdminIngredientCategoryRequestService {
-  
-    private readonly http = inject(HttpClient);
 
-    loadPage(query: Signal<AdminIngredientCategoryRequestQuery>) {
-        return httpResource<PageResponse<IngredientCategoryRequestDto>>(() => {
-        const parameters = query();
+  private readonly http = inject(HttpClient);
 
-        return {
-            url: `${environment.apiHost}/api/admin/ingredient-category-requests`,
-            params: {
-            search: parameters.search,
-            status: parameters.status,
-            page: parameters.page,
-            size: parameters.size,
-            sortBy: parameters.sortBy,
-            sortDirection: parameters.sortDirection,
-            },
-        };
-        });
-    }
+  private readonly apiUrl =
+    `${environment.apiHost}/api/admin/ingredient-category-requests`;
 
-    loadRequest(requestId: Signal<number | null>) {
-        return httpResource<IngredientCategoryRequestDto>(() => {
-        const id = requestId();
+  private readonly categoriesUrl =
+    `${environment.apiHost}/api/ingredient-categories`;
 
-        if (id === null) {
-            return undefined;
-        }
 
-        return {
-            url: `${environment.apiHost}/api/admin/ingredient-category-requests/${id}`,
-        };
-        });
-    }
+  // ===== Request retrieval =====
 
-    approveRequest(id: number): Observable<IngredientCategoryRequestDto> {
-        return this.http.patch<IngredientCategoryRequestDto>(
-            `${environment.apiHost}/api/admin/ingredient-category-requests/${id}/approve`,
-            null,
-        );
-    }
+  loadPage(query: Signal<AdminIngredientCategoryRequestQuery>) {
+    return httpResource<PageResponse<IngredientCategoryRequestDto>>(() => ({
+      url: this.apiUrl,
+      params: { ...query() },
+    }));
+  }
 
-    rejectRequest(id: number): Observable<IngredientCategoryRequestDto> {
-        return this.http.patch<IngredientCategoryRequestDto>(
-            `${environment.apiHost}/api/admin/ingredient-category-requests/${id}/reject`,
-            null,
-        );
-    }
+  loadRequest(requestId: Signal<number | null>) {
+    return httpResource<IngredientCategoryRequestDto>(() => {
+      const id = requestId();
 
-    loadCategories() {
-        return httpResource<ClassificationData[]>(
-            () => `${environment.apiHost}/api/ingredient-categories`,
-        );
-    }
+      return id === null ? undefined : `${this.apiUrl}/${id}`;
+    });
+  }
 
-    suggestAlternative(
-        id: number,
-        data: SuggestAlternativeCategoryData,
-    ): Observable<IngredientCategoryRequestDto> {
-        return this.http.patch<IngredientCategoryRequestDto>(
-            `${environment.apiHost}/api/admin/ingredient-category-requests/${id}/alternative`,
-            data,
-        );
-    }
+  loadCategories() {
+    return httpResource<ClassificationData[]>(
+      () => this.categoriesUrl,
+    );
+  }
+
+
+  // ===== Request decisions =====
+
+  approveRequest(id: number): Observable<IngredientCategoryRequestDto> {
+    return this.submitDecision(id, 'approve');
+  }
+
+  rejectRequest(id: number): Observable<IngredientCategoryRequestDto> {
+    return this.submitDecision(id, 'reject');
+  }
+
+  suggestAlternative(
+    id: number,
+    data: SuggestAlternativeCategoryData,
+  ): Observable<IngredientCategoryRequestDto> {
+    return this.submitDecision(id, 'alternative', data);
+  }
+
+
+  // ===== Decision helpers =====
+
+  private submitDecision(
+    id: number,
+    action: 'approve' | 'reject' | 'alternative',
+    data: SuggestAlternativeCategoryData | null = null,
+  ): Observable<IngredientCategoryRequestDto> {
+    return this.http.patch<IngredientCategoryRequestDto>(
+      `${this.apiUrl}/${id}/${action}`,
+      data,
+    );
+  }
 }

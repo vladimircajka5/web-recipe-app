@@ -41,6 +41,7 @@ type ConfirmationAction = {
   imports: [RouterLink, FormField, Paginator],
   templateUrl: './classification-management.html',
   styleUrls: [
+    '../admin-management.css',
     '../admin-table.css',
     './classification-management.css',
   ],

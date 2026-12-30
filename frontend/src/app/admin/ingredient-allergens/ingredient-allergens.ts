@@ -10,7 +10,10 @@ import { IngredientService } from '../../ingredients/ingredient.service';
   selector: 'app-ingredient-allergens',
   imports: [RouterLink],
   templateUrl: './ingredient-allergens.html',
-  styleUrl: './ingredient-allergens.css',
+  styleUrls: [
+    '../admin-management.css',
+    './ingredient-allergens.css',
+  ],
 })
 export class IngredientAllergens {
   private readonly ingredientService = inject(IngredientService);

@@ -1,0 +1,133 @@
+/* ===== Page layout ===== */
+
+:host {
+  display: block;
+}
+
+.management-page {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.management-header a {
+  color: var(--color-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+h1 {
+  margin: 0.75rem 0 0;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+}
+
+
+/* ===== Form controls ===== */
+
+.control-field {
+  display: grid;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+input[type="text"],
+input[type="search"],
+select,
+button,
+.alternative-form textarea {
+  box-sizing: border-box;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+input[type="text"],
+input[type="search"] {
+  width: 100%;
+  min-width: 0;
+}
+
+input:focus-visible,
+select:focus-visible,
+button:focus-visible,
+textarea:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+
+/* ===== Buttons ===== */
+
+button {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary-button {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: white;
+}
+
+.danger-button {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+
+/* ===== Editor ===== */
+
+.editor-card {
+  padding: 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+}
+
+.editor-card h2 {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.form-error {
+  color: var(--color-accent);
+  font-size: 0.9rem;
+}
+
+
+/* ===== Notices ===== */
+
+.notice {
+  padding: 0.9rem;
+  border-radius: 0.5rem;
+  background: #f5e5e7;
+  color: #7d3440;
+}
+
+.notice-error {
+  border: 1px solid var(--color-accent);
+}
+
+
+/* ===== Dialog actions ===== */
+
+.dialog-actions {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}

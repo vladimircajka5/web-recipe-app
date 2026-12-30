@@ -7,7 +7,7 @@ import { finalize } from 'rxjs';
 
 import type { CreateIngredientCategoryRequestData, IngredientCategoryRequestDto,
 } from '../ingredient-category-request-model';
-import { IngredientCategoryRequestService } from '../ingredient-category-request.service';
+import { IngredientCategoryRequestService } from '../ingredient-category-request-service';
 
 @Component({
   selector: 'app-submit-category-request',

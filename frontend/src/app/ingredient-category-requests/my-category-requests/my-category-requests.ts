@@ -4,7 +4,7 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { Paginator } from '../../shared/paginator/paginator';
-import { IngredientCategoryRequestService } from '../ingredient-category-request.service';
+import { IngredientCategoryRequestService } from '../ingredient-category-request-service';
 import type { MyCategoryRequestsQuery } from '../ingredient-category-request-model';
 
 @Component({

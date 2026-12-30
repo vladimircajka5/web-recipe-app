@@ -6,7 +6,7 @@ import { environment } from '../../../env/environment';
 import type { IngredientCategoryRequestDto, SuggestAlternativeCategoryData,
 } from '../../ingredient-category-requests/ingredient-category-request-model';
 import type { PageResponse } from '../../shared/page-response';
-import type { AdminIngredientCategoryRequestQuery, } from './admin-ingredient-category-request.model';
+import type { AdminIngredientCategoryRequestQuery, } from './admin-ingredient-category-request-model';
 import type { ClassificationData } from '../classification.model';
 
 @Injectable({ providedIn: 'root' })

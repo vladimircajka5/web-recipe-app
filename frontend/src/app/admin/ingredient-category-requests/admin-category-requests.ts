@@ -5,11 +5,12 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, type Observable } from 'rxjs';
 import { FormField, disabled, form, maxLength, required, } from '@angular/forms/signals';
-
-import type { IngredientCategoryRequestDto, IngredientCategoryRequestStatus, 
+import {
+  CATEGORY_REQUEST_STATUSES,
+  type IngredientCategoryRequestDto,
 } from '../../ingredient-category-requests/ingredient-category-request-model';
-import type { AdminIngredientCategoryRequestQuery, } from './admin-ingredient-category-request.model';
-import { AdminIngredientCategoryRequestService } from './admin-ingredient-category-request.service';
+import type { AdminIngredientCategoryRequestQuery, } from './admin-ingredient-category-request-model';
+import { AdminIngredientCategoryRequestService } from './admin-ingredient-category-request-service';
 import { Paginator } from '../../shared/paginator/paginator';
 
 type DecisionAction = 'approve' | 'reject' | 'alternative';
@@ -66,15 +67,7 @@ export class AdminCategoryRequests {
   protected readonly pageSizes = [5, 10, 20, 50];
   protected readonly searchText = signal('');
 
-  protected readonly statuses: {
-    value: IngredientCategoryRequestStatus;
-    label: string;
-  }[] = [
-    { value: 'PENDING', label: 'Pending' },
-    { value: 'APPROVED', label: 'Approved' },
-    { value: 'REJECTED', label: 'Rejected' },
-    { value: 'ALTERNATIVE_SUGGESTED', label: 'Alternative suggested' },
-  ];
+  protected readonly statuses = CATEGORY_REQUEST_STATUSES;
 
   protected readonly columns: {
     value: AdminIngredientCategoryRequestQuery['sortBy'];

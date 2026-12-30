@@ -59,15 +59,9 @@
       <section class="editor-card">
         <h2>Allergens for {{ ingredient.name }}</h2>
 
-        @if (
-          allergensRequest.isLoading() ||
-          associationsRequest.isLoading()
-        ) {
+        @if (loading()) {
           <p role="status">Loading allergens...</p>
-        } @else if (
-          allergensRequest.error() ||
-          associationsRequest.error()
-        ) {
+        } @else if (loadError()) {
           <div role="alert">
             <p>Could not load allergen associations.</p>
             <button type="button" (click)="reloadEditor()">
@@ -106,7 +100,7 @@
               <button
                 class="primary-button"
                 type="submit"
-                [disabled]="pending() || !hasChanges()"
+                [disabled]="!canSave()"
               >
                 {{ pending() ? 'Saving...' : 'Save changes' }}
               </button>

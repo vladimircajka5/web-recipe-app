@@ -1,9 +1,17 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, computed, effect, inject, signal, } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
+import type { AllergenOption } from '../../ingredients/ingredient.model';
 import { IngredientService } from '../../ingredients/ingredient.service';
 
 @Component({
@@ -16,16 +24,27 @@ import { IngredientService } from '../../ingredients/ingredient.service';
   ],
 })
 export class IngredientAllergens {
+
+  // ===== Dependencies =====
+
   private readonly ingredientService = inject(IngredientService);
   private readonly destroyRef = inject(DestroyRef);
+
+
+  // ===== Component state =====
+
   private readonly catalogEnabled = signal(true);
   private readonly savedIds = signal<number[]>([]);
 
   protected readonly selectedIngredientId = signal<number | null>(null);
   protected readonly selectedIds = signal<number[]>([]);
+
   protected readonly pending = signal(false);
   protected readonly message = signal<string | null>(null);
   protected readonly saveError = signal<string | null>(null);
+
+
+  // ===== Data retrieval =====
 
   protected readonly ingredientsRequest =
     this.ingredientService.loadIngredients(this.catalogEnabled);
@@ -35,13 +54,16 @@ export class IngredientAllergens {
 
   protected readonly associationsRequest =
     this.ingredientService.loadIngredientAllergens(
-      this.selectedIngredientId
+      this.selectedIngredientId,
     );
+
+
+  // ===== Computed data =====
 
   protected readonly ingredients = computed(() =>
     this.ingredientsRequest.hasValue()
       ? this.ingredientsRequest.value()
-      : []
+      : [],
   );
 
   protected readonly allergens = computed(() => {
@@ -51,24 +73,37 @@ export class IngredientAllergens {
 
     return [...this.allergensRequest.value()].sort(
       (left, right) =>
-        left.name.localeCompare(right.name) || left.id - right.id
+        left.name.localeCompare(right.name) || left.id - right.id,
     );
   });
 
   protected readonly selectedIngredient = computed(() =>
     this.ingredients().find(
-      (item) => item.id === this.selectedIngredientId()
-    ) ?? null
+      (item) => item.id === this.selectedIngredientId(),
+    ) ?? null,
+  );
+
+
+  // ===== Editor state =====
+
+  protected readonly loading = computed(() =>
+    this.allergensRequest.isLoading() ||
+    this.associationsRequest.isLoading(),
+  );
+
+  protected readonly loadError = computed(() =>
+    Boolean(
+      this.allergensRequest.error() ||
+      this.associationsRequest.error(),
+    ),
   );
 
   protected readonly ready = computed(() =>
     this.selectedIngredient() !== null &&
     this.allergensRequest.hasValue() &&
-    !this.allergensRequest.isLoading() &&
-    !this.allergensRequest.error() &&
     this.associationsRequest.hasValue() &&
-    !this.associationsRequest.isLoading() &&
-    !this.associationsRequest.error()
+    !this.loading() &&
+    !this.loadError(),
   );
 
   protected readonly hasChanges = computed(() => {
@@ -79,6 +114,13 @@ export class IngredientAllergens {
       selected.some((id) => !saved.includes(id));
   });
 
+  protected readonly canSave = computed(() =>
+    this.ready() && !this.pending() && this.hasChanges(),
+  );
+
+
+  // ===== Association synchronization =====
+
   constructor() {
     effect(() => {
       if (
@@ -88,14 +130,12 @@ export class IngredientAllergens {
         return;
       }
 
-      const ids = this.associationsRequest.value().map(
-        (allergen) => allergen.id
-      );
-
-      this.selectedIds.set(ids);
-      this.savedIds.set([...ids]);
+      this.setAssociations(this.associationsRequest.value());
     });
   }
+
+
+  // ===== Ingredient selection =====
 
   protected changeIngredient(value: string): void {
     if (this.pending() || this.hasChanges()) {
@@ -104,19 +144,17 @@ export class IngredientAllergens {
 
     const id = value === '' ? null : Number(value);
 
-    if (
-      id !== null &&
-      !this.ingredients().some((item) => item.id === id)
-    ) {
+    if (id !== null && !this.ingredients().some((item) => item.id === id)) {
       return;
     }
 
-    this.selectedIds.set([]);
-    this.savedIds.set([]);
-    this.message.set(null);
-    this.saveError.set(null);
+    this.setAssociations([]);
+    this.clearMessages();
     this.selectedIngredientId.set(id);
   }
+
+
+  // ===== Allergen selection =====
 
   protected toggleAllergen(id: number, checked: boolean): void {
     if (this.pending() || !this.ready()) {
@@ -132,8 +170,7 @@ export class IngredientAllergens {
     }
 
     this.selectedIds.set([...ids]);
-    this.message.set(null);
-    this.saveError.set(null);
+    this.clearMessages();
   }
 
   protected cancelChanges(): void {
@@ -142,8 +179,7 @@ export class IngredientAllergens {
     }
 
     this.selectedIds.set([...this.savedIds()]);
-    this.message.set(null);
-    this.saveError.set(null);
+    this.clearMessages();
   }
 
   protected reloadEditor(): void {
@@ -151,51 +187,61 @@ export class IngredientAllergens {
       return;
     }
 
-    this.saveError.set(null);
+    this.clearMessages();
     this.allergensRequest.reload();
     this.associationsRequest.reload();
   }
+
+
+  // ===== Association management =====
 
   protected save(event: Event): void {
     event.preventDefault();
 
     const id = this.selectedIngredientId();
 
-    if (
-      id === null ||
-      this.pending() ||
-      !this.ready() ||
-      !this.hasChanges()
-    ) {
+    if (id === null || !this.canSave()) {
       return;
     }
 
     this.pending.set(true);
-    this.message.set(null);
-    this.saveError.set(null);
+    this.clearMessages();
 
-    this.ingredientService.updateIngredientAllergens(id, {
-      allergenIds: [...this.selectedIds()],
-    })
+    this.ingredientService
+      .updateIngredientAllergens(id, {
+        allergenIds: [...this.selectedIds()],
+      })
       .pipe(
         takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.pending.set(false))
+        finalize(() => this.pending.set(false)),
       )
       .subscribe({
         next: (allergens) => {
-          const ids = allergens.map((allergen) => allergen.id);
-
-          this.selectedIds.set(ids);
-          this.savedIds.set([...ids]);
+          this.setAssociations(allergens);
           this.message.set('Allergen associations were saved.');
         },
         error: (error: HttpErrorResponse) => {
           this.saveError.set(
             typeof error.error?.message === 'string'
               ? error.error.message
-              : 'Could not save allergen associations.'
+              : 'Could not save allergen associations.',
           );
         },
       });
+  }
+
+
+  // ===== Editor helpers =====
+
+  private setAssociations(allergens: AllergenOption[]): void {
+    const ids = allergens.map((allergen) => allergen.id);
+
+    this.selectedIds.set(ids);
+    this.savedIds.set([...ids]);
+  }
+
+  private clearMessages(): void {
+    this.message.set(null);
+    this.saveError.set(null);
   }
 }

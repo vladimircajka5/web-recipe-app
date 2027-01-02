@@ -53,7 +53,8 @@
   font-weight: 600;
 }
 
-.shopping-field input {
+.shopping-field input,
+.shopping-field select {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
@@ -67,11 +68,48 @@
 }
 
 .shopping-list-card:focus-visible,
-.shopping-field input:focus-visible {
+.shopping-field input:focus-visible,
+.shopping-field select:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 
 .shopping-dialog-actions {
   gap: 0.75rem;
+}
+
+.shopping-item-form {
+  margin-block: 1.5rem;
+  padding: clamp(1rem, 4vw, 1.5rem);
+  border: 1px solid var(--color-border);
+  border-radius: 1.25rem;
+  background: var(--color-surface);
+}
+
+.shopping-item-form h2 {
+  margin: 0 0 1rem;
+  font-size: 1.3rem;
+}
+
+.shopping-item-form app-ingredient-picker {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.shopping-item-form-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 1rem;
+  margin-block: 1rem;
+}
+
+.shopping-item-form-row .shopping-field {
+  min-width: 0;
+  margin: 0;
+}
+
+@media (max-width: 36rem) {
+  .shopping-item-form-row {
+    grid-template-columns: 1fr;
+  }
 }

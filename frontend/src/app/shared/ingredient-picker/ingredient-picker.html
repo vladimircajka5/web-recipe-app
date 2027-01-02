@@ -1,0 +1,49 @@
+<span [id]="inputId() + '-label'">Ingredient</span>
+
+<details
+  #picker
+  class="disclosure"
+  [attr.inert]="disabled() ? '' : null"
+  (toggle)="picker.open && searchField.focus()"
+  (keydown.escape)="picker.open && closePicker(picker, summary)"
+>
+  <summary
+    #summary
+    [attr.aria-labelledby]="inputId() + '-label ' + inputId() + '-selection'"
+  >
+    <span [id]="inputId() + '-selection'">{{ selectedName() ?? 'Select an ingredient' }}</span>
+  </summary>
+
+  <div class="picker-content">
+    <app-search-field
+      #searchField
+      [inputId]="inputId() + '-search'"
+      label="Search ingredients"
+      [(value)]="search"
+      [submitOnEnter]="false"
+    />
+
+    @if (ingredients.isLoading()) {
+      <p role="status">Loading ingredients…</p>
+    } @else if (ingredients.error()) {
+      <p role="alert">Could not load the ingredient catalog.</p>
+      <button class="app-button" type="button" (click)="ingredients.reload()">Try again</button>
+    } @else if (ingredients.hasValue()) {
+      <ul class="picker-options">
+        @for (ingredient of filteredIngredients(); track ingredient.id) {
+          <li>
+            <button
+              class="app-button app-button--text"
+              type="button"
+              (click)="selectIngredient(ingredient.id, picker, summary)"
+            >
+              {{ ingredient.name }}
+            </button>
+          </li>
+        } @empty {
+          <li>No matching ingredients.</li>
+        }
+      </ul>
+    }
+  </div>
+</details>

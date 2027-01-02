@@ -67,10 +67,6 @@ public class ShoppingListItem {
         this.purchased = purchased;
     }
 
-    public boolean isPurchasedByAutoArchive() {
-        return purchasedByAutoArchive;
-    }
-
     public void markPurchasedByAutoArchive() {
         this.purchasedByAutoArchive = true;
     }

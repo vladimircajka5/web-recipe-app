@@ -56,6 +56,19 @@ export const routes: Routes = [
     loadComponent: () => import('./pantry/pantry').then((module) => module.Pantry),
   },
   {
+    path: 'shopping-lists',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./shopping-lists/shopping-lists').then((module) => module.ShoppingLists),
+  },
+  {
+    path: 'shopping-lists/:id',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./shopping-lists/shopping-list-detail/shopping-list-detail')
+        .then((module) => module.ShoppingListDetail),
+  },
+  {
     path: '',
     loadChildren: () => import('./auth/auth-module').then((module) => module.AuthModule),
   },

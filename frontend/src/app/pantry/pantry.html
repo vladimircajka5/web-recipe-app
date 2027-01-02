@@ -84,7 +84,7 @@
   } @else if (inventory.hasValue()) {
     @for (item of inventory.value(); track item.id) {
       <article
-        class="pantry-item"
+        class="ingredient-item"
         [class.pantry-item--highlighted]="'' + item.id === reminderItemId()"
       >
         <h2>{{ item.ingredientName }}</h2>
@@ -101,7 +101,7 @@
           <p>Expires: {{ item.expirationDate }}</p>
         }
 
-        <div class="pantry-actions pantry-item-actions">
+        <div class="ingredient-item-actions">
           <button class="app-button" type="button" [disabled]="busy()" (click)="startEdit(item, formHeading)">
             Edit
           </button>

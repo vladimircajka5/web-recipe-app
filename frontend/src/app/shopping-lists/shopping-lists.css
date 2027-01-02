@@ -108,6 +108,11 @@
   margin: 0;
 }
 
+.shopping-items {
+  padding-inline-start: 0;
+  list-style: none;
+}
+
 @media (max-width: 36rem) {
   .shopping-item-form-row {
     grid-template-columns: 1fr;

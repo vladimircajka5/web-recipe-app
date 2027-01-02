@@ -78,6 +78,39 @@
   gap: 0.75rem;
 }
 
+.shopping-list-actions,
+.shopping-archive-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.shopping-list-preference {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block: 1rem;
+}
+
+.shopping-list-preference input {
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.shopping-archive-banner {
+  justify-content: space-between;
+  margin-block: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface));
+}
+
+.shopping-archive-banner p {
+  margin: 0;
+}
+
 .shopping-item-form {
   margin-block: 1.5rem;
   padding: clamp(1rem, 4vw, 1.5rem);

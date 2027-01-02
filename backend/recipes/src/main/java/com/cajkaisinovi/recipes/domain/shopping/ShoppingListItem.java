@@ -1,0 +1,63 @@
+package com.cajkaisinovi.recipes.domain.shopping;
+
+import com.cajkaisinovi.recipes.domain.Ingredient;
+import com.cajkaisinovi.recipes.domain.MeasurementUnit;
+import jakarta.persistence.*;
+
+@Entity
+@Table(name = "shopping_list_items")
+public class ShoppingListItem {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "shopping_list_id", nullable = false, updatable = false)
+    private ShoppingList shoppingList;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "ingredient_id", nullable = false, updatable = false)
+    private Ingredient ingredient;
+
+    private Double quantity;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "unit_id")
+    private MeasurementUnit unit;
+
+    protected ShoppingListItem() {
+    }
+
+    public ShoppingListItem(
+            ShoppingList shoppingList, Ingredient ingredient, Double quantity, MeasurementUnit unit) {
+        this.shoppingList = shoppingList;
+        this.ingredient = ingredient;
+        updateAmount(quantity, unit);
+    }
+
+    public void updateAmount(Double quantity, MeasurementUnit unit) {
+        this.quantity = quantity;
+        this.unit = unit;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public ShoppingList getShoppingList() {
+        return shoppingList;
+    }
+
+    public Ingredient getIngredient() {
+        return ingredient;
+    }
+
+    public Double getQuantity() {
+        return quantity;
+    }
+
+    public MeasurementUnit getUnit() {
+        return unit;
+    }
+}

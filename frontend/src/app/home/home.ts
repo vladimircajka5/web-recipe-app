@@ -9,10 +9,11 @@ import { RecipeCard } from '../shared/recipe-card/recipe-card';
 import { IngredientService } from '../ingredients/ingredient.service';
 import { Paginator } from '../shared/paginator/paginator';
 import { SearchField } from '../shared/search-field/search-field';
+import { SegmentedControl } from '../shared/segmented-control/segmented-control';
 
 @Component({
   selector: 'app-home',
-  imports: [DatePipe, RecipeCard, Paginator, SearchField, RouterLink],
+  imports: [DatePipe, RecipeCard, Paginator, SearchField, RouterLink, SegmentedControl],
   styleUrls: ['../shared/checkbox-options.css', './home.css'],
   templateUrl: './home.html',
 })
@@ -39,6 +40,11 @@ export class Home {
   });
 
   protected readonly pageSizes = [6, 12, 21];
+  protected readonly feedOptions = [
+    { value: 'popular', label: 'Popular' },
+    { value: 'newest', label: 'Newest' },
+    { value: 'can-prepare', label: 'I Can Prepare' },
+  ] as const;
   protected readonly feed = computed(() => this.query().feed);
   protected readonly pageSize = computed(() => this.query().size);
   protected readonly selectedIngredientIds = computed(() => this.query().ingredientIds);

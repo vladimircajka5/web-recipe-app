@@ -1,21 +1,12 @@
 <h1>Discover recipes</h1>
 
 <div class="feed-controls">
-  <div class="feed-selector" role="group" aria-label="Recipe feed" [attr.data-feed]="feed()">
-    <button type="button" [attr.aria-pressed]="feed() === 'popular'" (click)="selectFeed('popular')">
-      Popular
-    </button>
-    <button type="button" [attr.aria-pressed]="feed() === 'newest'" (click)="selectFeed('newest')">
-      Newest
-    </button>
-    <button
-      type="button"
-      [attr.aria-pressed]="feed() === 'can-prepare'"
-      (click)="selectFeed('can-prepare')"
-    >
-      I Can Prepare
-    </button>
-  </div>
+  <app-segmented-control
+    label="Recipe feed"
+    [options]="feedOptions"
+    [selected]="feed()"
+    (selectionChange)="selectFeed($event)"
+  />
 
   <label class="page-size-selector">
     Items per page

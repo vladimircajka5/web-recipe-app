@@ -1,79 +1,101 @@
 <main class="shopping-page">
   <a class="shopping-back-link" routerLink="/shopping-lists">← Shopping lists</a>
 
-  @if (list.isLoading()) {
-    <p role="status">Loading shopping list…</p>
-  } @else if (list.hasValue()) {
+  @if (list.hasValue()) {
     @let currentList = list.value();
     @let pendingAction = pendingItemAction();
 
     <header class="shopping-header">
       <h1>{{ currentList.name }}</h1>
-      <button class="app-button" type="button" (click)="openEditList(editListDialog, currentList)">
-        Edit list
-      </button>
+      @if (!archived()) {
+        <div class="shopping-list-actions">
+          <button class="app-button" type="button" [disabled]="itemActionsDisabled()" (click)="openEditList(editListDialog, currentList)">
+            Edit list
+          </button>
+          <button class="app-button" type="button" [disabled]="itemActionsDisabled()" (click)="archiveError.set(''); archiveDialog.showModal()">
+            Archive list
+          </button>
+        </div>
+      }
     </header>
 
     <p>Created {{ currentList.createdAt | date: 'mediumDate' }}</p>
     @if (currentList.plannedShoppingAt) {
       <p>Planned for {{ currentList.plannedShoppingAt | date: 'medium' }}</p>
     }
+    @if (currentList.permanentlyActive && !archived()) {
+      <p>Permanently active</p>
+    }
 
-    <form class="shopping-item-form" ngNativeValidate (ngSubmit)="addItem(currentList.id)">
-      <h2>Add ingredient</h2>
-
-      <app-ingredient-picker
-        inputId="shopping-list-ingredient"
-        [(ingredientId)]="ingredientId"
-        [disabled]="pendingAction === 'add'"
-      />
-
-      <div class="shopping-item-form-row">
-        <label class="shopping-field">
-          Quantity
-          <input
-            type="number"
-            name="quantity"
-            step="any"
-            required
-            [(ngModel)]="quantity"
-            [disabled]="pendingAction === 'add'"
-          >
-        </label>
-
-        <label class="shopping-field">
-          Measurement unit
-          <select
-            name="unitId"
-            required
-            [(ngModel)]="unitId"
-            [disabled]="pendingAction === 'add' || !units.hasValue()"
-          >
-            <option value="">Select a unit</option>
-            @if (units.hasValue()) {
-              @for (unit of units.value(); track unit.id) {
-                <option [value]="unit.id">{{ unit.name }} ({{ unit.abbreviation }})</option>
-              }
-            }
-          </select>
-        </label>
+    @if (archived()) {
+      <div class="shopping-archive-banner">
+        <p role="status"><strong>List archived</strong></p>
+        @if (canUndoArchive()) {
+          <button class="app-button" type="button" [disabled]="pendingAction !== null || list.isLoading()" (click)="undoArchive(currentList)">
+            {{ pendingAction === 'undo' ? 'Undoing…' : 'Undo' }}
+          </button>
+        }
       </div>
-
-      @if (units.isLoading()) {
-        <p role="status">Loading measurement units…</p>
-      } @else if (units.error()) {
-        <p role="alert">Could not load measurement units.</p>
-        <button class="app-button" type="button" (click)="units.reload()">Try again</button>
+      @if (archiveError(); as message) {
+        <p role="alert">{{ message }}</p>
       }
+    } @else {
+      <form class="shopping-item-form" ngNativeValidate (ngSubmit)="addItem(currentList.id)">
+        <h2>Add ingredient</h2>
 
-      @if (addItemError()) {
-        <p role="alert">{{ addItemError() }}</p>
-      }
+        <app-ingredient-picker
+          inputId="shopping-list-ingredient"
+          [(ingredientId)]="ingredientId"
+          [disabled]="pendingAction === 'add'"
+        />
 
-      <button class="app-button app-button--primary" type="submit" [disabled]="!canAddItem()">
-        {{ pendingAction === 'add' ? 'Adding…' : 'Add ingredient' }}
-      </button>
-    </form>
+        <div class="shopping-item-form-row">
+          <label class="shopping-field">
+            Quantity
+            <input
+              type="number"
+              name="quantity"
+              step="any"
+              required
+              [(ngModel)]="quantity"
+              [disabled]="pendingAction === 'add'"
+            >
+          </label>
+
+          <label class="shopping-field">
+            Measurement unit
+            <select
+              name="unitId"
+              required
+              [(ngModel)]="unitId"
+              [disabled]="pendingAction === 'add' || !units.hasValue()"
+            >
+              <option value="">Select a unit</option>
+              @if (units.hasValue()) {
+                @for (unit of units.value(); track unit.id) {
+                  <option [value]="unit.id">{{ unit.name }} ({{ unit.abbreviation }})</option>
+                }
+              }
+            </select>
+          </label>
+        </div>
+
+        @if (units.isLoading()) {
+          <p role="status">Loading measurement units…</p>
+        } @else if (units.error()) {
+          <p role="alert">Could not load measurement units.</p>
+          <button class="app-button" type="button" (click)="units.reload()">Try again</button>
+        }
+
+        @if (addItemError()) {
+          <p role="alert">{{ addItemError() }}</p>
+        }
+
+        <button class="app-button app-button--primary" type="submit" [disabled]="!canAddItem()">
+          {{ pendingAction === 'add' ? 'Adding…' : 'Add ingredient' }}
+        </button>
+      </form>
+    }
 
     <h2>Items</h2>
 
@@ -95,16 +117,21 @@
 
         <div class="shopping-header shopping-purchase-progress">
           <p role="status">
-            {{ purchasedCount() }} of {{ total }} purchased · {{ completed ? 'Completed' : 'In progress' }}
+            {{ purchasedCount() }} of {{ total }} purchased
+            @if (!archived()) {
+              · {{ completed ? 'Completed' : 'In progress' }}
+            }
           </p>
-          <button
-            class="app-button"
-            type="button"
-            [disabled]="itemActionsDisabled() || completed"
-            (click)="markAllPurchased(currentList.id)"
-          >
-            Mark all as purchased
-          </button>
+          @if (!archived()) {
+            <button
+              class="app-button"
+              type="button"
+              [disabled]="itemActionsDisabled() || completed"
+              (click)="markAllPurchased(currentList.id)"
+            >
+              Mark all as purchased
+            </button>
+          }
         </div>
 
         <ul class="shopping-items" role="list">
@@ -130,7 +157,7 @@
                   }
                 </div>
 
-                @if (editingItemId() !== item.id) {
+                @if (!archived() && editingItemId() !== item.id) {
                   <div class="ingredient-item-actions">
                     <button
                       class="app-button"
@@ -152,7 +179,7 @@
                 }
               </div>
 
-              @if (editingItemId() === item.id) {
+              @if (!archived() && editingItemId() === item.id) {
                 <form
                   #itemEditor
                   (ngSubmit)="saveItemAmount(currentList.id, item)"
@@ -215,6 +242,30 @@
     }
 
     <dialog
+      #archiveDialog
+      class="app-dialog app-dialog--recipe-confirmation"
+      aria-labelledby="shopping-archive-title"
+      aria-describedby="shopping-archive-description"
+      (cancel)="pendingAction === 'archive' && $event.preventDefault()"
+    >
+      <h2 id="shopping-archive-title">Archive shopping list?</h2>
+      <p id="shopping-archive-description">{{ currentList.name }} will move to Archived.</p>
+
+      @if (archiveError(); as message) {
+        <p role="alert">{{ message }}</p>
+      }
+
+      <div class="app-dialog-actions shopping-dialog-actions">
+        <button class="app-button" type="button" autofocus [disabled]="pendingAction === 'archive'" (click)="archiveDialog.close()">
+          Cancel
+        </button>
+        <button class="app-button app-button--primary" type="button" [disabled]="pendingAction === 'archive'" (click)="archiveList(currentList.id, archiveDialog)">
+          {{ pendingAction === 'archive' ? 'Archiving…' : 'Archive list' }}
+        </button>
+      </div>
+    </dialog>
+
+    <dialog
       #removeItemDialog
       class="app-dialog app-dialog--recipe-confirmation"
       aria-labelledby="shopping-remove-item-title"
@@ -272,6 +323,11 @@
           >
         </label>
 
+        <label class="shopping-list-preference">
+          <input type="checkbox" name="permanentlyActive" [(ngModel)]="permanentlyActive" [disabled]="saving()">
+          Keep permanently active
+        </label>
+
         @if (saveError()) {
           <p role="alert">{{ saveError() }}</p>
         }
@@ -286,7 +342,10 @@
         </div>
       </form>
     </dialog>
+  } @else if (list.isLoading()) {
+    <p role="status">Loading shopping list…</p>
   } @else {
     <p role="alert">Could not open this shopping list.</p>
+    <button class="app-button" type="button" (click)="list.reload()">Try again</button>
   }
 </main>

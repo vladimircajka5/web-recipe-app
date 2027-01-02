@@ -6,6 +6,13 @@
     </button>
   </header>
 
+  <app-segmented-control
+    label="List status"
+    [options]="listStatusOptions"
+    [selected]="listStatus()"
+    (selectionChange)="listStatus.set($event)"
+  />
+
   @if (lists.isLoading()) {
     <p role="status">Loading shopping lists…</p>
   } @else if (lists.error()) {
@@ -13,18 +20,20 @@
     <button class="app-button" type="button" (click)="lists.reload()">Try again</button>
   } @else if (lists.hasValue()) {
     <ul class="shopping-list-cards">
-      @for (list of lists.value(); track list.id) {
+      @for (list of visibleLists(); track list.id) {
         <li>
           <a class="shopping-list-card" [routerLink]="['/shopping-lists', list.id]">
             <strong>{{ list.name }}</strong>
             <span>Created {{ list.createdAt | date: 'mediumDate' }}</span>
-            @if (list.plannedShoppingAt) {
+            @if (list.archivedAt) {
+              <span>Archived {{ list.archivedAt | date: 'mediumDate' }}</span>
+            } @else if (list.plannedShoppingAt) {
               <span>Planned for {{ list.plannedShoppingAt | date: 'medium' }}</span>
             }
           </a>
         </li>
       } @empty {
-        <li>You don’t have any shopping lists yet.</li>
+        <li>{{ listStatus() === 'archived' ? 'No archived shopping lists.' : 'No active shopping lists.' }}</li>
       }
     </ul>
   }
@@ -51,6 +60,11 @@
           [(ngModel)]="plannedShoppingTime"
           [disabled]="saving()"
         >
+      </label>
+
+      <label class="shopping-list-preference">
+        <input type="checkbox" name="permanentlyActive" [(ngModel)]="permanentlyActive" [disabled]="saving()">
+        Keep permanently active
       </label>
 
       @if (saveError()) {

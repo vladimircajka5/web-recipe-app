@@ -4,12 +4,15 @@ export interface ShoppingListDto {
   createdAt: string;
   plannedShoppingAt: string | null;
   plannedShoppingZone: string | null;
+  permanentlyActive: boolean;
+  archivedAt: string | null;
 }
 
 export interface SaveShoppingListData {
   name: string;
   plannedShoppingAt: string | null;
   plannedShoppingZone: string | null;
+  permanentlyActive: boolean;
 }
 
 export interface ShoppingListItemDto {
@@ -20,6 +23,7 @@ export interface ShoppingListItemDto {
   unitId: number | null;
   unitAbbreviation: string | null;
   purchased: boolean;
+  purchasedByAutoArchive: boolean;
 }
 
 export interface UpdateShoppingListItemData {

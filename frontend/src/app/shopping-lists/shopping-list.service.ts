@@ -35,6 +35,14 @@ export class ShoppingListService {
     return this.http.put<ShoppingListDto>(`${this.apiUrl}/${id}`, data);
   }
 
+  archiveList(id: number): Observable<ShoppingListDto> {
+    return this.http.put<ShoppingListDto>(`${this.apiUrl}/${id}/archive`, null);
+  }
+
+  undoArchive(id: number, archivedAt: string): Observable<ShoppingListDto> {
+    return this.http.put<ShoppingListDto>(`${this.apiUrl}/${id}/archive/undo`, { archivedAt });
+  }
+
   loadItems(id: Signal<number | undefined>) {
     return httpResource<ShoppingListItemDto[]>(() => {
       const listId = id();

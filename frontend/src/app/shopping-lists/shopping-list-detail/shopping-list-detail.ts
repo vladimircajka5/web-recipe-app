@@ -37,6 +37,7 @@ export class ShoppingListDetail {
   private readonly injector = inject(Injector);
   private readonly itemQuantityInput = viewChild<ElementRef<HTMLInputElement>>('itemQuantity');
   private readonly editedItem = signal<{ listId: number; itemId: number } | null>(null);
+  private readonly manualArchive = signal<{ listId: number; archivedAt: string } | null>(null);
 
   protected readonly list = this.shoppingListService.loadList(this.listId);
   protected readonly items = this.shoppingListService.loadItems(this.listId);
@@ -45,9 +46,10 @@ export class ShoppingListDetail {
 
   protected name = '';
   protected plannedShoppingTime = '';
+  protected permanentlyActive = false;
 
   protected readonly units = inject(IngredientService).loadMeasurementUnits();
-  protected readonly pendingItemAction = signal<'add' | 'edit' | 'remove' | 'purchase' | null>(null);
+  protected readonly pendingItemAction = signal<'add' | 'edit' | 'remove' | 'purchase' | 'archive' | 'undo' | null>(null);
   protected readonly addItemError = signal('');
 
   protected ingredientId = '';
@@ -62,11 +64,28 @@ export class ShoppingListDetail {
   protected readonly itemToRemove = signal<{ listId: number; item: ShoppingListItemDto } | null>(null);
   protected readonly removeItemError = signal('');
   protected readonly purchaseError = signal('');
+  protected readonly archiveError = signal('');
+  protected readonly archived = computed(() => this.list.hasValue() && this.list.value().archivedAt !== null);
+  protected readonly canUndoArchive = computed(() => {
+    if (!this.list.hasValue()) {
+      return false;
+    }
+
+    const list = this.list.value();
+    if (!list.archivedAt) {
+      return false;
+    }
+
+    const manualArchive = this.manualArchive();
+    return (manualArchive?.listId === list.id && manualArchive.archivedAt === list.archivedAt)
+      || (this.items.hasValue() && this.items.value().some((item) => item.purchasedByAutoArchive));
+  });
   protected readonly purchasedCount = computed(() =>
     this.items.hasValue() ? this.items.value().filter((item) => item.purchased).length : 0,
   );
   protected readonly itemActionsDisabled = computed(() =>
-    this.editingItemId() !== null || this.pendingItemAction() !== null,
+    this.archived() || this.list.isLoading() || this.saving()
+    || this.editingItemId() !== null || this.pendingItemAction() !== null,
   );
 
   protected editQuantity: number | null = null;
@@ -192,6 +211,24 @@ export class ShoppingListDetail {
     );
   }
 
+  protected archiveList(listId: number, dialog: HTMLDialogElement): void {
+    if (this.itemActionsDisabled()) {
+      return;
+    }
+
+    this.saveArchiveChange(listId, 'archive', this.shoppingListService.archiveList(listId), dialog);
+  }
+
+  protected undoArchive(list: ShoppingListDto): void {
+    if (list.archivedAt && this.canUndoArchive()) {
+      this.saveArchiveChange(
+        list.id,
+        'undo',
+        this.shoppingListService.undoArchive(list.id, list.archivedAt),
+      );
+    }
+  }
+
   protected removeItem(dialog: HTMLDialogElement): void {
     const selection = this.itemToRemove();
     if (!selection || selection.listId !== this.listId() || this.itemActionsDisabled()) {
@@ -222,6 +259,7 @@ export class ShoppingListDetail {
   protected openEditList(dialog: HTMLDialogElement, list: ShoppingListDto): void {
     this.name = list.name;
     this.plannedShoppingTime = this.toLocalInputValue(list.plannedShoppingAt);
+    this.permanentlyActive = list.permanentlyActive;
     this.saveError.set('');
     dialog.showModal();
   }
@@ -255,11 +293,14 @@ export class ShoppingListDetail {
       name,
       plannedShoppingAt,
       plannedShoppingZone,
+      permanentlyActive: this.permanentlyActive,
     }).subscribe({
-      next: () => {
+      next: (updated) => {
         this.saving.set(false);
         dialog.close();
-        this.list.reload();
+        if (list.id === this.listId()) {
+          this.list.set(updated);
+        }
       },
       error: (error: HttpErrorResponse) => {
         this.saving.set(false);
@@ -290,11 +331,55 @@ export class ShoppingListDetail {
       next: (result) => {
         if (listId === this.listId()) {
           apply(result);
+          this.list.reload();
         }
       },
       error: (error) => {
         if (listId === this.listId()) {
           this.purchaseError.set(getHttpErrorMessage(error, 'Could not update purchase status.'));
+          if (error.status === 409) {
+            this.list.reload();
+            this.items.reload();
+          }
+        }
+      },
+    });
+  }
+
+  private saveArchiveChange(
+    listId: number,
+    action: 'archive' | 'undo',
+    request: Observable<ShoppingListDto>,
+    dialog?: HTMLDialogElement,
+  ): void {
+    if (listId !== this.listId() || this.pendingItemAction() !== null) {
+      return;
+    }
+
+    this.pendingItemAction.set(action);
+    this.archiveError.set('');
+    request.pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.pendingItemAction.set(null)),
+    ).subscribe({
+      next: (updated) => {
+        dialog?.close();
+        if (listId === this.listId()) {
+          this.manualArchive.set(action === 'archive' && updated.archivedAt
+            ? { listId, archivedAt: updated.archivedAt }
+            : null);
+          this.list.set(updated);
+          this.items.reload();
+        }
+      },
+      error: (error) => {
+        if (listId === this.listId()) {
+          const fallback = action === 'archive' ? 'Could not archive the list.' : 'Could not undo archiving.';
+          this.archiveError.set(getHttpErrorMessage(error, fallback));
+          if (error.status === 409) {
+            this.list.reload();
+            this.items.reload();
+          }
         }
       },
     });

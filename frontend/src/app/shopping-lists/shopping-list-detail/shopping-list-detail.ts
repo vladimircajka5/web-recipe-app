@@ -4,7 +4,7 @@ import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed,
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { finalize, type Observable } from 'rxjs';
 
 import { IngredientService } from '../../ingredients/ingredient.service';
 import { getHttpErrorMessage } from '../../shared/http-error-message';
@@ -16,7 +16,11 @@ import { ShoppingListService } from '../shopping-list.service';
 @Component({
   imports: [DatePipe, FormsModule, RouterLink, IngredientPicker],
   templateUrl: './shopping-list-detail.html',
-  styleUrls: ['../../shared/ingredient-item.css', '../shopping-lists.css'],
+  styleUrls: [
+    '../../shared/ingredient-item.css',
+    '../../shared/checkbox-options.css',
+    '../shopping-lists.css',
+  ],
 })
 export class ShoppingListDetail {
   private readonly shoppingListService = inject(ShoppingListService);
@@ -59,8 +63,17 @@ export class ShoppingListDetail {
   protected readonly itemToRemove = signal<{ listId: number; item: ShoppingListItemDto } | null>(null);
   protected readonly removingItem = signal(false);
   protected readonly removeItemError = signal('');
+  protected readonly savingPurchase = signal(false);
+  protected readonly purchaseError = signal('');
+  protected readonly purchasedCount = computed(() =>
+    this.items.hasValue() ? this.items.value().filter((item) => item.purchased).length : 0,
+  );
   protected readonly itemActionsDisabled = computed(() =>
-    this.editingItemId() !== null || this.updatingItem() || this.addingItem() || this.removingItem(),
+    this.editingItemId() !== null
+    || this.updatingItem()
+    || this.addingItem()
+    || this.removingItem()
+    || this.savingPurchase(),
   );
 
   protected editQuantity: number | null = null;
@@ -172,6 +185,26 @@ export class ShoppingListDetail {
     dialog.showModal();
   }
 
+  protected togglePurchased(listId: number, item: ShoppingListItemDto): void {
+    this.savePurchaseChange(
+      listId,
+      this.shoppingListService.updatePurchased(listId, item.id, !item.purchased),
+      (updated) => {
+        if (this.items.hasValue()) {
+          this.items.set(this.items.value().map((entry) => entry.id === updated.id ? updated : entry));
+        }
+      },
+    );
+  }
+
+  protected markAllPurchased(listId: number): void {
+    this.savePurchaseChange(
+      listId,
+      this.shoppingListService.markAllPurchased(listId),
+      (items) => this.items.set(items),
+    );
+  }
+
   protected removeItem(dialog: HTMLDialogElement): void {
     const selection = this.itemToRemove();
     if (!selection || selection.listId !== this.listId() || this.itemActionsDisabled()) {
@@ -247,6 +280,35 @@ export class ShoppingListDetail {
         this.saveError.set(
           typeof message === 'string' ? message : 'Could not save the list. Try again.',
         );
+      },
+    });
+  }
+
+  private savePurchaseChange<T>(
+    listId: number,
+    request: Observable<T>,
+    apply: (result: T) => void,
+  ): void {
+    if (listId !== this.listId() || this.itemActionsDisabled()) {
+      return;
+    }
+
+    this.savingPurchase.set(true);
+    this.purchaseError.set('');
+
+    request.pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.savingPurchase.set(false)),
+    ).subscribe({
+      next: (result) => {
+        if (listId === this.listId()) {
+          apply(result);
+        }
+      },
+      error: (error) => {
+        if (listId === this.listId()) {
+          this.purchaseError.set(getHttpErrorMessage(error, 'Could not update purchase status.'));
+        }
       },
     });
   }

@@ -19,6 +19,7 @@ export interface ShoppingListItemDto {
   quantity: number | null;
   unitId: number | null;
   unitAbbreviation: string | null;
+  purchased: boolean;
 }
 
 export interface UpdateShoppingListItemData {

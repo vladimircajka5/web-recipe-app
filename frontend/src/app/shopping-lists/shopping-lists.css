@@ -113,6 +113,10 @@
   list-style: none;
 }
 
+.shopping-purchase-progress p {
+  margin: 0;
+}
+
 @media (max-width: 36rem) {
   .shopping-item-form-row {
     grid-template-columns: 1fr;

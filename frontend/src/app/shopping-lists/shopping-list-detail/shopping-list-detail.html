@@ -76,6 +76,10 @@
 
     <h2>Items</h2>
 
+    @if (purchaseError(); as message) {
+      <p role="alert">{{ message }}</p>
+    }
+
     @if (items.isLoading()) {
       <p role="status">Loading items…</p>
     } @else if (items.error()) {
@@ -85,10 +89,37 @@
       @if (items.value().length === 0) {
         <p>This list has no items yet.</p>
       } @else {
+        @let total = items.value().length;
+        @let completed = purchasedCount() === total;
+
+        <div class="shopping-header shopping-purchase-progress">
+          <p role="status">
+            {{ purchasedCount() }} of {{ total }} purchased · {{ completed ? 'Completed' : 'In progress' }}
+          </p>
+          <button
+            class="app-button"
+            type="button"
+            [disabled]="itemActionsDisabled() || completed"
+            (click)="markAllPurchased(currentList.id)"
+          >
+            Mark all as purchased
+          </button>
+        </div>
+
         <ul class="shopping-items" role="list">
           @for (item of items.value(); track item.id) {
             <li class="ingredient-item">
-              <h3>{{ item.ingredientName }}</h3>
+              <h3>
+                <label class="checkbox-option">
+                  <input
+                    type="checkbox"
+                    [checked]="item.purchased"
+                    [disabled]="itemActionsDisabled()"
+                    (click)="$event.preventDefault(); togglePurchased(currentList.id, item)"
+                  >
+                  {{ item.ingredientName }}
+                </label>
+              </h3>
               @if (item.quantity !== null) {
                 <p>{{ item.quantity }} {{ item.unitAbbreviation }}</p>
               } @else {

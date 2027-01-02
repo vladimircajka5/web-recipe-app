@@ -58,6 +58,21 @@ export class ShoppingListService {
     return this.http.delete<void>(`${this.itemsUrl(listId)}/${itemId}`);
   }
 
+  updatePurchased(
+    listId: number,
+    itemId: number,
+    purchased: boolean,
+  ): Observable<ShoppingListItemDto> {
+    return this.http.put<ShoppingListItemDto>(
+      `${this.itemsUrl(listId)}/${itemId}/purchased`,
+      { purchased },
+    );
+  }
+
+  markAllPurchased(listId: number): Observable<ShoppingListItemDto[]> {
+    return this.http.put<ShoppingListItemDto[]>(`${this.itemsUrl(listId)}/purchased`, null);
+  }
+
   private itemsUrl(listId: number): string {
     return `${this.apiUrl}/${listId}/items`;
   }

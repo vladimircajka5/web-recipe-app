@@ -20,6 +20,9 @@ public class ShoppingListItem {
     @JoinColumn(name = "ingredient_id", nullable = false, updatable = false)
     private Ingredient ingredient;
 
+    @Column(nullable = false)
+    private boolean purchased;
+
     private Double quantity;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -51,6 +54,14 @@ public class ShoppingListItem {
 
     public Ingredient getIngredient() {
         return ingredient;
+    }
+
+    public boolean isPurchased() {
+        return purchased;
+    }
+
+    public void setPurchased(boolean purchased) {
+        this.purchased = purchased;
     }
 
     public Double getQuantity() {

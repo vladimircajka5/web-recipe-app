@@ -2,6 +2,7 @@ package com.cajkaisinovi.recipes.controller.shopping;
 
 import com.cajkaisinovi.recipes.domain.user.User;
 import com.cajkaisinovi.recipes.dto.shopping.CreateShoppingListItemDto;
+import com.cajkaisinovi.recipes.dto.shopping.PurchasedShoppingListItemDto;
 import com.cajkaisinovi.recipes.dto.shopping.ShoppingListItemDto;
 import com.cajkaisinovi.recipes.dto.shopping.UpdateShoppingListItemDto;
 import com.cajkaisinovi.recipes.service.shopping.IShoppingListItemService;
@@ -73,6 +74,34 @@ public class ShoppingListItemController {
         try {
             shoppingListItemService.deleteItem(listId, itemId, user);
             return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+        } catch (NoSuchElementException exception) {
+            return new ResponseEntity<>(Map.of("message", exception.getMessage()), HttpStatus.NOT_FOUND);
+        }
+    }
+
+    @PutMapping(
+            value = "/{itemId}/purchased",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    public ResponseEntity<?> updatePurchased(
+            @PathVariable("listId") Long listId,
+            @PathVariable("itemId") Long itemId,
+            @Valid @RequestBody PurchasedShoppingListItemDto dto,
+            @AuthenticationPrincipal User user) {
+        try {
+            ShoppingListItemDto updated = shoppingListItemService.updatePurchased(listId, itemId, user, dto.purchased());
+            return new ResponseEntity<>(updated, HttpStatus.OK);
+        } catch (NoSuchElementException exception) {
+            return new ResponseEntity<>(Map.of("message", exception.getMessage()), HttpStatus.NOT_FOUND);
+        }
+    }
+
+    @PutMapping(value = "/purchased", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> markAllPurchased(@PathVariable("listId") Long listId, @AuthenticationPrincipal User user) {
+        try {
+            List<ShoppingListItemDto> items = shoppingListItemService.markAllPurchased(listId, user);
+            return new ResponseEntity<>(items, HttpStatus.OK);
         } catch (NoSuchElementException exception) {
             return new ResponseEntity<>(Map.of("message", exception.getMessage()), HttpStatus.NOT_FOUND);
         }

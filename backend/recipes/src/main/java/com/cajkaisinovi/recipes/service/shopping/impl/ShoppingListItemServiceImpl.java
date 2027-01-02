@@ -77,6 +77,30 @@ public class ShoppingListItemServiceImpl implements IShoppingListItemService {
         shoppingListItemRepository.delete(item);
     }
 
+    @Override
+    @Transactional
+    public ShoppingListItemDto updatePurchased(Long listId, Long itemId, User owner, boolean purchased) {
+        ShoppingListItem item = findOwnedItem(listId, itemId, owner.getId());
+        item.setPurchased(purchased);
+        return new ShoppingListItemDto(item);
+    }
+
+    @Override
+    @Transactional
+    public List<ShoppingListItemDto> markAllPurchased(Long listId, User owner) {
+        Long ownerId = owner.getId();
+        findOwnedList(listId, ownerId);
+
+        List<ShoppingListItem> items = shoppingListItemRepository.findItems(listId, ownerId);
+        for (ShoppingListItem item : items) {
+            item.setPurchased(true);
+        }
+
+        return items.stream()
+                .map(ShoppingListItemDto::new)
+                .toList();
+    }
+
     private ShoppingList findOwnedList(Long listId, Long ownerId) {
         return shoppingListRepository.findByIdAndOwner_Id(listId, ownerId)
                 .orElseThrow(() -> new NoSuchElementException("Shopping list not found."));

@@ -37,7 +37,6 @@ export class ShoppingListDetail {
   private readonly injector = inject(Injector);
   private readonly itemQuantityInput = viewChild<ElementRef<HTMLInputElement>>('itemQuantity');
   private readonly editedItem = signal<{ listId: number; itemId: number } | null>(null);
-  private readonly manualArchive = signal<{ listId: number; archivedAt: string } | null>(null);
 
   protected readonly list = this.shoppingListService.loadList(this.listId);
   protected readonly items = this.shoppingListService.loadItems(this.listId);
@@ -66,20 +65,6 @@ export class ShoppingListDetail {
   protected readonly purchaseError = signal('');
   protected readonly archiveError = signal('');
   protected readonly archived = computed(() => this.list.hasValue() && this.list.value().archivedAt !== null);
-  protected readonly canUndoArchive = computed(() => {
-    if (!this.list.hasValue()) {
-      return false;
-    }
-
-    const list = this.list.value();
-    if (!list.archivedAt) {
-      return false;
-    }
-
-    const manualArchive = this.manualArchive();
-    return (manualArchive?.listId === list.id && manualArchive.archivedAt === list.archivedAt)
-      || (this.items.hasValue() && this.items.value().some((item) => item.purchasedByAutoArchive));
-  });
   protected readonly purchasedCount = computed(() =>
     this.items.hasValue() ? this.items.value().filter((item) => item.purchased).length : 0,
   );
@@ -220,7 +205,7 @@ export class ShoppingListDetail {
   }
 
   protected undoArchive(list: ShoppingListDto): void {
-    if (list.archivedAt && this.canUndoArchive()) {
+    if (list.archivedAt) {
       this.saveArchiveChange(
         list.id,
         'undo',
@@ -365,9 +350,6 @@ export class ShoppingListDetail {
       next: (updated) => {
         dialog?.close();
         if (listId === this.listId()) {
-          this.manualArchive.set(action === 'archive' && updated.archivedAt
-            ? { listId, archivedAt: updated.archivedAt }
-            : null);
           this.list.set(updated);
           this.items.reload();
         }

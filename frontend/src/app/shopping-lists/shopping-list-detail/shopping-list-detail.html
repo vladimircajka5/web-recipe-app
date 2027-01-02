@@ -30,11 +30,9 @@
     @if (archived()) {
       <div class="shopping-archive-banner">
         <p role="status"><strong>List archived</strong></p>
-        @if (canUndoArchive()) {
-          <button class="app-button" type="button" [disabled]="pendingAction !== null || list.isLoading()" (click)="undoArchive(currentList)">
-            {{ pendingAction === 'undo' ? 'Undoing…' : 'Undo' }}
-          </button>
-        }
+        <button class="app-button" type="button" [disabled]="pendingAction !== null || list.isLoading()" (click)="undoArchive(currentList)">
+          {{ pendingAction === 'undo' ? 'Undoing…' : 'Undo' }}
+        </button>
       </div>
       @if (archiveError(); as message) {
         <p role="alert">{{ message }}</p>

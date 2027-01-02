@@ -23,7 +23,6 @@ export interface ShoppingListItemDto {
   unitId: number | null;
   unitAbbreviation: string | null;
   purchased: boolean;
-  purchasedByAutoArchive: boolean;
 }
 
 export interface UpdateShoppingListItemData {

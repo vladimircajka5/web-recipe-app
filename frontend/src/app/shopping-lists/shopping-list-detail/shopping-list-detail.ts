@@ -47,7 +47,7 @@ export class ShoppingListDetail {
   protected plannedShoppingTime = '';
 
   protected readonly units = inject(IngredientService).loadMeasurementUnits();
-  protected readonly addingItem = signal(false);
+  protected readonly pendingItemAction = signal<'add' | 'edit' | 'remove' | 'purchase' | null>(null);
   protected readonly addItemError = signal('');
 
   protected ingredientId = '';
@@ -58,22 +58,15 @@ export class ShoppingListDetail {
     const item = this.editedItem();
     return item && item.listId === this.listId() ? item.itemId : null;
   });
-  protected readonly updatingItem = signal(false);
   protected readonly updateItemError = signal('');
   protected readonly itemToRemove = signal<{ listId: number; item: ShoppingListItemDto } | null>(null);
-  protected readonly removingItem = signal(false);
   protected readonly removeItemError = signal('');
-  protected readonly savingPurchase = signal(false);
   protected readonly purchaseError = signal('');
   protected readonly purchasedCount = computed(() =>
     this.items.hasValue() ? this.items.value().filter((item) => item.purchased).length : 0,
   );
   protected readonly itemActionsDisabled = computed(() =>
-    this.editingItemId() !== null
-    || this.updatingItem()
-    || this.addingItem()
-    || this.removingItem()
-    || this.savingPurchase(),
+    this.editingItemId() !== null || this.pendingItemAction() !== null,
   );
 
   protected editQuantity: number | null = null;
@@ -94,7 +87,7 @@ export class ShoppingListDetail {
       return;
     }
 
-    this.addingItem.set(true);
+    this.pendingItemAction.set('add');
     this.addItemError.set('');
 
     this.shoppingListService.addItem(listId, {
@@ -103,7 +96,7 @@ export class ShoppingListDetail {
       unitId: Number(this.unitId),
     }).pipe(
       takeUntilDestroyed(this.destroyRef),
-      finalize(() => this.addingItem.set(false)),
+      finalize(() => this.pendingItemAction.set(null)),
     ).subscribe({
       next: () => {
         this.ingredientId = '';
@@ -143,7 +136,7 @@ export class ShoppingListDetail {
   }
 
   protected saveItemAmount(listId: number, item: ShoppingListItemDto): void {
-    if (this.updatingItem() || this.editingItemId() !== item.id) {
+    if (this.pendingItemAction() !== null || this.editingItemId() !== item.id) {
       return;
     }
 
@@ -160,18 +153,16 @@ export class ShoppingListDetail {
     }
 
     this.updateItemError.set('');
-    this.updatingItem.set(true);
+    this.pendingItemAction.set('edit');
     this.shoppingListService.updateItem(listId, item.id, { quantity, unitId })
       .pipe(
         takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.updatingItem.set(false)),
+        finalize(() => this.pendingItemAction.set(null)),
       )
       .subscribe({
         next: (updated) => {
           this.cancelEditItem();
-          if (listId === this.listId() && this.items.hasValue()) {
-            this.items.set(this.items.value().map((entry) => entry.id === updated.id ? updated : entry));
-          }
+          this.replaceItem(listId, updated);
         },
         error: (error) => {
           this.updateItemError.set(getHttpErrorMessage(error, 'Could not save the changes.'));
@@ -189,11 +180,7 @@ export class ShoppingListDetail {
     this.savePurchaseChange(
       listId,
       this.shoppingListService.updatePurchased(listId, item.id, !item.purchased),
-      (updated) => {
-        if (this.items.hasValue()) {
-          this.items.set(this.items.value().map((entry) => entry.id === updated.id ? updated : entry));
-        }
-      },
+      (updated) => this.replaceItem(listId, updated),
     );
   }
 
@@ -212,12 +199,12 @@ export class ShoppingListDetail {
     }
 
     const { listId, item } = selection;
-    this.removingItem.set(true);
+    this.pendingItemAction.set('remove');
     this.removeItemError.set('');
     this.shoppingListService.deleteItem(listId, item.id)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.removingItem.set(false)),
+        finalize(() => this.pendingItemAction.set(null)),
       )
       .subscribe({
         next: () => {
@@ -293,12 +280,12 @@ export class ShoppingListDetail {
       return;
     }
 
-    this.savingPurchase.set(true);
+    this.pendingItemAction.set('purchase');
     this.purchaseError.set('');
 
     request.pipe(
       takeUntilDestroyed(this.destroyRef),
-      finalize(() => this.savingPurchase.set(false)),
+      finalize(() => this.pendingItemAction.set(null)),
     ).subscribe({
       next: (result) => {
         if (listId === this.listId()) {
@@ -311,6 +298,12 @@ export class ShoppingListDetail {
         }
       },
     });
+  }
+
+  private replaceItem(listId: number, updated: ShoppingListItemDto): void {
+    if (listId === this.listId() && this.items.hasValue()) {
+      this.items.set(this.items.value().map((item) => item.id === updated.id ? updated : item));
+    }
   }
 
   private toLocalInputValue(instant: string | null): string {

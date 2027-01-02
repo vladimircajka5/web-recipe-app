@@ -117,6 +117,67 @@
   margin: 0;
 }
 
+.shopping-item {
+  margin-block: 0.75rem;
+  padding: 0.875rem 1rem;
+}
+
+.shopping-item--purchased {
+  background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface));
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .shopping-item {
+    transition: transform 160ms ease, box-shadow 160ms ease;
+  }
+
+  .shopping-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgb(41 37 37 / 8%);
+  }
+}
+
+.shopping-item-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.shopping-item-info {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.shopping-item-info h3 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.shopping-item-info p {
+  margin: 0.25rem 0 0;
+  padding-inline-start: 1.5rem;
+  font-size: 0.9rem;
+}
+
+.shopping-item-info .checkbox-option {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transform: none;
+}
+
+.shopping-item-info .checkbox-option input {
+  inline-size: 1rem;
+  block-size: 1rem;
+  flex: none;
+}
+
+.shopping-item-row .ingredient-item-actions {
+  margin-block-start: 0;
+  gap: 0.5rem;
+}
+
 @media (max-width: 36rem) {
   .shopping-item-form-row {
     grid-template-columns: 1fr;

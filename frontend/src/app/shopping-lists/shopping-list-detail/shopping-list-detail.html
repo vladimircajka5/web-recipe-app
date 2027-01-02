@@ -5,6 +5,7 @@
     <p role="status">Loading shopping list…</p>
   } @else if (list.hasValue()) {
     @let currentList = list.value();
+    @let pendingAction = pendingItemAction();
 
     <header class="shopping-header">
       <h1>{{ currentList.name }}</h1>
@@ -24,7 +25,7 @@
       <app-ingredient-picker
         inputId="shopping-list-ingredient"
         [(ingredientId)]="ingredientId"
-        [disabled]="addingItem()"
+        [disabled]="pendingAction === 'add'"
       />
 
       <div class="shopping-item-form-row">
@@ -36,7 +37,7 @@
             step="any"
             required
             [(ngModel)]="quantity"
-            [disabled]="addingItem()"
+            [disabled]="pendingAction === 'add'"
           >
         </label>
 
@@ -46,7 +47,7 @@
             name="unitId"
             required
             [(ngModel)]="unitId"
-            [disabled]="addingItem() || !units.hasValue()"
+            [disabled]="pendingAction === 'add' || !units.hasValue()"
           >
             <option value="">Select a unit</option>
             @if (units.hasValue()) {
@@ -70,7 +71,7 @@
       }
 
       <button class="app-button app-button--primary" type="submit" [disabled]="!canAddItem()">
-        {{ addingItem() ? 'Adding…' : 'Add ingredient' }}
+        {{ pendingAction === 'add' ? 'Adding…' : 'Add ingredient' }}
       </button>
     </form>
 
@@ -108,23 +109,48 @@
 
         <ul class="shopping-items" role="list">
           @for (item of items.value(); track item.id) {
-            <li class="ingredient-item">
-              <h3>
-                <label class="checkbox-option">
-                  <input
-                    type="checkbox"
-                    [checked]="item.purchased"
-                    [disabled]="itemActionsDisabled()"
-                    (click)="$event.preventDefault(); togglePurchased(currentList.id, item)"
-                  >
-                  {{ item.ingredientName }}
-                </label>
-              </h3>
-              @if (item.quantity !== null) {
-                <p>{{ item.quantity }} {{ item.unitAbbreviation }}</p>
-              } @else {
-                <p>To taste</p>
-              }
+            <li class="ingredient-item shopping-item" [class.shopping-item--purchased]="item.purchased">
+              <div class="shopping-item-row">
+                <div class="shopping-item-info">
+                  <h3>
+                    <label class="checkbox-option">
+                      <input
+                        type="checkbox"
+                        [checked]="item.purchased"
+                        [disabled]="itemActionsDisabled()"
+                        (click)="$event.preventDefault(); togglePurchased(currentList.id, item)"
+                      >
+                      {{ item.ingredientName }}
+                    </label>
+                  </h3>
+                  @if (item.quantity !== null) {
+                    <p>{{ item.quantity }} {{ item.unitAbbreviation }}</p>
+                  } @else {
+                    <p>To taste</p>
+                  }
+                </div>
+
+                @if (editingItemId() !== item.id) {
+                  <div class="ingredient-item-actions">
+                    <button
+                      class="app-button"
+                      type="button"
+                      [disabled]="itemActionsDisabled()"
+                      (click)="startEditItem(currentList.id, item)"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      class="app-button app-button--danger"
+                      type="button"
+                      [disabled]="itemActionsDisabled()"
+                      (click)="openRemoveItemDialog(currentList.id, item, removeItemDialog)"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                }
+              </div>
 
               @if (editingItemId() === item.id) {
                 <form
@@ -141,7 +167,7 @@
                         name="editQuantity"
                         step="any"
                         [(ngModel)]="editQuantity"
-                        [disabled]="updatingItem()"
+                        [disabled]="pendingAction === 'edit'"
                       >
                     </label>
 
@@ -150,7 +176,7 @@
                       <select
                         name="editUnitId"
                         [(ngModel)]="editUnitId"
-                        [disabled]="updatingItem() || !units.hasValue()"
+                        [disabled]="pendingAction === 'edit' || !units.hasValue()"
                       >
                         <option value="">Select a unit</option>
                         @if (units.hasValue()) {
@@ -170,36 +196,17 @@
                     <button
                       class="app-button"
                       type="button"
-                      [disabled]="updatingItem()"
+                      [disabled]="pendingAction === 'edit'"
                       (mousedown)="$event.preventDefault()"
                       (click)="cancelEditItem()"
                     >
                       Cancel
                     </button>
-                    <button class="app-button app-button--primary" type="submit" [disabled]="updatingItem()">
-                      {{ updatingItem() ? 'Saving…' : 'Done' }}
+                    <button class="app-button app-button--primary" type="submit" [disabled]="pendingAction === 'edit'">
+                      {{ pendingAction === 'edit' ? 'Saving…' : 'Done' }}
                     </button>
                   </div>
                 </form>
-              } @else {
-                <div class="ingredient-item-actions">
-                  <button
-                    class="app-button"
-                    type="button"
-                    [disabled]="itemActionsDisabled()"
-                    (click)="startEditItem(currentList.id, item)"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    class="app-button app-button--danger"
-                    type="button"
-                    [disabled]="itemActionsDisabled()"
-                    (click)="openRemoveItemDialog(currentList.id, item, removeItemDialog)"
-                  >
-                    Remove
-                  </button>
-                </div>
               }
             </li>
           }
@@ -213,7 +220,7 @@
       aria-labelledby="shopping-remove-item-title"
       aria-describedby="shopping-remove-item-description"
       (close)="itemToRemove.set(null)"
-      (cancel)="removingItem() && $event.preventDefault()"
+      (cancel)="pendingAction === 'remove' && $event.preventDefault()"
     >
       <h2 id="shopping-remove-item-title">Remove ingredient?</h2>
       <p id="shopping-remove-item-description">
@@ -225,11 +232,11 @@
       }
 
       <div class="app-dialog-actions shopping-dialog-actions">
-        <button class="app-button" type="button" autofocus [disabled]="removingItem()" (click)="removeItemDialog.close()">
+        <button class="app-button" type="button" autofocus [disabled]="pendingAction === 'remove'" (click)="removeItemDialog.close()">
           Cancel
         </button>
-        <button class="app-button app-button--danger" type="button" [disabled]="removingItem()" (click)="removeItem(removeItemDialog)">
-          {{ removingItem() ? 'Removing…' : 'Remove ingredient' }}
+        <button class="app-button app-button--danger" type="button" [disabled]="pendingAction === 'remove'" (click)="removeItem(removeItemDialog)">
+          {{ pendingAction === 'remove' ? 'Removing…' : 'Remove ingredient' }}
         </button>
       </div>
     </dialog>

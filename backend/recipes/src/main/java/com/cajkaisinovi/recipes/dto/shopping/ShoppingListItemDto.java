@@ -8,7 +8,8 @@ public record ShoppingListItemDto(
         String ingredientName,
         Double quantity,
         Long unitId,
-        String unitAbbreviation
+        String unitAbbreviation,
+        boolean purchased
 ) {
     public ShoppingListItemDto(ShoppingListItem item) {
         this(
@@ -17,7 +18,8 @@ public record ShoppingListItemDto(
                 item.getIngredient().getName(),
                 item.getQuantity(),
                 item.getUnit() == null ? null : item.getUnit().getId(),
-                item.getUnit() == null ? null : item.getUnit().getAbbreviation()
+                item.getUnit() == null ? null : item.getUnit().getAbbreviation(),
+                item.isPurchased()
         );
     }
 }

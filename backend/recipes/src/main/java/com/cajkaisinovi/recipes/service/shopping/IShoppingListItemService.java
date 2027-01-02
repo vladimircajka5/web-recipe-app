@@ -17,4 +17,8 @@ public interface IShoppingListItemService {
             Long listId, Long itemId, User owner, UpdateShoppingListItemDto dto);
 
     void deleteItem(Long listId, Long itemId, User owner);
+
+    ShoppingListItemDto updatePurchased(Long listId, Long itemId, User owner, boolean purchased);
+
+    List<ShoppingListItemDto> markAllPurchased(Long listId, User owner);
 }

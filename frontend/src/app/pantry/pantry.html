@@ -11,61 +11,14 @@
     </h2>
 
     <fieldset class="pantry-fields" aria-labelledby="pantry-form-title" [disabled]="busy()">
-      <div class="form-field">
-        <span id="pantry-ingredient-label">
-          Ingredient <span class="required-mark" aria-hidden="true">*</span>
-        </span>
-        <details
-          #ingredientPicker
-          class="ingredient-picker disclosure"
-          [attr.inert]="busy() ? '' : null"
-          (toggle)="ingredientPicker.open && searchInput.focus()"
-          (keydown.escape)="ingredientPicker.open && closeIngredientPicker(ingredientPicker, ingredientSummary)"
-        >
-          <summary
-            #ingredientSummary
-            aria-labelledby="pantry-ingredient-label pantry-ingredient-selection"
-          >
-            <span id="pantry-ingredient-selection">
-              {{ selectedIngredient()?.name ?? 'Select an ingredient' }}
-            </span>
-          </summary>
-
-          <div class="ingredient-picker-content">
-            <app-search-field
-              #searchInput
-              inputId="pantry-ingredient-search"
-              label="Search ingredients"
-              [(value)]="ingredientSearch"
-              [submitOnEnter]="false"
-            />
-            @if (ingredients.isLoading()) {
-              <p role="status">Loading ingredients…</p>
-            } @else if (ingredients.hasValue()) {
-              <ul class="ingredient-options">
-                @for (item of filteredIngredients(); track item.id) {
-                  <li>
-                    <button
-                      class="app-button app-button--text"
-                      type="button"
-                      (click)="selectIngredient(item.id, ingredientPicker, ingredientSummary)"
-                    >
-                      {{ item.name }}
-                    </button>
-                  </li>
-                } @empty {
-                  <li>No matching ingredients.</li>
-                }
-              </ul>
-            }
-          </div>
-        </details>
-      </div>
-
-      @if (ingredients.error()) {
-        <p class="form-error" role="alert">Could not load the ingredient catalog.</p>
-        <button class="app-button" type="button" (click)="ingredients.reload()">Try again</button>
-      }
+      <app-ingredient-picker
+        class="form-field"
+        inputId="pantry-ingredient"
+        [required]="true"
+        [ingredientId]="pantryForm.ingredientId().value()"
+        (ingredientIdChange)="pantryForm.ingredientId().value.set($event)"
+        [disabled]="busy()"
+      />
 
       <div class="form-row">
         <label class="form-field">

@@ -12,6 +12,7 @@ import { SearchField } from '../search-field/search-field';
 export class IngredientPicker {
   readonly inputId = input.required<string>();
   readonly disabled = input(false);
+  readonly required = input(false);
   readonly ingredientId = model('');
 
   protected readonly ingredients = inject(IngredientService).loadIngredients(signal(true));
@@ -30,9 +31,13 @@ export class IngredientPicker {
     return this.catalog().filter((ingredient) => ingredient.name.toLowerCase().includes(query));
   });
 
+  clearSearch(): void {
+    this.search.set('');
+  }
+
   protected selectIngredient(id: number, picker: HTMLDetailsElement, summary: HTMLElement): void {
     this.ingredientId.set(String(id));
-    this.search.set('');
+    this.clearSearch();
     this.closePicker(picker, summary);
   }
 

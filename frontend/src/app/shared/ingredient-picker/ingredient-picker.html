@@ -1,4 +1,9 @@
-<span [id]="inputId() + '-label'">Ingredient</span>
+<span [id]="inputId() + '-label'">
+  Ingredient
+  @if (required()) {
+    <span class="required-mark" aria-hidden="true">*</span>
+  }
+</span>
 
 <details
   #picker

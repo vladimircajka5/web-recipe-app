@@ -3,6 +3,11 @@
   gap: 0.4rem;
 }
 
+.required-mark {
+  color: #e00000;
+  font-weight: 800;
+}
+
 summary,
 .picker-options {
   padding: 0.65rem;
@@ -17,6 +22,8 @@ summary,
   display: grid;
   gap: 0.5rem;
   margin-top: 0.5rem;
+  color: var(--color-text);
+  font-weight: 400;
 }
 
 .picker-options {

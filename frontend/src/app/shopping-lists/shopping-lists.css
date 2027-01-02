@@ -1,0 +1,77 @@
+.shopping-page {
+  max-width: 42rem;
+  margin-inline: auto;
+  padding: 1.5rem 1rem;
+}
+
+.shopping-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.shopping-header h1 {
+  margin: 0;
+}
+
+.shopping-list-cards {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.shopping-list-card {
+  display: grid;
+  gap: 0.4rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.shopping-list-card strong,
+.shopping-back-link,
+.shopping-field {
+  color: var(--color-accent);
+}
+
+.shopping-list-card:hover strong {
+  text-decoration: underline;
+}
+
+.shopping-field {
+  display: grid;
+  gap: 0.4rem;
+  margin-block: 1rem;
+  font-weight: 600;
+}
+
+.shopping-field input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: white;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 400;
+}
+
+.shopping-list-card:focus-visible,
+.shopping-field input:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.shopping-dialog-actions {
+  gap: 0.75rem;
+}

@@ -1,0 +1,71 @@
+<main class="shopping-page">
+  <a class="shopping-back-link" routerLink="/shopping-lists">← Shopping lists</a>
+
+  @if (list.isLoading()) {
+    <p role="status">Loading shopping list…</p>
+  } @else if (list.hasValue()) {
+    @let currentList = list.value();
+
+    <header class="shopping-header">
+      <h1>{{ currentList.name }}</h1>
+      <button class="app-button" type="button" (click)="openEditList(editListDialog, currentList)">
+        Edit list
+      </button>
+    </header>
+
+    <p>Created {{ currentList.createdAt | date: 'mediumDate' }}</p>
+    @if (currentList.plannedShoppingAt) {
+      <p>Planned for {{ currentList.plannedShoppingAt | date: 'medium' }}</p>
+    }
+
+    <p>This list has no items yet.</p>
+
+    <dialog
+      #editListDialog
+      class="app-dialog app-dialog--admin"
+      aria-labelledby="edit-list-heading"
+      (cancel)="saving() && $event.preventDefault()"
+    >
+      <h2 id="edit-list-heading">Edit shopping list</h2>
+
+      <form ngNativeValidate (ngSubmit)="saveList(editListDialog, currentList)">
+        <label class="shopping-field">
+          List name
+          <input
+            name="name"
+            [(ngModel)]="name"
+            required
+            maxlength="255"
+            autofocus
+            [disabled]="saving()"
+          >
+        </label>
+
+        <label class="shopping-field">
+          Planned shopping date and time (optional)
+          <input
+            type="datetime-local"
+            name="plannedShoppingTime"
+            [(ngModel)]="plannedShoppingTime"
+            [disabled]="saving()"
+          >
+        </label>
+
+        @if (saveError()) {
+          <p role="alert">{{ saveError() }}</p>
+        }
+
+        <div class="app-dialog-actions shopping-dialog-actions">
+          <button class="app-button" type="button" [disabled]="saving()" (click)="editListDialog.close()">
+            Cancel
+          </button>
+          <button class="app-button app-button--primary" type="submit" [disabled]="saving() || !name.trim()">
+            Save changes
+          </button>
+        </div>
+      </form>
+    </dialog>
+  } @else {
+    <p role="alert">Could not open this shopping list.</p>
+  }
+</main>

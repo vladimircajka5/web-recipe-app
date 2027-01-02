@@ -23,11 +23,4 @@ export class App {
     this.authService.logout();
     this.router.navigate(['/']);
   }
-
-
-  protected openPendingFeature(): void {
-    if (this.currentUser() === null) {
-      this.router.navigate(['/login']);
-    }
-  }
 }

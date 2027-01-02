@@ -14,9 +14,12 @@ import com.cajkaisinovi.recipes.repository.shopping.ShoppingListItemRepository;
 import com.cajkaisinovi.recipes.repository.shopping.ShoppingListRepository;
 import com.cajkaisinovi.recipes.service.shopping.IShoppingListItemService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.NoSuchElementException;
 
@@ -49,7 +52,8 @@ public class ShoppingListItemServiceImpl implements IShoppingListItemService {
     @Override
     @Transactional
     public ShoppingListItemDto addItem(Long listId, User owner, CreateShoppingListItemDto dto) {
-        ShoppingList list = findOwnedList(listId, owner.getId());
+        ShoppingList list = lockOwnedList(listId, owner.getId());
+        requireActiveList(list);
         validateQuantity(dto.quantity());
 
         Ingredient ingredient = ingredientRepository.findById(dto.ingredientId())
@@ -63,7 +67,9 @@ public class ShoppingListItemServiceImpl implements IShoppingListItemService {
     @Override
     @Transactional
     public ShoppingListItemDto updateItem(Long listId, Long itemId, User owner, UpdateShoppingListItemDto dto) {
+        ShoppingList list = lockOwnedList(listId, owner.getId());
         ShoppingListItem item = findOwnedItem(listId, itemId, owner.getId());
+        requireActiveList(list);
         validateQuantity(dto.quantity());
 
         item.updateAmount(dto.quantity(), findUnit(dto.unitId()));
@@ -73,15 +79,28 @@ public class ShoppingListItemServiceImpl implements IShoppingListItemService {
     @Override
     @Transactional
     public void deleteItem(Long listId, Long itemId, User owner) {
+        ShoppingList list = lockOwnedList(listId, owner.getId());
         ShoppingListItem item = findOwnedItem(listId, itemId, owner.getId());
+        requireActiveList(list);
         shoppingListItemRepository.delete(item);
     }
 
     @Override
     @Transactional
     public ShoppingListItemDto updatePurchased(Long listId, Long itemId, User owner, boolean purchased) {
+        ShoppingList list = lockOwnedList(listId, owner.getId());
         ShoppingListItem item = findOwnedItem(listId, itemId, owner.getId());
+        if (item.isPurchased() == purchased) {
+            return new ShoppingListItemDto(item);
+        }
+
+        requireActiveList(list);
         item.setPurchased(purchased);
+        if (purchased && !list.isPermanentlyActive()
+                && !shoppingListItemRepository.existsByShoppingList_IdAndPurchasedFalse(listId)) {
+            item.markPurchasedByAutoArchive();
+            list.archive(Instant.now());
+        }
         return new ShoppingListItemDto(item);
     }
 
@@ -89,11 +108,19 @@ public class ShoppingListItemServiceImpl implements IShoppingListItemService {
     @Transactional
     public List<ShoppingListItemDto> markAllPurchased(Long listId, User owner) {
         Long ownerId = owner.getId();
-        findOwnedList(listId, ownerId);
+        ShoppingList list = lockOwnedList(listId, ownerId);
 
         List<ShoppingListItem> items = shoppingListItemRepository.findItems(listId, ownerId);
-        for (ShoppingListItem item : items) {
-            item.setPurchased(true);
+        List<ShoppingListItem> uncheckedItems = items.stream().filter(item -> !item.isPurchased()).toList();
+        if (!uncheckedItems.isEmpty()) {
+            requireActiveList(list);
+            for (ShoppingListItem item : uncheckedItems) {
+                item.setPurchased(true);
+            }
+            if (!list.isPermanentlyActive()) {
+                uncheckedItems.forEach(ShoppingListItem::markPurchasedByAutoArchive);
+                list.archive(Instant.now());
+            }
         }
 
         return items.stream()
@@ -104,6 +131,17 @@ public class ShoppingListItemServiceImpl implements IShoppingListItemService {
     private ShoppingList findOwnedList(Long listId, Long ownerId) {
         return shoppingListRepository.findByIdAndOwner_Id(listId, ownerId)
                 .orElseThrow(() -> new NoSuchElementException("Shopping list not found."));
+    }
+
+    private ShoppingList lockOwnedList(Long listId, Long ownerId) {
+        return shoppingListRepository.findForUpdateByIdAndOwner_Id(listId, ownerId)
+                .orElseThrow(() -> new NoSuchElementException("Shopping list not found."));
+    }
+
+    private void requireActiveList(ShoppingList list) {
+        if (list.getArchivedAt() != null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This shopping list is archived.");
+        }
     }
 
     private ShoppingListItem findOwnedItem(Long listId, Long itemId, Long ownerId) {

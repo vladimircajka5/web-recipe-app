@@ -54,7 +54,7 @@ public class ShoppingReminder {
         Instant plannedAt = list.getPlannedShoppingAt();
         String plannedZone = list.getPlannedShoppingZone();
 
-        if (plannedAt == null || plannedZone == null || plannedAt.isAfter(now)) {
+        if (list.getArchivedAt() != null || plannedAt == null || plannedZone == null || plannedAt.isAfter(now)) {
             return;
         }
 

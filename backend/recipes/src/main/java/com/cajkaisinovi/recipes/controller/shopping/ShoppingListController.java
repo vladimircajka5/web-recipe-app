@@ -3,6 +3,7 @@ package com.cajkaisinovi.recipes.controller.shopping;
 import com.cajkaisinovi.recipes.domain.user.User;
 import com.cajkaisinovi.recipes.dto.shopping.SaveShoppingListDto;
 import com.cajkaisinovi.recipes.dto.shopping.ShoppingListDto;
+import com.cajkaisinovi.recipes.dto.shopping.UndoShoppingListArchiveDto;
 import com.cajkaisinovi.recipes.service.shopping.IShoppingListService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,6 +63,27 @@ public class ShoppingListController {
             return new ResponseEntity<>(Map.of("message", exception.getMessage()), HttpStatus.NOT_FOUND);
         } catch (IllegalArgumentException exception) {
             return new ResponseEntity<>(Map.of("message", exception.getMessage()), HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    @PutMapping(value = "/{id}/archive", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> archiveList(@PathVariable("id") Long id, @AuthenticationPrincipal User user) {
+        try {
+            return new ResponseEntity<>(shoppingListService.archiveList(id, user), HttpStatus.OK);
+        } catch (NoSuchElementException exception) {
+            return new ResponseEntity<>(Map.of("message", exception.getMessage()), HttpStatus.NOT_FOUND);
+        }
+    }
+
+    @PutMapping(value = "/{id}/archive/undo", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> undoArchive(
+            @PathVariable("id") Long id,
+            @Valid @RequestBody UndoShoppingListArchiveDto dto,
+            @AuthenticationPrincipal User user) {
+        try {
+            return new ResponseEntity<>(shoppingListService.undoArchive(id, user, dto.archivedAt()), HttpStatus.OK);
+        } catch (NoSuchElementException exception) {
+            return new ResponseEntity<>(Map.of("message", exception.getMessage()), HttpStatus.NOT_FOUND);
         }
     }
 }

@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { FormField, form, maxLength, required, validate } from '@angular/forms/signals';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -6,7 +6,7 @@ import { finalize, map } from 'rxjs';
 
 import { IngredientService } from '../ingredients/ingredient.service';
 import { getHttpErrorMessage } from '../shared/http-error-message';
-import { SearchField } from '../shared/search-field/search-field';
+import { IngredientPicker } from '../shared/ingredient-picker/ingredient-picker';
 import type { PantryItemDto, SavePantryItemData } from './pantry.model';
 import { PantryService } from './pantry.service';
 
@@ -20,9 +20,9 @@ const emptyDraft = {
 
 @Component({
   selector: 'app-pantry',
-  imports: [FormField, SearchField, RouterLink],
+  imports: [FormField, IngredientPicker, RouterLink],
   templateUrl: './pantry.html',
-  styleUrls: ['../shared/disclosure.css', './pantry.css'],
+  styleUrl: './pantry.css',
 })
 export class Pantry {
   private readonly pantryService = inject(PantryService);
@@ -30,15 +30,14 @@ export class Pantry {
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private readonly draft = signal({ ...emptyDraft });
+  private readonly ingredientPicker = viewChild.required(IngredientPicker);
 
   protected readonly inventory = this.pantryService.loadInventory();
   protected readonly fromRecipeSearch = toSignal(
     this.route.queryParamMap.pipe(map((params) => params.get('from') === 'recipe-search')),
     { initialValue: false },
   );
-  protected readonly ingredients = this.ingredientService.loadIngredients(signal(true));
   protected readonly units = this.ingredientService.loadMeasurementUnits();
-  protected readonly ingredientSearch = signal('');
   protected readonly saving = signal(false);
   protected readonly saveError = signal<string | null>(null);
   protected readonly editingItemId = signal<number | null>(null);
@@ -46,20 +45,6 @@ export class Pantry {
   protected readonly removing = signal(false);
   protected readonly removeError = signal<string | null>(null);
   protected readonly busy = computed(() => this.saving() || this.removing());
-
-  protected readonly filteredIngredients = computed(() => {
-    const search = this.ingredientSearch().trim().toLowerCase();
-    const ingredients = this.ingredients.hasValue() ? this.ingredients.value() : [];
-
-    return ingredients.filter((item) => item.name.toLowerCase().includes(search));
-  });
-
-  protected readonly selectedIngredient = computed(() => {
-    const id = this.draft().ingredientId;
-    return this.ingredients.hasValue()
-      ? this.ingredients.value().find((item) => String(item.id) === id)
-      : undefined;
-  });
 
   protected readonly reminderItemId = toSignal(
     this.route.queryParamMap.pipe(
@@ -79,17 +64,6 @@ export class Pantry {
     });
   });
 
-  protected selectIngredient(id: number, picker: HTMLDetailsElement, summary: HTMLElement): void {
-    this.draft.update((draft) => ({ ...draft, ingredientId: String(id) }));
-    this.ingredientSearch.set('');
-    this.closeIngredientPicker(picker, summary);
-  }
-
-  protected closeIngredientPicker(picker: HTMLDetailsElement, summary: HTMLElement): void {
-    picker.open = false;
-    summary.focus();
-  }
-
   protected startEdit(item: PantryItemDto, heading: HTMLElement): void {
     if (this.busy()) {
       return;
@@ -103,7 +77,7 @@ export class Pantry {
       unitId: item.unitId === null ? '' : String(item.unitId),
       expirationDate: item.expirationDate ?? '',
     });
-    this.ingredientSearch.set('');
+    this.ingredientPicker().clearSearch();
     this.saveError.set(null);
     heading.focus();
   }
@@ -111,7 +85,7 @@ export class Pantry {
   protected cancelEdit(): void {
     this.editingItemId.set(null);
     this.pantryForm().reset({ ...emptyDraft });
-    this.ingredientSearch.set('');
+    this.ingredientPicker().clearSearch();
     this.saveError.set(null);
   }
 

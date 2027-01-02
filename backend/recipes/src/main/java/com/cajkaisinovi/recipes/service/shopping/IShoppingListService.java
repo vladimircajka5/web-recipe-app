@@ -4,6 +4,7 @@ import com.cajkaisinovi.recipes.domain.user.User;
 import com.cajkaisinovi.recipes.dto.shopping.SaveShoppingListDto;
 import com.cajkaisinovi.recipes.dto.shopping.ShoppingListDto;
 
+import java.time.Instant;
 import java.util.List;
 
 public interface IShoppingListService {
@@ -15,4 +16,8 @@ public interface IShoppingListService {
     ShoppingListDto createList(User owner, SaveShoppingListDto dto);
 
     ShoppingListDto updateList(Long listId, User owner, SaveShoppingListDto dto);
+
+    ShoppingListDto archiveList(Long listId, User owner);
+
+    ShoppingListDto undoArchive(Long listId, User owner, Instant archivedAt);
 }

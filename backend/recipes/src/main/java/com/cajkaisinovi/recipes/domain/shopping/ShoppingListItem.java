@@ -23,6 +23,9 @@ public class ShoppingListItem {
     @Column(nullable = false)
     private boolean purchased;
 
+    @Column(name = "purchased_by_auto_archive", nullable = false)
+    private boolean purchasedByAutoArchive;
+
     private Double quantity;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -62,6 +65,19 @@ public class ShoppingListItem {
 
     public void setPurchased(boolean purchased) {
         this.purchased = purchased;
+    }
+
+    public boolean isPurchasedByAutoArchive() {
+        return purchasedByAutoArchive;
+    }
+
+    public void markPurchasedByAutoArchive() {
+        this.purchasedByAutoArchive = true;
+    }
+
+    public void undoAutoArchivePurchase() {
+        this.purchased = false;
+        this.purchasedByAutoArchive = false;
     }
 
     public Double getQuantity() {

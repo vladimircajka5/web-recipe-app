@@ -4,6 +4,7 @@ import com.cajkaisinovi.recipes.domain.user.User;
 import jakarta.persistence.*;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 
 @Entity
 @Table(name = "shopping_lists")
@@ -28,6 +29,12 @@ public class ShoppingList {
 
     @Column(name = "planned_shopping_zone", length = 64)
     private String plannedShoppingZone;
+
+    @Column(name = "permanently_active", nullable = false)
+    private boolean permanentlyActive;
+
+    @Column(name = "archived_at")
+    private Instant archivedAt;
 
     protected ShoppingList() {
     }
@@ -67,5 +74,27 @@ public class ShoppingList {
 
     public String getPlannedShoppingZone() {
         return plannedShoppingZone;
+    }
+
+    public boolean isPermanentlyActive() {
+        return permanentlyActive;
+    }
+
+    public void setPermanentlyActive(boolean permanentlyActive) {
+        this.permanentlyActive = permanentlyActive;
+    }
+
+    public Instant getArchivedAt() {
+        return archivedAt;
+    }
+
+    public void archive(Instant archivedAt) {
+        if (this.archivedAt == null) {
+            this.archivedAt = archivedAt.truncatedTo(ChronoUnit.MICROS);
+        }
+    }
+
+    public void reopen() {
+        this.archivedAt = null;
     }
 }

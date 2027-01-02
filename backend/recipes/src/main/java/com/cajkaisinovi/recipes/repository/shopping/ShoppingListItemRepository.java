@@ -25,4 +25,8 @@ public interface ShoppingListItemRepository extends JpaRepository<ShoppingListIt
 
     Optional<ShoppingListItem> findByIdAndShoppingList_IdAndShoppingList_Owner_Id(
             Long itemId, Long listId, Long ownerId);
+
+    boolean existsByShoppingList_IdAndPurchasedFalse(Long listId);
+
+    List<ShoppingListItem> findByShoppingList_IdAndPurchasedByAutoArchiveTrue(Long listId);
 }

@@ -9,7 +9,9 @@ public record ShoppingListDto(
         String name,
         Instant createdAt,
         Instant plannedShoppingAt,
-        String plannedShoppingZone
+        String plannedShoppingZone,
+        boolean permanentlyActive,
+        Instant archivedAt
 ) {
     public ShoppingListDto(ShoppingList list) {
         this(
@@ -17,7 +19,9 @@ public record ShoppingListDto(
                 list.getName(),
                 list.getCreatedAt(),
                 list.getPlannedShoppingAt(),
-                list.getPlannedShoppingZone()
+                list.getPlannedShoppingZone(),
+                list.isPermanentlyActive(),
+                list.getArchivedAt()
         );
     }
 }

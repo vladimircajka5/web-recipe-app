@@ -9,7 +9,8 @@ public record ShoppingListItemDto(
         Double quantity,
         Long unitId,
         String unitAbbreviation,
-        boolean purchased
+        boolean purchased,
+        boolean purchasedByAutoArchive
 ) {
     public ShoppingListItemDto(ShoppingListItem item) {
         this(
@@ -19,7 +20,8 @@ public record ShoppingListItemDto(
                 item.getQuantity(),
                 item.getUnit() == null ? null : item.getUnit().getId(),
                 item.getUnit() == null ? null : item.getUnit().getAbbreviation(),
-                item.isPurchased()
+                item.isPurchased(),
+                item.isPurchasedByAutoArchive()
         );
     }
 }

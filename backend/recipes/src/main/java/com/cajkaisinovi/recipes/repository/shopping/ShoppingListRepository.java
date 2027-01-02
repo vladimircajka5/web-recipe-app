@@ -17,12 +17,16 @@ public interface ShoppingListRepository extends JpaRepository<ShoppingList, Long
 
     Optional<ShoppingList> findByIdAndOwner_Id(Long id, Long ownerId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<ShoppingList> findForUpdateByIdAndOwner_Id(Long id, Long ownerId);
+
     @Query("""
     SELECT shoppingList.id
     FROM ShoppingList shoppingList
     WHERE shoppingList.plannedShoppingAt >= :earliest
       AND shoppingList.plannedShoppingAt <= :now
       AND shoppingList.plannedShoppingZone IS NOT NULL
+      AND shoppingList.archivedAt IS NULL
     ORDER BY shoppingList.plannedShoppingAt ASC, shoppingList.id ASC
     """)
     List<Long> findDueReminderIds(@Param("earliest") Instant earliest, @Param("now") Instant now);

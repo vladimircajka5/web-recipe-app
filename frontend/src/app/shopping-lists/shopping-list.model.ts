@@ -11,3 +11,21 @@ export interface SaveShoppingListData {
   plannedShoppingAt: string | null;
   plannedShoppingZone: string | null;
 }
+
+export interface ShoppingListItemDto {
+  id: number;
+  ingredientId: number;
+  ingredientName: string;
+  quantity: number | null;
+  unitId: number | null;
+  unitAbbreviation: string | null;
+}
+
+export interface UpdateShoppingListItemData {
+  quantity: number;
+  unitId: number;
+}
+
+export interface CreateShoppingListItemData extends UpdateShoppingListItemData {
+  ingredientId: number;
+}

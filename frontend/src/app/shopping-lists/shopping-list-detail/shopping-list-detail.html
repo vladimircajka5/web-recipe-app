@@ -18,7 +18,87 @@
       <p>Planned for {{ currentList.plannedShoppingAt | date: 'medium' }}</p>
     }
 
-    <p>This list has no items yet.</p>
+    <form class="shopping-item-form" ngNativeValidate (ngSubmit)="addItem(currentList.id)">
+      <h2>Add ingredient</h2>
+
+      <app-ingredient-picker
+        inputId="shopping-list-ingredient"
+        [(ingredientId)]="ingredientId"
+        [disabled]="addingItem()"
+      />
+
+      <div class="shopping-item-form-row">
+        <label class="shopping-field">
+          Quantity
+          <input
+            type="number"
+            name="quantity"
+            step="any"
+            required
+            [(ngModel)]="quantity"
+            [disabled]="addingItem()"
+          >
+        </label>
+
+        <label class="shopping-field">
+          Measurement unit
+          <select
+            name="unitId"
+            required
+            [(ngModel)]="unitId"
+            [disabled]="addingItem() || !units.hasValue()"
+          >
+            <option value="">Select a unit</option>
+            @if (units.hasValue()) {
+              @for (unit of units.value(); track unit.id) {
+                <option [value]="unit.id">{{ unit.name }} ({{ unit.abbreviation }})</option>
+              }
+            }
+          </select>
+        </label>
+      </div>
+
+      @if (units.isLoading()) {
+        <p role="status">Loading measurement units…</p>
+      } @else if (units.error()) {
+        <p role="alert">Could not load measurement units.</p>
+        <button class="app-button" type="button" (click)="units.reload()">Try again</button>
+      }
+
+      @if (addItemError()) {
+        <p role="alert">{{ addItemError() }}</p>
+      }
+
+      <button class="app-button app-button--primary" type="submit" [disabled]="!canAddItem()">
+        {{ addingItem() ? 'Adding…' : 'Add ingredient' }}
+      </button>
+    </form>
+
+    <h2>Items</h2>
+
+    @if (items.isLoading()) {
+      <p role="status">Loading items…</p>
+    } @else if (items.error()) {
+      <p role="alert">Could not load the shopping list items.</p>
+      <button class="app-button" type="button" (click)="items.reload()">Try again</button>
+    } @else if (items.hasValue()) {
+      @if (items.value().length === 0) {
+        <p>This list has no items yet.</p>
+      } @else {
+        <ul>
+          @for (item of items.value(); track item.id) {
+            <li>
+              <strong>{{ item.ingredientName }}</strong>
+              @if (item.quantity !== null) {
+                <span> · {{ item.quantity }} {{ item.unitAbbreviation }}</span>
+              } @else {
+                <span> · To taste</span>
+              }
+            </li>
+          }
+        </ul>
+      }
+    }
 
     <dialog
       #editListDialog

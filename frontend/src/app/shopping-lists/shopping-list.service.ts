@@ -3,7 +3,13 @@ import { Injectable, inject, type Signal } from '@angular/core';
 import type { Observable } from 'rxjs';
 
 import { environment } from '../../env/environment';
-import type { SaveShoppingListData, ShoppingListDto } from './shopping-list.model';
+import type {
+  CreateShoppingListItemData,
+  SaveShoppingListData,
+  ShoppingListDto,
+  ShoppingListItemDto,
+  UpdateShoppingListItemData,
+} from './shopping-list.model';
 
 @Injectable({ providedIn: 'root' })
 export class ShoppingListService {
@@ -27,5 +33,32 @@ export class ShoppingListService {
 
   updateList(id: number, data: SaveShoppingListData): Observable<ShoppingListDto> {
     return this.http.put<ShoppingListDto>(`${this.apiUrl}/${id}`, data);
+  }
+
+  loadItems(id: Signal<number | undefined>) {
+    return httpResource<ShoppingListItemDto[]>(() => {
+      const listId = id();
+      return listId === undefined ? undefined : this.itemsUrl(listId);
+    });
+  }
+
+  addItem(listId: number, data: CreateShoppingListItemData): Observable<ShoppingListItemDto> {
+    return this.http.post<ShoppingListItemDto>(this.itemsUrl(listId), data);
+  }
+
+  updateItem(
+    listId: number,
+    itemId: number,
+    data: UpdateShoppingListItemData,
+  ): Observable<ShoppingListItemDto> {
+    return this.http.put<ShoppingListItemDto>(`${this.itemsUrl(listId)}/${itemId}`, data);
+  }
+
+  deleteItem(listId: number, itemId: number): Observable<void> {
+    return this.http.delete<void>(`${this.itemsUrl(listId)}/${itemId}`);
+  }
+
+  private itemsUrl(listId: number): string {
+    return `${this.apiUrl}/${listId}/items`;
   }
 }

@@ -85,20 +85,123 @@
       @if (items.value().length === 0) {
         <p>This list has no items yet.</p>
       } @else {
-        <ul>
+        <ul class="shopping-items" role="list">
           @for (item of items.value(); track item.id) {
-            <li>
-              <strong>{{ item.ingredientName }}</strong>
+            <li class="ingredient-item">
+              <h3>{{ item.ingredientName }}</h3>
               @if (item.quantity !== null) {
-                <span> · {{ item.quantity }} {{ item.unitAbbreviation }}</span>
+                <p>{{ item.quantity }} {{ item.unitAbbreviation }}</p>
               } @else {
-                <span> · To taste</span>
+                <p>To taste</p>
+              }
+
+              @if (editingItemId() === item.id) {
+                <form
+                  #itemEditor
+                  (ngSubmit)="saveItemAmount(currentList.id, item)"
+                  (focusout)="saveItemOnFocusOut($event, itemEditor, currentList.id, item)"
+                >
+                  <div class="shopping-item-form-row">
+                    <label class="shopping-field">
+                      Quantity
+                      <input
+                        #itemQuantity
+                        type="number"
+                        name="editQuantity"
+                        step="any"
+                        [(ngModel)]="editQuantity"
+                        [disabled]="updatingItem()"
+                      >
+                    </label>
+
+                    <label class="shopping-field">
+                      Measurement unit
+                      <select
+                        name="editUnitId"
+                        [(ngModel)]="editUnitId"
+                        [disabled]="updatingItem() || !units.hasValue()"
+                      >
+                        <option value="">Select a unit</option>
+                        @if (units.hasValue()) {
+                          @for (unit of units.value(); track unit.id) {
+                            <option [value]="unit.id">{{ unit.name }} ({{ unit.abbreviation }})</option>
+                          }
+                        }
+                      </select>
+                    </label>
+                  </div>
+
+                  @if (updateItemError()) {
+                    <p role="alert">{{ updateItemError() }}</p>
+                  }
+
+                  <div class="app-dialog-actions shopping-dialog-actions">
+                    <button
+                      class="app-button"
+                      type="button"
+                      [disabled]="updatingItem()"
+                      (mousedown)="$event.preventDefault()"
+                      (click)="cancelEditItem()"
+                    >
+                      Cancel
+                    </button>
+                    <button class="app-button app-button--primary" type="submit" [disabled]="updatingItem()">
+                      {{ updatingItem() ? 'Saving…' : 'Done' }}
+                    </button>
+                  </div>
+                </form>
+              } @else {
+                <div class="ingredient-item-actions">
+                  <button
+                    class="app-button"
+                    type="button"
+                    [disabled]="itemActionsDisabled()"
+                    (click)="startEditItem(currentList.id, item)"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    class="app-button app-button--danger"
+                    type="button"
+                    [disabled]="itemActionsDisabled()"
+                    (click)="openRemoveItemDialog(currentList.id, item, removeItemDialog)"
+                  >
+                    Remove
+                  </button>
+                </div>
               }
             </li>
           }
         </ul>
       }
     }
+
+    <dialog
+      #removeItemDialog
+      class="app-dialog app-dialog--recipe-confirmation"
+      aria-labelledby="shopping-remove-item-title"
+      aria-describedby="shopping-remove-item-description"
+      (close)="itemToRemove.set(null)"
+      (cancel)="removingItem() && $event.preventDefault()"
+    >
+      <h2 id="shopping-remove-item-title">Remove ingredient?</h2>
+      <p id="shopping-remove-item-description">
+        Remove {{ itemToRemove()?.item?.ingredientName }} from this shopping list?
+      </p>
+
+      @if (removeItemError(); as message) {
+        <p role="alert">{{ message }}</p>
+      }
+
+      <div class="app-dialog-actions shopping-dialog-actions">
+        <button class="app-button" type="button" autofocus [disabled]="removingItem()" (click)="removeItemDialog.close()">
+          Cancel
+        </button>
+        <button class="app-button app-button--danger" type="button" [disabled]="removingItem()" (click)="removeItem(removeItemDialog)">
+          {{ removingItem() ? 'Removing…' : 'Remove ingredient' }}
+        </button>
+      </div>
+    </dialog>
 
     <dialog
       #editListDialog

@@ -1,0 +1,26 @@
+.ingredient-item {
+  margin-block: 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+  overflow-wrap: anywhere;
+}
+
+.ingredient-item > h2,
+.ingredient-item > h3 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.ingredient-item > p {
+  margin: 0.5rem 0 0;
+}
+
+.ingredient-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-start: 1rem;
+}

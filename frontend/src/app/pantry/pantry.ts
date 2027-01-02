@@ -22,7 +22,7 @@ const emptyDraft = {
   selector: 'app-pantry',
   imports: [FormField, IngredientPicker, RouterLink],
   templateUrl: './pantry.html',
-  styleUrl: './pantry.css',
+  styleUrls: ['../shared/ingredient-item.css', './pantry.css'],
 })
 export class Pantry {
   private readonly pantryService = inject(PantryService);
